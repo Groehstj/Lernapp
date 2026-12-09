@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+// Our CSP forbids eval. Without jitless, Zod probes `new Function` on first parse; the throw is
+// caught, but Firefox still reports a CSP violation. Every schema imports this module, so the
+// setting is in place before any parse runs.
+z.config({ jitless: true });
+
 /** UUID v4 as created by createId() (ADR-15). */
 export const idSchema = z.uuidv4();
 
