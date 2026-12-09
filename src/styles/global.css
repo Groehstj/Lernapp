@@ -1,0 +1,44 @@
+/* Minimal base styles until the design system arrives in Phase 2. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.app-header,
+.app-main {
+  padding: 1rem;
+}
+
+.app-name {
+  font-weight: 700;
+}
+
+.app-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+}
+
+.app-nav a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 0.25rem;
+}
+
+.app-nav a[aria-current='page'] {
+  font-weight: 700;
+}
+
+.app-main {
+  max-width: 960px;
+}
