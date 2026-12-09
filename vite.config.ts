@@ -1,0 +1,37 @@
+import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+
+/**
+ * The React Fast Refresh preamble is injected as an inline <script> during `vite dev`,
+ * which the strict production CSP (script-src 'self') blocks. Relax script-src only for
+ * the dev server so the production build keeps the CSP from ARCHITECTURE.md §8 unchanged.
+ */
+function devOnlyInlineScriptCsp(): Plugin {
+  return {
+    name: 'lernapp:dev-only-inline-script-csp',
+    apply: 'serve',
+    transformIndexHtml(html) {
+      return html.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';");
+    },
+  };
+}
+
+export default defineConfig({
+  // Repository name on GitHub Pages (ADR-10); all asset URLs are resolved against it.
+  base: '/Lernapp/',
+  plugins: [react(), devOnlyInlineScriptCsp()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
+      // Phase 1 only enforces the global minimum; per-folder thresholds (TESTING.md §6) follow later.
+      thresholds: { lines: 70 },
+    },
+  },
+});

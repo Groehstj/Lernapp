@@ -42,6 +42,7 @@
 | Settings | `settings` | App-Einstellungen (ein Datensatz) | ja (teilweise) |
 | Deletion | `deletions` | Löschprotokoll | ja |
 | AppLog | `logs` | technisches Fehlerprotokoll | nein |
+| MigrationHistory | `migrationHistory` | Verlauf der ausgeführten Schema-Migrationen (Flyway-Stil) | nein |
 
 **Begründung der zusätzlichen Entitäten** (über die Mindestliste hinaus):
 
@@ -223,7 +224,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 | `state` | number | ✔ | 0 = Neu, 1 = Lernend, 2 = Wiederholung, 3 = Neu lernend (nach Fehler) |
 | `due` | Timestamp | ✔ | nächster Fälligkeitszeitpunkt; bei neuen Karten = Erstellzeitpunkt |
 | `stability` | number | ✔ | FSRS-Stabilität (Tage) |
-| `difficulty` | number | ✔ | FSRS-Schwierigkeit (1–10) |
+| `difficulty` | number | ✔ | FSRS-Schwierigkeit (1–10; `0` bei noch nie bewerteten Karten, wie ts-fsrs es speichert) |
 | `elapsedDays` | number | ✔ | Tage seit letzter Wiederholung |
 | `scheduledDays` | number | ✔ | geplantes Intervall in Tagen |
 | `learningSteps` | number | ✔ | aktueller Kurzintervall-Schritt (Lern-/Neulernphase) |
@@ -428,6 +429,21 @@ Beim Export enthalten; beim Import im Modus *Zusammenführen* werden nur Lernpar
 
 Begrenzung auf die letzten 500 Einträge.
 
+### 4.19 MigrationHistory (`migrationHistory`) – Migrationsverlauf
+
+Entspricht der Verlaufstabelle von Flyway (`flyway_schema_history`), siehe §7.
+
+| Feld | Typ | Beschreibung |
+|---|---|---|
+| `version` | number | **PK**, Schemaversion (1, 2, …) |
+| `description` | string | Beschreibung aus der Migrationsdatei |
+| `script` | string | Dateiname, z. B. `V001__initial_schema` |
+| `appliedAt` | Timestamp | Zeitpunkt der Ausführung auf diesem Gerät |
+| `appVersion` | string | App-Version, die die Migration ausgeführt hat |
+| `kind` | `"install"` \| `"upgrade"` | `install` = bei Neuinstallation direkt im aktuellen Schema angelegt, `upgrade` = Daten wurden tatsächlich migriert |
+
+- Wird nie geändert oder gelöscht, nicht exportiert und beim Import nicht überschrieben (gerätebezogen).
+
 ---
 
 ## 5. Konsistenzregeln
@@ -492,23 +508,30 @@ db.version(1).stores({
   settings:         'id',
   deletions:        'id, deletedAt',
   logs:             '++id, createdAt',
+  migrationHistory: 'version',
 });
 ```
+
+Diese Definition steht in der Migrationsdatei `src/data/migrations/V001__initial_schema.ts` (§7), nicht direkt in `db.ts`.
 
 ---
 
 ## 7. Schemaversionierung und Migrationen
 
-1. Jede Schemaänderung erhöht die Dexie-Version (`db.version(n)`). Bestehende Versionen werden **nie** verändert.
-2. Datenumwandlungen erfolgen in `.upgrade(tx => …)` und laufen in einer Transaktion: Bei Fehlern bleibt der alte Stand erhalten.
-3. Jede Migration liegt in `src/data/migrations/v<n>.ts` mit kurzer Beschreibung und wird in der Tabelle unten eingetragen.
-4. Jede Migration hat einen Test: Fixture-Datenbank im alten Stand → Migration → Prüfung aller betroffenen Datensätze ([TESTING.md](TESTING.md)).
-5. Migrationen dürfen **keine Nutzerdaten verwerfen**. Felder werden höchstens als veraltet markiert und frühestens zwei Versionen später entfernt.
-6. Das Backup-Format (§8) ist unabhängig versioniert; ein Import älterer Backups muss in neueren App-Versionen funktionieren.
+Migrationen folgen den **Konventionen von Flyway** (Entscheidung des Nutzers, 2026-12-09). Flyway selbst ist nicht einsetzbar, weil es eine Server-Datenbank voraussetzt (ADR-01, ADR-03); umgesetzt wird es mit Dexie-Versionen.
 
-| Version | Datum | Änderung |
-|---|---|---|
-| 1 | – | Erstes Schema (dieses Dokument) |
+1. **Eine Datei je Migration:** `src/data/migrations/V<NNN>__<beschreibung>.ts` (dreistellige Version, zwei Unterstriche, snake_case), z. B. `V002__add_card_type.ts`. Jede Datei exportiert ein Objekt `{ version, description, stores, upgrade? }`.
+2. **Registrierung:** `src/data/migrations/index.ts` listet alle Migrationen in aufsteigender Reihenfolge; `db.ts` registriert sie als `db.version(version).stores(stores).upgrade(upgrade)`. Ein Test prüft: Versionen lückenlos ab 1, eindeutig, aufsteigend, Dateiname passt zu Version und Beschreibung.
+3. **Unveränderlich:** Eine veröffentlichte Migration wird **nie** geändert, nur durch eine neue ergänzt (wie Flyway-Checksummen; geprüft im Review).
+4. **Transaktion:** Datenumwandlungen in `upgrade(tx => …)` laufen in einer Transaktion: Bei Fehlern bleibt der alte Stand erhalten.
+5. **Verlauf:** Jede ausgeführte Migration schreibt in derselben Transaktion einen Eintrag in `migrationHistory` (§4.19). Bei einer Neuinstallation legt Dexie direkt das neueste Schema an; dann werden alle Versionen mit `kind = "install"` eingetragen.
+6. **Test je Migration:** Fixture-Datenbank im alten Stand → Migration → Prüfung aller betroffenen Datensätze und des Verlaufseintrags ([TESTING.md](TESTING.md)).
+7. Migrationen dürfen **keine Nutzerdaten verwerfen**. Felder werden höchstens als veraltet markiert und frühestens zwei Versionen später entfernt.
+8. Das Backup-Format (§8) ist unabhängig versioniert; ein Import älterer Backups muss in neueren App-Versionen funktionieren.
+
+| Version | Datei | Datum | Änderung |
+|---|---|---|---|
+| 1 | `V001__initial_schema.ts` | 2026-12-09 | Erstes Schema (§6), inkl. `migrationHistory` |
 
 ---
 
@@ -557,7 +580,7 @@ documents/                     # nur wenn „PDFs einschließen“ gewählt
 }
 ```
 
-`scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `documentPages`, `aiCardCandidates` (offene Importe sind gerätelokal).
+`scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `migrationHistory`, `documentPages`, `aiCardCandidates` (offene Importe sind gerätelokal).
 
 ### 8.2 Export
 
