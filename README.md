@@ -66,25 +66,29 @@ Begründungen und Alternativen: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Zum Benutzen der App:** ein aktueller Browser (Chrome, Edge, Firefox, Safari, Samsung Internet). Für KI-Karten zusätzlich ein Zugang zu claude.ai (dein Abo).
 
-**Zum Entwickeln** 🕓 geplant:
+**Zum Entwickeln:**
 
 | Werkzeug | Version | Zweck |
 |---|---|---|
-| [Node.js](https://nodejs.org) | aktuelle LTS-Version | Laufzeit für Build und Tests (inkl. npm) |
+| [Node.js](https://nodejs.org) | ≥ 24, empfohlen aktuelle LTS (getestet mit 26) | Laufzeit für Build und Tests (inkl. npm) |
 | [Git](https://git-scm.com) | aktuell | Versionsverwaltung |
 | GitHub-Konto | – | Repository und Veröffentlichung |
 | Editor | z. B. IntelliJ IDEA oder VS Code | – |
 
-Java, Gradle und Spring Boot werden **nicht** benötigt (das ursprüngliche Spring-Boot-Gerüst wird in Phase 1 entfernt).
+Java, Gradle und Spring Boot werden **nicht** benötigt (das ursprüngliche Spring-Boot-Gerüst wurde in Phase 1 entfernt).
+
+Node.js unter Windows installieren:
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+```
 
 ---
 
 ## Einrichtung der Entwicklungsumgebung
 
-🕓 geplant (ab Phase 1)
-
 ```powershell
-git clone https://github.com/<dein-benutzername>/Lernapp.git
+git clone https://github.com/Groehstj/Lernapp.git
 ```
 
 ```powershell
@@ -99,22 +103,21 @@ npm ci
 npx playwright install
 ```
 
-Der letzte Befehl lädt die Browser für die End-to-End-Tests herunter (einmalig).
+Der letzte Befehl lädt die Browser für die End-to-End-Tests herunter (einmalig, ca. 500 MB).
 
 ---
 
 ## Starten während der Entwicklung
 
-🕓 geplant (ab Phase 1)
-
 | Befehl | Wirkung |
 |---|---|
-| `npm run dev` | Entwicklungsserver mit automatischem Neuladen, erreichbar unter `http://localhost:5173` |
+| `npm run dev` | Entwicklungsserver mit automatischem Neuladen, erreichbar unter `http://localhost:5173/Lernapp/` |
 | `npm run build` | Produktions-Build in `dist/` |
-| `npm run preview` | Produktions-Build lokal ansehen (inkl. Service Worker / Offline) |
-| `npm run check` | Typprüfung, Lint und alle Tests außer E2E |
+| `npm run preview` | Produktions-Build lokal ansehen (Service Worker / Offline ab Phase 2) |
+| `npm run check` | Typprüfung, Lint, Formatprüfung und alle Tests außer E2E |
 | `npm run test` | Unit-, Integrations- und Komponententests |
-| `npm run test:e2e` | End-to-End-Tests mit Playwright |
+| `npm run test:coverage` | Tests mit Abdeckungsbericht |
+| `npm run test:e2e` | End-to-End-Tests mit Playwright (baut vorher die App) |
 
 **Auf dem Smartphone im Heimnetz testen:** `npm run dev -- --host` startet den Server im lokalen Netz; die angezeigte Netzwerkadresse im Smartphone-Browser öffnen. Ohne HTTPS funktionieren Installation und Offline-Modus dort nicht – dafür die veröffentlichte Version auf GitHub Pages verwenden.
 
@@ -200,7 +203,7 @@ Formatdetails: [DATABASE.md](DATABASE.md) §8.
 
 ## Projektstruktur
 
-🕓 geplant (ab Phase 1) – Details in [ARCHITECTURE.md](ARCHITECTURE.md) §5.
+Details in [ARCHITECTURE.md](ARCHITECTURE.md) §5. Ordner unter `features/` und `domain/` entstehen mit den jeweiligen Phasen.
 
 ```
 /
@@ -208,16 +211,14 @@ Formatdetails: [DATABASE.md](DATABASE.md) §8.
 ├── public/              Icons und statische Dateien
 ├── src/
 │   ├── app/             Einstieg, Router, Layout
-│   ├── features/        fachliche Module (decks, cards, notes, study, dashboard, documents, ai, backup, settings …)
+│   ├── features/        fachliche Module (decks, cards, notes, study, dashboard, documents, ai-import, backup, settings …)
 │   ├── domain/          reine Logik (Scheduling, Warteschlange, Statistik, Zusammenführen, Suche)
-│   ├── data/            Datenbankschema, Migrationen, Repositories
+│   ├── data/            Datenbank, Migrationen im Flyway-Stil (V001__…), Zod-Schemas, Repositories
 │   ├── shared/          Designsystem-Komponenten, Markdown, Hilfsfunktionen, Texte
 │   └── styles/          Design-Tokens
 ├── tests/               E2E-Tests und Testdaten
 └── *.md                 Projektdokumentation
 ```
-
-**Aktueller Stand:** Das Verzeichnis enthält noch das automatisch erzeugte Spring-Boot-Gerüst (`build.gradle`, `src/main/java/…`). Es wird in Phase 1 nach Bestätigung entfernt.
 
 ---
 

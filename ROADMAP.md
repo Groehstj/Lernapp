@@ -20,7 +20,7 @@
 | Phase | Titel | Status |
 |---|---|---|
 | 0 | Projektdokumentation | Abgeschlossen (2026-12-09) |
-| 1 | Projektgrundgerüst und technische Einrichtung | Offen |
+| 1 | Projektgrundgerüst und technische Einrichtung | In Bearbeitung (seit 2026-12-09) |
 | 2 | Designsystem, Navigation und PWA-Grundlage | Offen |
 | 3 | Decks, Karteikarten, Tags und Suche | Offen |
 | 4 | Notizen, Bilder sowie Export und Import | Offen |
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Phase 1 – Projektgrundgerüst und technische Einrichtung
 
-- **Status:** Offen
+- **Status:** In Bearbeitung – seit 2026-12-09. Erledigt: Aufgaben 1–8 und 10 (Branch `feature/1-grundgeruest`; `npm run check` grün, 161 Tests; E2E 20/25 grün, Desktop Firefox lokal nicht startbar). Offen: Aufgabe 9 (Repository anlegen, erster CI-Lauf, Deployment) und Abnahme.
 - **Ziel:** Ein lauffähiges, leeres Frontend-Projekt mit allen Werkzeugen, vollständigem Datenbankschema und automatischem Deployment.
 - **Enthaltene Funktionen:** technische Basis für alle Anforderungen; NF-SEC-02 (keine externen Ressourcen), F-FUT-01 (UUIDs, Zeitstempel, Löschprotokoll im Schema), F-FUT-02 (`cardType`).
 - **Betroffene Module:** Projektwurzel, `src/app`, `src/data` (db.ts, Schemas), `src/shared/lib` (Fehler, Logger, IDs, Zeit), `.github/workflows`.
@@ -269,3 +269,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-09 | Erste Fassung. |
 | 2026-12-09 | Phasen 7 und 8 neu: KI-Import über das Claude-Abo statt API-Anbindung (ADR-16). |
 | 2026-12-09 | Phase 0 abgeschlossen: Dokumentation vom Nutzer freigegeben. |
+| 2026-12-09 | Phase 1: Migrationen im Flyway-Stil statt `v<n>.ts` (Entscheidung des Nutzers, DATABASE.md §7). ESLint 9 statt 10, weil `eslint-plugin-jsx-a11y` ESLint 10 noch nicht unterstützt. |
