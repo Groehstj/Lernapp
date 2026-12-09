@@ -1,0 +1,31 @@
+const HOURS_PER_DAY = 24;
+
+function assertValidDayStartHour(dayStartHour: number): void {
+  if (!Number.isInteger(dayStartHour) || dayStartHour < 0 || dayStartHour >= HOURS_PER_DAY) {
+    throw new RangeError(
+      `dayStartHour must be an integer between 0 and 23, got ${String(dayStartHour)}`,
+    );
+  }
+}
+
+/**
+ * Returns the start (ms, UTC) of the study day that contains `now`.
+ *
+ * A study day starts at `dayStartHour` local time (F-GOAL-02, default 04:00), so a review at
+ * 01:30 still counts for the previous calendar day. The calculation uses the local time zone
+ * via the Date constructor, which also resolves DST transitions: if the boundary hour does not
+ * exist on a given day (spring forward), the engine moves it to the next valid instant.
+ */
+export function getStudyDayStart(now: number, dayStartHour: number): number {
+  assertValidDayStartHour(dayStartHour);
+  const local = new Date(now);
+  const startsOnPreviousCalendarDay = local.getHours() < dayStartHour;
+  const calendarDay = local.getDate() - (startsOnPreviousCalendarDay ? 1 : 0);
+  // The Date constructor normalises day 0 / negative days into the previous month or year.
+  return new Date(local.getFullYear(), local.getMonth(), calendarDay, dayStartHour).getTime();
+}
+
+/** True if both timestamps belong to the same study day for the given day boundary. */
+export function isSameStudyDay(a: number, b: number, dayStartHour: number): boolean {
+  return getStudyDayStart(a, dayStartHour) === getStudyDayStart(b, dayStartHour);
+}
