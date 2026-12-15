@@ -21,7 +21,7 @@
 |---|---|---|
 | 0 | Projektdokumentation | Abgeschlossen (2026-12-09) |
 | 1 | Projektgrundgerüst und technische Einrichtung | Abgeschlossen (2026-12-09) |
-| 2 | Designsystem, Navigation und PWA-Grundlage | In Bearbeitung (seit 2026-12-15) |
+| 2 | Designsystem, Navigation und PWA-Grundlage | Abgeschlossen (2026-12-15) |
 | 3 | Decks, Karteikarten, Tags und Suche | Offen |
 | 4 | Notizen, Bilder sowie Export und Import | Offen |
 | 5 | Lernsystem und FSRS | Offen |
@@ -79,7 +79,7 @@ flowchart LR
 
 ## Phase 2 – Designsystem, Navigation und PWA-Grundlage
 
-- **Status:** In Bearbeitung seit 2026-12-15. Aufgaben 1–8 umgesetzt auf Branch `feature/2-design-pwa`; offen ist die Abnahme durch den Nutzer anhand der Gerätecheckliste unten.
+- **Status:** Abgeschlossen – vom Nutzer abgenommen am 2026-12-15 (Redmi und Windows). PR #3 in `main` zusammengeführt, CI grün (210 Unit-Tests, 76 E2E-Tests in allen 5 Playwright-Projekten), Deployment auf https://groehstj.github.io/Lernapp/ live. Der Update-Hinweis (Checkliste Punkt 7) lässt sich erst mit dem nächsten Deployment beobachten.
 - **Ziel:** Einheitliches Aussehen, Navigation auf allen Bildschirmgrößen, installierbare und offline startende App.
 - **Enthaltene Funktionen:** F-SET-01, NF-OFF-01, NF-OFF-03, NF-PLAT-01, NF-PLAT-02, NF-PLAT-03, NF-A11Y-01 bis 05 (Grundlage), NF-LANG-01, NF-LANG-02; Designsystem aus [DESIGN.md](DESIGN.md) §11.4.
 - **Betroffene Module:** `src/styles`, `src/shared/ui`, `src/shared/i18n`, `src/app` (Layout), `src/features/settings` (Grundgerüst), PWA-Konfiguration.
@@ -283,3 +283,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-09 | Phase 1: Migrationen im Flyway-Stil statt `v<n>.ts` (Entscheidung des Nutzers, DATABASE.md §7). ESLint 9 statt 10, weil `eslint-plugin-jsx-a11y` ESLint 10 noch nicht unterstützt. |
 | 2026-12-09 | Phase 1 abgeschlossen: Grundgerüst live, vom Nutzer abgenommen. Zod läuft `jitless`, damit die CSP ohne `unsafe-eval` auskommt. |
 | 2026-12-15 | Phase 2 begonnen. Kleine Abweichungen: Hinweis „offline verfügbar“ entfällt (nicht gefordert, verdeckte als oberste Ebene den Willkommensdialog); die Kopfzeilen-Suche führt bis Phase 3 auf eine Platzhalterseite `#/suche`. Das Zurückhalten des Update-Hinweises während einer Lernsitzung (ARCHITECTURE.md §7.2) wird mit der Lernsitzung in Phase 5 eingebaut; bis dahin lädt die App ohnehin nie selbst neu. In Firefox (Playwright) entfällt der axe-Scan des geöffneten Willkommensdialogs, weil die Seite dabei in der CI abstürzt; Chromium und WebKit prüfen ihn. |
+| 2026-12-15 | Phase 2 abgeschlossen: vom Nutzer auf Redmi und Windows abgenommen. |
