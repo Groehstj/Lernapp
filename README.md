@@ -113,7 +113,8 @@ Der letzte Befehl lädt die Browser für die End-to-End-Tests herunter (einmalig
 |---|---|
 | `npm run dev` | Entwicklungsserver mit automatischem Neuladen, erreichbar unter `http://localhost:5173/Lernapp/` |
 | `npm run build` | Produktions-Build in `dist/` |
-| `npm run preview` | Produktions-Build lokal ansehen (Service Worker / Offline ab Phase 2) |
+| `npm run preview` | Produktions-Build lokal ansehen (inkl. Service Worker und Offline-Modus) |
+| `node scripts/generateIcons.ts` | App-Icons (PNG) aus `public/favicon.svg` neu erzeugen |
 | `npm run check` | Typprüfung, Lint, Formatprüfung und alle Tests außer E2E |
 | `npm run test` | Unit-, Integrations- und Komponententests |
 | `npm run test:coverage` | Tests mit Abdeckungsbericht |
@@ -125,7 +126,7 @@ Der letzte Befehl lädt die Browser für die End-to-End-Tests herunter (einmalig
 
 ## Veröffentlichung über GitHub Pages
 
-🕓 geplant (ab Phase 1)
+✅ eingerichtet (Phase 1)
 
 1. Repository auf GitHub anlegen (Name z. B. `Lernapp`) und den Code hochladen.
    - Mit kostenlosem GitHub-Konto muss das Repository für GitHub Pages **öffentlich** sein. Im Code sind keine Geheimnisse; deine Lerndaten liegen nie im Repository.
@@ -140,7 +141,7 @@ Wird das Repository anders benannt, muss der Basis-Pfad in `vite.config.ts` ange
 
 ## Installation als App
 
-🕓 geplant (ab Phase 2)
+✅ verfügbar (Phase 2)
 
 | Gerät | Vorgehen |
 |---|---|
@@ -151,7 +152,11 @@ Wird das Repository anders benannt, muss der Basis-Pfad in `vite.config.ts` ange
 
 > ⚠️ **Wichtig für iPhone/iPad:** Nutze die App **nur** über das Symbol auf dem Home-Bildschirm. Safari kann Daten von Websites löschen, die einige Zeit nicht geöffnet wurden, und die Daten im Safari-Tab sind von denen der installierten App getrennt.
 
-Nach dem ersten Öffnen funktioniert die App ohne Internet. Updates werden automatisch geladen; die App fragt, ob sie neu laden darf.
+Beim ersten Start erklärt ein kurzer Willkommensdialog die lokale Datenspeicherung (auf iPhone/iPad mit dem Hinweis oben) und bittet den Browser, die Daten dauerhaft zu speichern. Den Status siehst du unter **Einstellungen → Datensicherung**.
+
+Nach dem ersten Öffnen funktioniert die App ohne Internet. Neue Versionen werden im Hintergrund geladen; unten erscheint „Eine neue Version der App ist verfügbar“ mit **Jetzt aktualisieren** oder **Später**. Die App lädt nie von selbst neu.
+
+**Darstellung:** Unter **Einstellungen → Darstellung** wählst du Hell, Dunkel oder „Wie System“ (Standard).
 
 ---
 

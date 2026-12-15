@@ -3,7 +3,7 @@
 > **Zweck:** Diese Datei enthält den Entwicklungsplan in aufeinander aufbauenden Phasen und den aktuellen Status.
 > Anforderungs-IDs: [DESIGN.md](DESIGN.md) · Architektur: [ARCHITECTURE.md](ARCHITECTURE.md) · Abnahme: [TESTING.md](TESTING.md) §8 (Definition of Done).
 >
-> **Stand:** 2026-12-09
+> **Stand:** 2026-12-15
 
 ---
 
@@ -21,7 +21,7 @@
 |---|---|---|
 | 0 | Projektdokumentation | Abgeschlossen (2026-12-09) |
 | 1 | Projektgrundgerüst und technische Einrichtung | Abgeschlossen (2026-12-09) |
-| 2 | Designsystem, Navigation und PWA-Grundlage | Offen |
+| 2 | Designsystem, Navigation und PWA-Grundlage | In Bearbeitung (seit 2026-12-15) |
 | 3 | Decks, Karteikarten, Tags und Suche | Offen |
 | 4 | Notizen, Bilder sowie Export und Import | Offen |
 | 5 | Lernsystem und FSRS | Offen |
@@ -79,7 +79,7 @@ flowchart LR
 
 ## Phase 2 – Designsystem, Navigation und PWA-Grundlage
 
-- **Status:** Offen
+- **Status:** In Bearbeitung seit 2026-12-15. Aufgaben 1–8 umgesetzt auf Branch `feature/2-design-pwa`; offen ist die Abnahme durch den Nutzer anhand der Gerätecheckliste unten.
 - **Ziel:** Einheitliches Aussehen, Navigation auf allen Bildschirmgrößen, installierbare und offline startende App.
 - **Enthaltene Funktionen:** F-SET-01, NF-OFF-01, NF-OFF-03, NF-PLAT-01, NF-PLAT-02, NF-PLAT-03, NF-A11Y-01 bis 05 (Grundlage), NF-LANG-01, NF-LANG-02; Designsystem aus [DESIGN.md](DESIGN.md) §11.4.
 - **Betroffene Module:** `src/styles`, `src/shared/ui`, `src/shared/i18n`, `src/app` (Layout), `src/features/settings` (Grundgerüst), PWA-Konfiguration.
@@ -98,6 +98,17 @@ flowchart LR
   - Update-Hinweis erscheint nach neuem Deployment.
   - axe ohne schwerwiegende Verstöße auf allen vorhandenen Seiten, hell und dunkel.
   - Navigation per Tastatur vollständig möglich.
+
+- **Gerätecheckliste (Abnahme):**
+  1. Redmi (Chrome): App über Menü ⋮ → „App installieren“ installieren, starten; Willkommensdialog erscheint einmal.
+  2. Windows (Chrome/Edge): App über das Installieren-Symbol in der Adressleiste installieren und starten.
+  3. Offline: Flugmodus bzw. WLAN aus, installierte App schließen und neu öffnen → App startet, alle Bereiche erreichbar.
+  4. Einstellungen → Darstellung: Hell, Dunkel und „Wie System“ ausprobieren; nach Neustart bleibt die Wahl erhalten.
+  5. Smartphone hochkant: Navigation unten; Windows-Fenster breit: Seitenleiste links; Fenster schmal ziehen → Navigation wechselt nach unten, nichts scrollt seitlich.
+  6. Windows: nur mit Tastatur (Tab, Enter, Strg+K) durch die App navigieren; Fokus ist immer sichtbar.
+  7. Nach dem nächsten Deployment: geöffnete App zeigt „Eine neue Version der App ist verfügbar“; „Jetzt aktualisieren“ lädt die neue Version.
+  8. Einstellungen → Datensicherung: Status „Dauerhafter Speicher“ ablesen (installiert meist „Aktiv“).
+- **Automatisiert geprüft:** axe (hell/dunkel, alle Seiten, alle 5 Playwright-Projekte), Tastaturbedienung, Touch-Ziele ≥ 44 px, keine horizontale Scrollleiste, Offline-Start (Chromium), Manifest, iOS-Hinweis (WebKit-iPhone-Profil).
 
 ---
 
@@ -271,3 +282,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-09 | Phase 0 abgeschlossen: Dokumentation vom Nutzer freigegeben. |
 | 2026-12-09 | Phase 1: Migrationen im Flyway-Stil statt `v<n>.ts` (Entscheidung des Nutzers, DATABASE.md §7). ESLint 9 statt 10, weil `eslint-plugin-jsx-a11y` ESLint 10 noch nicht unterstützt. |
 | 2026-12-09 | Phase 1 abgeschlossen: Grundgerüst live, vom Nutzer abgenommen. Zod läuft `jitless`, damit die CSP ohne `unsafe-eval` auskommt. |
+| 2026-12-15 | Phase 2 begonnen. Kleine Abweichungen: Hinweis „offline verfügbar“ entfällt (nicht gefordert, verdeckte als oberste Ebene den Willkommensdialog); die Kopfzeilen-Suche führt bis Phase 3 auf eine Platzhalterseite `#/suche`. Das Zurückhalten des Update-Hinweises während einer Lernsitzung (ARCHITECTURE.md §7.2) wird mit der Lernsitzung in Phase 5 eingebaut; bis dahin lädt die App ohnehin nie selbst neu. |
