@@ -49,7 +49,10 @@ describe('SettingsPage', () => {
     await waitFor(async () => {
       expect((await settingsRepository.get())?.theme).toBe('dark');
     });
-    expect(screen.getByRole('radio', { name: texts.appearance.dark })).toBeChecked();
+    // The live query re-renders after the write, so the UI follows asynchronously.
+    await waitFor(() => {
+      expect(screen.getByRole('radio', { name: texts.appearance.dark })).toBeChecked();
+    });
   });
 
   it('reports when persistent storage is not supported (jsdom has no StorageManager)', async () => {
