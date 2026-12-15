@@ -36,6 +36,7 @@
     "rehype-katex": "7.0.1",
     "remark-gfm": "4.0.1",
     "remark-math": "6.0.0",
+    "ts-fsrs": "5.4.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

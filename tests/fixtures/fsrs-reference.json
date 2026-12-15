@@ -1,0 +1,86 @@
+{
+  "fromNew": {
+    "1": {
+      "state": 1,
+      "dueInMinutes": 1,
+      "stability": 0.212,
+      "difficulty": 6.4133,
+      "scheduledDays": 0,
+      "learningSteps": 0,
+      "reps": 1,
+      "lapses": 0
+    },
+    "2": {
+      "state": 1,
+      "dueInMinutes": 6,
+      "stability": 1.2931,
+      "difficulty": 5.112171,
+      "scheduledDays": 0,
+      "learningSteps": 0,
+      "reps": 1,
+      "lapses": 0
+    },
+    "3": {
+      "state": 1,
+      "dueInMinutes": 10,
+      "stability": 2.3065,
+      "difficulty": 2.118104,
+      "scheduledDays": 0,
+      "learningSteps": 1,
+      "reps": 1,
+      "lapses": 0
+    },
+    "4": {
+      "state": 2,
+      "dueInMinutes": 11520,
+      "stability": 8.2956,
+      "difficulty": 1,
+      "scheduledDays": 8,
+      "learningSteps": 0,
+      "reps": 1,
+      "lapses": 0
+    }
+  },
+  "fromReview": {
+    "1": {
+      "state": 3,
+      "dueInMinutes": 10,
+      "stability": 0.661549,
+      "difficulty": 7.392238,
+      "scheduledDays": 0,
+      "learningSteps": 0,
+      "reps": 3,
+      "lapses": 1
+    },
+    "2": {
+      "state": 2,
+      "dueInMinutes": 15840,
+      "stability": 10.654848,
+      "difficulty": 4.748285,
+      "scheduledDays": 11,
+      "learningSteps": 0,
+      "reps": 3,
+      "lapses": 0
+    },
+    "3": {
+      "state": 2,
+      "dueInMinutes": 23040,
+      "stability": 16.188023,
+      "difficulty": 2.104331,
+      "scheduledDays": 16,
+      "learningSteps": 0,
+      "reps": 3,
+      "lapses": 0
+    },
+    "4": {
+      "state": 2,
+      "dueInMinutes": 40320,
+      "stability": 28.305204,
+      "difficulty": 1,
+      "scheduledDays": 28,
+      "learningSteps": 0,
+      "reps": 3,
+      "lapses": 0
+    }
+  }
+}
