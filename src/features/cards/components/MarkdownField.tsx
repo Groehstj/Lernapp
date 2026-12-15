@@ -1,15 +1,25 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { de } from '../../../shared/i18n/de';
 import { TextArea } from '../../../shared/ui';
 import { applyFormat, FORMAT_ACTIONS, type FormatAction } from '../editor/markdownFormatting';
 
+/**
+ * Numbered-list icon as SVG: a visible "1." would be read as text that the accessible name
+ * must contain (axe label-content-name-mismatch).
+ */
+const NUMBERED_LIST_ICON = (
+  <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <path d="M3 3.5h1.5v4M3 7.5h3M3 11.5c0-1 3-1 3 .5S3 14 3 15.5h3M9 5h8M9 10h8M9 15h8" />
+  </svg>
+);
+
 /** Short visible labels; the full German name is the accessible name and tooltip. */
-const BUTTON_LABELS: Record<FormatAction, string> = {
+const BUTTON_LABELS: Record<FormatAction, ReactNode> = {
   bold: 'B',
   italic: 'I',
   heading: 'H',
   bulletList: '•',
-  numberedList: '1.',
+  numberedList: NUMBERED_LIST_ICON,
   code: '</>',
   codeBlock: '{ }',
   link: '🔗',
