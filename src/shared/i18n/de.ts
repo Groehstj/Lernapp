@@ -347,7 +347,6 @@ export const de = {
   markdown: {
     externalImage: (alt: string) =>
       alt ? `Externes Bild „${alt}“ wird nicht geladen` : 'Externes Bild wird nicht geladen',
-    localImage: (alt: string) => (alt ? `Bild: ${alt}` : 'Bild'),
     missingImage: (alt: string) => (alt ? `Bild „${alt}“ nicht gefunden` : 'Bild nicht gefunden'),
     newTab: '(öffnet in neuem Tab)',
   },

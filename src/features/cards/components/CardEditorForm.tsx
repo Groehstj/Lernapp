@@ -3,11 +3,13 @@ import type { CardInput } from '../../../data/repositories/flashcardRepository';
 import type { Deck, Flashcard, Tag } from '../../../data/schemas';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
-import { MarkdownView } from '../../../shared/markdown/MarkdownView';
+import type { PendingImage } from '../../../data/repositories/mediaRepository';
+import { MarkdownView, type MediaUrls } from '../../../shared/markdown/MarkdownView';
 import { Button, cn } from '../../../shared/ui';
 import { DeckSelect } from '../../decks/components/DeckSelect';
 import { TagInput } from '../../tags/components/TagInput';
 import { cardService } from '../hooks/cardService';
+import { prepareImage, useMediaUrls } from '../hooks/useCardAttachments';
 import { MarkdownField } from './MarkdownField';
 
 const texts = de.cards.editor;
@@ -55,13 +57,28 @@ function fieldForMessage(message: string): keyof FieldErrors | null {
   }
 }
 
-function PreviewPanel({ label, markdown }: { label: string; markdown: string }) {
+interface PreviewPanelProps {
+  label: string;
+  markdown: string;
+  mediaUrls: MediaUrls;
+  /** The note is set apart from the answer (F-NOTE-02). */
+  isNote?: boolean;
+}
+
+function PreviewPanel({ label, markdown, mediaUrls, isNote = false }: PreviewPanelProps) {
   return (
     <section aria-label={`${texts.preview}: ${label}`} className="flex flex-col gap-1">
       <h2 className="text-sm font-medium text-text-muted">{label}</h2>
-      <div className="min-h-24 rounded-md border border-border bg-surface p-3 text-card md:text-card-lg">
+      <div
+        className={cn(
+          'min-h-24 rounded-md border p-3 text-card md:text-card-lg',
+          isNote
+            ? 'border-l-4 border-border border-l-accent bg-accent-subtle'
+            : 'border-border bg-surface',
+        )}
+      >
         {markdown.trim() ? (
-          <MarkdownView markdown={markdown} />
+          <MarkdownView markdown={markdown} mediaUrls={mediaUrls} />
         ) : (
           <p className="text-text-muted">{texts.previewEmpty}</p>
         )}
@@ -90,6 +107,21 @@ export function CardEditorForm({
   const [busy, setBusy] = useState(false);
   const frontRef = useRef<HTMLTextAreaElement | null>(null);
   const backRef = useRef<HTMLTextAreaElement | null>(null);
+  const noteRef = useRef<HTMLTextAreaElement | null>(null);
+  const [images, setImages] = useState<readonly PendingImage[]>([]);
+  const mediaUrls = useMediaUrls(card?.id, images);
+
+  async function addImages(files: readonly File[]) {
+    const added: { id: string; alt: string }[] = [];
+    for (const file of files) {
+      const result = await runAction(() => prepareImage(file));
+      if (result.ok) {
+        setImages((current) => [...current, result.value]);
+        added.push({ id: result.value.id, alt: de.images.defaultAlt });
+      }
+    }
+    return added;
+  }
 
   function update(patch: Partial<CardInput>) {
     setInput((current) => ({ ...current, ...patch }));
@@ -105,7 +137,10 @@ export function CardEditorForm({
     }
     setBusy(true);
     const result = await runAction(
-      () => (card ? cardService.update(card.id, input) : cardService.create(input)),
+      () => {
+        const toSave = { ...input, images };
+        return card ? cardService.update(card.id, toSave) : cardService.create(toSave);
+      },
       { successMessage: next ? texts.savedNext : texts.saved, inlineValidation: true },
     );
     setBusy(false);
@@ -116,7 +151,8 @@ export function CardEditorForm({
     }
     if (next) {
       // F-CARD-10: deck and tags stay selected for the next card.
-      setInput((current) => ({ ...current, front: '', back: '' }));
+      setInput((current) => ({ ...current, front: '', back: '', note: '' }));
+      setImages([]);
       setMode('edit');
       frontRef.current?.focus();
       return;
@@ -170,6 +206,7 @@ export function CardEditorForm({
             value={input.front}
             error={errors.front}
             textAreaRef={frontRef}
+            onAddImages={addImages}
             onChange={(front) => {
               update({ front });
             }}
@@ -179,14 +216,32 @@ export function CardEditorForm({
             value={input.back}
             error={errors.back}
             textAreaRef={backRef}
+            onAddImages={addImages}
             onChange={(back) => {
               update({ back });
             }}
           />
+          <MarkdownField
+            label={de.notes.title}
+            hint={de.notes.hint}
+            value={input.note ?? ''}
+            textAreaRef={noteRef}
+            onChange={(note) => {
+              update({ note });
+            }}
+          />
         </div>
         <div className={cn('flex flex-col gap-4', mode === 'edit' && 'hidden md:flex')}>
-          <PreviewPanel label={texts.front} markdown={input.front} />
-          <PreviewPanel label={texts.back} markdown={input.back} />
+          <PreviewPanel label={texts.front} markdown={input.front} mediaUrls={mediaUrls} />
+          <PreviewPanel label={texts.back} markdown={input.back} mediaUrls={mediaUrls} />
+          {(input.note ?? '').trim() !== '' && (
+            <PreviewPanel
+              label={de.notes.title}
+              markdown={input.note ?? ''}
+              mediaUrls={mediaUrls}
+              isNote
+            />
+          )}
         </div>
       </div>
       <TagInput

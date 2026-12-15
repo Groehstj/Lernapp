@@ -10,6 +10,7 @@ import { useTags } from '../tags/hooks/useTags';
 import { DeleteCardsDialog } from './components/CardDialogs';
 import { CardEditorForm } from './components/CardEditorForm';
 import { cardService } from './hooks/cardService';
+import { useNote } from './hooks/useCardAttachments';
 import { useCard } from './hooks/useCards';
 
 const texts = de.cards.editor;
@@ -95,7 +96,7 @@ function NewCardEditor({ decks, tags, deckId }: EditorProps & { deckId: string }
     <CardEditorForm
       decks={decks}
       tags={tags}
-      initial={{ deckId: initialDeckId, front: '', back: '', tagNames: [] }}
+      initial={{ deckId: initialDeckId, front: '', back: '', tagNames: [], note: '' }}
       onDone={(card) => {
         leave(card.deckId);
       }}
@@ -106,7 +107,12 @@ function NewCardEditor({ decks, tags, deckId }: EditorProps & { deckId: string }
   );
 }
 
-function EditCardEditor({ decks, tags, card }: EditorProps & { card: Flashcard }) {
+function EditCardEditor({
+  decks,
+  tags,
+  card,
+  note,
+}: EditorProps & { card: Flashcard; note: string }) {
   const leave = useLeaveEditor();
   const tagNames = card.tagIds.flatMap((id) => {
     const tag = tags.find((entry) => entry.id === id);
@@ -117,7 +123,7 @@ function EditCardEditor({ decks, tags, card }: EditorProps & { card: Flashcard }
       decks={decks}
       tags={tags}
       card={card}
-      initial={{ deckId: card.deckId, front: card.front, back: card.back, tagNames }}
+      initial={{ deckId: card.deckId, front: card.front, back: card.back, tagNames, note }}
       onDone={(saved) => {
         leave(saved.deckId);
       }}
@@ -142,8 +148,9 @@ export function CardEditorPage() {
   const decks = useDecks();
   const tags = useTags();
   const card = useCard(cardId);
+  const note = useNote(cardId);
 
-  if (!decks || !tags || (cardId !== undefined && card === undefined)) {
+  if (!decks || !tags || (cardId !== undefined && (card === undefined || note === undefined))) {
     return <Loading />;
   }
   if (decks.length === 0) {
@@ -156,5 +163,13 @@ export function CardEditorPage() {
     return <EmptyState title={texts.notFoundTitle} description={texts.notFoundDescription} />;
   }
   // The key resets the form if another card is opened in the same editor instance.
-  return <EditCardEditor key={card.id} decks={decks} tags={tags} card={card} />;
+  return (
+    <EditCardEditor
+      key={card.id}
+      decks={decks}
+      tags={tags}
+      card={card}
+      note={note?.content ?? ''}
+    />
+  );
 }

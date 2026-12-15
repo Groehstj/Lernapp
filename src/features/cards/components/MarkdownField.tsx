@@ -1,4 +1,5 @@
-import type { ReactNode, RefObject } from 'react';
+import { useRef, type ClipboardEvent, type DragEvent, type ReactNode, type RefObject } from 'react';
+import { mediaMarkdown } from '../../../domain/cards/mediaReferences';
 import { de } from '../../../shared/i18n/de';
 import { TextArea } from '../../../shared/ui';
 import { applyFormat, FORMAT_ACTIONS, type FormatAction } from '../editor/markdownFormatting';
@@ -40,10 +41,62 @@ interface MarkdownFieldProps {
   error?: string | undefined;
   /** Owned by the parent so it can move the focus (F-CARD-10). */
   textAreaRef: RefObject<HTMLTextAreaElement | null>;
+  hint?: string;
+  /**
+   * Turns files into stored-on-save images and returns their ids (F-CARD-08); without it the
+   * field accepts no images (notes, F-NOTE-04).
+   */
+  onAddImages?: (files: readonly File[]) => Promise<readonly { id: string; alt: string }[]>;
+}
+
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
+
+function imageFiles(list: FileList | null | undefined): File[] {
+  return [...(list ?? [])].filter((file) => file.type.startsWith('image/'));
 }
 
 /** Markdown text area with formatting toolbar (F-CARD-09, ADR-06: no WYSIWYG). */
-export function MarkdownField({ label, value, onChange, error, textAreaRef }: MarkdownFieldProps) {
+export function MarkdownField({
+  label,
+  value,
+  onChange,
+  error,
+  textAreaRef,
+  hint = de.cards.editor.markdownHint,
+  onAddImages,
+}: MarkdownFieldProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function insertImages(files: readonly File[]) {
+    if (!onAddImages || files.length === 0) {
+      return;
+    }
+    const element = textAreaRef.current;
+    const position = element?.selectionStart ?? value.length;
+    const added = await onAddImages(files);
+    if (added.length === 0) {
+      return;
+    }
+    const snippet = added.map((image) => mediaMarkdown(image.id, image.alt)).join('\n');
+    onChange(`${value.slice(0, position)}${snippet}${value.slice(position)}`);
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const files = imageFiles(event.clipboardData.files);
+    if (onAddImages && files.length > 0) {
+      event.preventDefault();
+      void insertImages(files);
+    }
+  }
+
+  function handleDrop(event: DragEvent<HTMLTextAreaElement>) {
+    const files = imageFiles(event.dataTransfer.files);
+    if (onAddImages && files.length > 0) {
+      event.preventDefault();
+      void insertImages(files);
+    }
+  }
+
   function format(action: FormatAction) {
     const element = textAreaRef.current;
     if (!element) {
@@ -86,10 +139,35 @@ export function MarkdownField({ label, value, onChange, error, textAreaRef }: Ma
             <span aria-hidden="true">{BUTTON_LABELS[action]}</span>
           </button>
         ))}
+        {onAddImages && (
+          <>
+            <button
+              type="button"
+              aria-label={de.images.insert}
+              title={de.images.insert}
+              className="inline-flex size-11 items-center justify-center rounded-md border border-border bg-surface text-sm hover:bg-surface-muted"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <span aria-hidden="true">🖼</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={IMAGE_ACCEPT}
+              multiple
+              hidden
+              data-testid={`image-input-${label}`}
+              onChange={(event) => {
+                void insertImages(imageFiles(event.target.files));
+                event.target.value = '';
+              }}
+            />
+          </>
+        )}
       </div>
       <TextArea
         label={label}
-        hint={de.cards.editor.markdownHint}
+        hint={onAddImages ? `${hint} ${de.images.dropHint}` : hint}
         error={error}
         value={value}
         rows={6}
@@ -98,6 +176,8 @@ export function MarkdownField({ label, value, onChange, error, textAreaRef }: Ma
         onChange={(event) => {
           onChange(event.target.value);
         }}
+        onPaste={handlePaste}
+        onDrop={handleDrop}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { cardSchedulingRepository } from '../../../data/repositories/cardSchedulingRepository';
 import { flashcardRepository } from '../../../data/repositories/flashcardRepository';
+import { noteRepository } from '../../../data/repositories/noteRepository';
 import type { Deck } from '../../../data/schemas';
 import { learningStatusOf } from '../../../domain/cards/learningStatus';
 import { collectSubtreeIds } from '../../../domain/decks/deckTree';
@@ -25,25 +26,28 @@ export interface SearchCriteria {
   origin: OriginFilter | null;
 }
 
-/**
- * Search index of all cards, rebuilt when cards change (ADR-12). Notes join the index in Phase 4
- * when they can be created (F-NOTE-07); the domain already supports them.
- */
+/** Search index of all cards including their notes (F-NOTE-07), rebuilt on changes (ADR-12). */
 export function useSearchIndex(): SearchDocument[] | undefined {
   const data = useLiveQuery(async () => {
-    const [cards, schedulings] = await Promise.all([
+    const [cards, schedulings, notes] = await Promise.all([
       flashcardRepository.getAll(),
       cardSchedulingRepository.getAll(),
+      noteRepository.getAll(),
     ]);
-    return { cards, schedulings };
+    return { cards, schedulings, notes };
   });
   return useMemo(() => {
     if (!data) {
       return undefined;
     }
     const stateByCard = new Map(data.schedulings.map((entry) => [entry.flashcardId, entry.state]));
+    const noteByCard = new Map(data.notes.map((note) => [note.flashcardId, note.content]));
     return data.cards.map((card) =>
-      createSearchDocument(card, learningStatusOf(stateByCard.get(card.id) ?? 0)),
+      createSearchDocument(
+        card,
+        learningStatusOf(stateByCard.get(card.id) ?? 0),
+        noteByCard.get(card.id) ?? null,
+      ),
     );
   }, [data]);
 }

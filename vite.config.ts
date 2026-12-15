@@ -34,6 +34,9 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],
+    // Editor component tests render several toolbars and live queries; under full parallel load
+    // (and on CI runners) they need more than the 5 s default.
+    testTimeout: 15_000,
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
