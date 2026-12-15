@@ -104,5 +104,7 @@ describe('logger', () => {
     const entries = await storedLogs();
     expect(entries[0]?.message).toBe('entry 5');
     expect(entries.at(-1)?.message).toBe(`entry ${String(total - 1)}`);
-  });
+    // 505 sequential IndexedDB transactions exceed the 5 s default when the CPU-heavy search
+    // performance test runs in parallel.
+  }, 30_000);
 });

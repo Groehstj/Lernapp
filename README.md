@@ -17,11 +17,12 @@ Private Lernapp mit Karteikarten für PC und Smartphone – offline nutzbar, ohn
 6. [Starten während der Entwicklung](#starten-während-der-entwicklung)
 7. [Veröffentlichung über GitHub Pages](#veröffentlichung-über-github-pages)
 8. [Installation als App](#installation-als-app)
-9. [Karten mit Claude erstellen (im Abo)](#karten-mit-claude-erstellen-im-abo)
-10. [Daten zwischen PC und Smartphone übertragen](#daten-zwischen-pc-und-smartphone-übertragen)
-11. [Backup und Wiederherstellung](#backup-und-wiederherstellung)
-12. [Projektstruktur](#projektstruktur)
-13. [Bekannte Einschränkungen](#bekannte-einschränkungen)
+9. [Decks, Karten und Suche](#decks-karten-und-suche)
+10. [Karten mit Claude erstellen (im Abo)](#karten-mit-claude-erstellen-im-abo)
+11. [Daten zwischen PC und Smartphone übertragen](#daten-zwischen-pc-und-smartphone-übertragen)
+12. [Backup und Wiederherstellung](#backup-und-wiederherstellung)
+13. [Projektstruktur](#projektstruktur)
+14. [Bekannte Einschränkungen](#bekannte-einschränkungen)
 
 ---
 
@@ -157,6 +158,24 @@ Beim ersten Start erklärt ein kurzer Willkommensdialog die lokale Datenspeicher
 Nach dem ersten Öffnen funktioniert die App ohne Internet. Neue Versionen werden im Hintergrund geladen; unten erscheint „Eine neue Version der App ist verfügbar“ mit **Jetzt aktualisieren** oder **Später**. Die App lädt nie von selbst neu.
 
 **Darstellung:** Unter **Einstellungen → Darstellung** wählst du Hell, Dunkel oder „Wie System“ (Standard).
+
+---
+
+## Decks, Karten und Suche
+
+✅ verfügbar (Phase 3)
+
+**Decks:** Unter **Decks** legst du mit **Neues Deck** ein Deck an. Über das Menü **⋯** neben einem Deck legst du Unterdecks an, benennst um, verschiebst (auch auf die oberste Ebene) oder löschst. Beim Löschen nennt die App, wie viele Unterdecks und Karten mit gelöscht werden. Jedes Deck zeigt „fällig · neu · gesamt“, jeweils inklusive Unterdecks.
+
+**Karten:** In einem Deck öffnet **Neue Karte** den Editor. Vorder- und Rückseite sind Pflicht und unterstützen Markdown: **fett**, *kursiv*, Listen, Tabellen, Code und Formeln (`$a^2$` im Text, `$$` auf eigenen Zeilen für abgesetzte Formeln). Die Werkzeugleiste fügt die Formatierung ein; die Vorschau steht am PC daneben, auf dem Smartphone schaltest du zwischen **Bearbeiten** und **Vorschau** um. **Speichern und nächste** speichert und leert die Felder; Deck und Tags bleiben für die nächste Karte erhalten.
+
+Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datenschutzgründen nie geladen, und HTML wird als Text angezeigt. Eigene Bilder folgen mit Phase 4.
+
+**Kartenliste:** Die Liste eines Decks lässt sich nach Erstellung, Änderung, Fälligkeit oder alphabetisch sortieren. Über die Kästchen wählst du mehrere Karten aus und kannst sie verschieben, duplizieren (Kopie startet als neue Karte) oder nach Rückfrage löschen. Ein Tipp auf eine Karte öffnet sie zum Bearbeiten.
+
+**Tags:** Im Editor tippst du einen Tag und bestätigst mit Enter oder Komma; vorhandene Tags werden vorgeschlagen. Unter **Decks → Tags verwalten** benennst du Tags um, führst zwei zusammen oder löschst einen (die Karten bleiben erhalten).
+
+**Suche:** Die Lupe oben (am PC auch **Strg+K**) öffnet die Suche über Vorder- und Rückseite. Groß-/Kleinschreibung und Akzente spielen keine Rolle („uber“ findet „über“); mehrere Wörter müssen alle vorkommen. Filter: Deck (inklusive Unterdecks), Tags (alle gewählten), Lernstatus und Herkunft. In einem Deck führt **In diesem Deck suchen** direkt mit gesetztem Deckfilter dorthin.
 
 ---
 

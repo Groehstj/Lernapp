@@ -29,3 +29,12 @@ export function getStudyDayStart(now: number, dayStartHour: number): number {
 export function isSameStudyDay(a: number, b: number, dayStartHour: number): boolean {
   return getStudyDayStart(a, dayStartHour) === getStudyDayStart(b, dayStartHour);
 }
+
+// Longer than any local day (23–25 h with DST) and shorter than two, so the instant always falls
+// into the following study day.
+const NEXT_DAY_PROBE_MS = 30 * 60 * 60 * 1000;
+
+/** Start (ms, UTC) of the study day after the one containing `now`; "due today" means before it. */
+export function getNextStudyDayStart(now: number, dayStartHour: number): number {
+  return getStudyDayStart(getStudyDayStart(now, dayStartHour) + NEXT_DAY_PROBE_MS, dayStartHour);
+}

@@ -76,3 +76,29 @@ export function CloseIcon() {
     </Icon>
   );
 }
+
+export function ChevronIcon({ expanded }: { expanded: boolean }) {
+  return (
+    <Icon size={20}>
+      <path d={expanded ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'} />
+    </Icon>
+  );
+}
+
+export function MoreIcon() {
+  return (
+    <Icon>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </Icon>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <Icon size={20}>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}

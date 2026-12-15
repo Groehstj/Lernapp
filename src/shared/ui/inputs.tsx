@@ -1,6 +1,7 @@
 import type {
   InputHTMLAttributes,
   ReactNode,
+  Ref,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react';
@@ -13,7 +14,8 @@ interface FieldTexts {
   error?: string | undefined;
 }
 
-type TextFieldProps = FieldTexts & Omit<InputHTMLAttributes<HTMLInputElement>, 'id'>;
+type TextFieldProps = FieldTexts &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & { ref?: Ref<HTMLInputElement> };
 
 export function TextField({ label, hint, error, className, ...rest }: TextFieldProps) {
   return (
@@ -25,7 +27,8 @@ export function TextField({ label, hint, error, className, ...rest }: TextFieldP
   );
 }
 
-type TextAreaProps = FieldTexts & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'>;
+type TextAreaProps = FieldTexts &
+  Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> & { ref?: Ref<HTMLTextAreaElement> };
 
 export function TextArea({ label, hint, error, className, rows = 4, ...rest }: TextAreaProps) {
   return (

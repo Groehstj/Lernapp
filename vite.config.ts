@@ -20,10 +20,16 @@ function devOnlyInlineScriptCsp(): Plugin {
   };
 }
 
+/** Fonts (KaTeX) stay files: data: URIs are blocked by the CSP's font-src 'self' (ARCHITECTURE.md §8). */
+const FONT_FILE = /.(woff2?|ttf|otf|eot)$/i;
+
 export default defineConfig({
   // Repository name on GitHub Pages (ADR-10); all asset URLs are resolved against it.
   base: '/Lernapp/',
   plugins: [react(), tailwindcss(), VitePWA(pwaOptions), devOnlyInlineScriptCsp()],
+  build: {
+    assetsInlineLimit: (filePath) => (FONT_FILE.test(filePath) ? false : undefined),
+  },
   test: {
     environment: 'jsdom',
     globals: true,

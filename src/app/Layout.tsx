@@ -1,7 +1,17 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useMatches, useNavigate } from 'react-router';
 import { de } from '../shared/i18n/de';
-import { cn, DecksIcon, HomeIcon, SearchIcon, SettingsIcon, SparkIcon } from '../shared/ui';
+import { SidebarDeckTree } from '../features/decks/components/SidebarDeckTree';
+import {
+  cn,
+  DecksIcon,
+  HomeIcon,
+  PageTitleProvider,
+  SearchIcon,
+  SettingsIcon,
+  SparkIcon,
+  usePageTitleValue,
+} from '../shared/ui';
 import { PATHS } from './paths';
 
 interface NavItem {
@@ -20,17 +30,21 @@ const NAV_ITEMS: readonly NavItem[] = [
 /** Route `handle` carrying the screen title (DESIGN.md §11.1: every screen has one). */
 export interface RouteHandle {
   title: string;
+  /** Full-screen pages such as the card editor hide the bottom navigation on phones (§11.1). */
+  hideBottomNav?: boolean;
 }
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
   return typeof handle === 'object' && handle !== null && 'title' in handle;
 }
 
-/** Title of the deepest matched route that declares one. */
-function usePageTitle(): string {
+/** Handle of the deepest matched route that declares one. */
+function useRouteHandle(): RouteHandle | undefined {
   const matches = useMatches();
-  const handles = matches.map((match) => match.handle).filter(isRouteHandle);
-  return handles.at(-1)?.title ?? de.app.name;
+  return matches
+    .map((match) => match.handle)
+    .filter(isRouteHandle)
+    .at(-1);
 }
 
 /** Ctrl/Cmd+K opens the search from anywhere (DESIGN.md §11.1). */
@@ -85,7 +99,17 @@ function MainNavigation() {
  * sidebar from 768 px, so there is never a second, hidden copy for screen readers.
  */
 export function Layout() {
-  const title = usePageTitle();
+  return (
+    <PageTitleProvider>
+      <LayoutFrame />
+    </PageTitleProvider>
+  );
+}
+
+function LayoutFrame() {
+  const handle = useRouteHandle();
+  const title = usePageTitleValue() ?? handle?.title ?? de.app.name;
+  const hideBottomNav = handle?.hideBottomNav === true;
   useSearchShortcut();
 
   useEffect(() => {
@@ -100,9 +124,16 @@ export function Layout() {
       >
         {de.app.skipToContent}
       </a>
-      <aside className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:order-first md:h-dvh md:w-60 md:shrink-0 md:border-t-0 md:border-r md:pb-0">
+      <aside
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]',
+          'md:sticky md:top-0 md:order-first md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-t-0 md:border-r md:pb-0',
+          hideBottomNav && 'hidden',
+        )}
+      >
         <p className="hidden px-6 py-5 text-lg font-bold md:block">{de.app.name}</p>
         <MainNavigation />
+        <SidebarDeckTree />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur">
@@ -122,7 +153,10 @@ export function Layout() {
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[960px] flex-1 px-4 pt-4 pb-28 outline-none md:pb-8"
+          className={cn(
+            'mx-auto w-full max-w-[960px] flex-1 px-4 pt-4 outline-none md:pb-8',
+            hideBottomNav ? 'pb-8' : 'pb-28',
+          )}
         >
           <Outlet />
         </main>

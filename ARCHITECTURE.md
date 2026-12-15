@@ -108,7 +108,7 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
 - **Konsequenzen:**
   - Bilder werden in Markdown als `![Beschreibung](media:<id>)` referenziert und über eine eigene Bild-Komponente aus IndexedDB geladen. Alle anderen Bild-URLs werden **nicht** geladen (F-CARD-11).
   - Links öffnen in neuem Tab mit `rel="noopener noreferrer"`; nur `http(s)`-Links sind erlaubt.
-  - KaTeX-Schriften werden mit der App ausgeliefert (offline, keine externen Ressourcen).
+  - KaTeX-Schriften werden mit der App ausgeliefert (offline, keine externen Ressourcen). Vite bettet Schriftdateien nie als `data:`-URI ein (`build.assetsInlineLimit`), weil die CSP nur `font-src 'self'` erlaubt. Eine npm-`overrides`-Regel hält KaTeX auf genau einer Version, damit JS und CSS zusammenpassen.
   - Der Editor ist ein Textfeld mit Werkzeugleiste und Vorschau, **kein** WYSIWYG-Editor (geringere Komplexität, Markdown bleibt die einzige Quelle).
 
 ### ADR-07: Quell-PDFs nur lokal mit pdf.js analysieren

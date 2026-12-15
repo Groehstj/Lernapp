@@ -22,7 +22,7 @@
 | 0 | Projektdokumentation | Abgeschlossen (2026-12-09) |
 | 1 | Projektgrundgerüst und technische Einrichtung | Abgeschlossen (2026-12-09) |
 | 2 | Designsystem, Navigation und PWA-Grundlage | Abgeschlossen (2026-12-15) |
-| 3 | Decks, Karteikarten, Tags und Suche | Offen |
+| 3 | Decks, Karteikarten, Tags und Suche | In Bearbeitung (seit 2026-12-15) |
 | 4 | Notizen, Bilder sowie Export und Import | Offen |
 | 5 | Lernsystem und FSRS | Offen |
 | 6 | Dashboard und Statistiken | Offen |
@@ -114,7 +114,7 @@ flowchart LR
 
 ## Phase 3 – Decks, Karteikarten, Tags und Suche
 
-- **Status:** Offen
+- **Status:** In Bearbeitung seit 2026-12-15. Aufgaben 1–7 umgesetzt (Branch `feature/3-decks-karten`), Abnahme durch den Nutzer steht aus.
 - **Ziel:** Decks und Textkarten vollständig verwalten und finden.
 - **Enthaltene Funktionen:** F-DECK-01 bis 06, F-CARD-01 bis 07, F-CARD-09 bis 12 (F-CARD-04 zunächst ohne Notiz/Bilder), F-TAG-01 bis 03, F-SRCH-01 bis 03, NF-SEC-04.
 - **Betroffene Module:** `features/decks`, `features/cards`, `features/tags`, `features/search`, `domain/search`, `data/repositories`, `shared/markdown`.
@@ -127,10 +127,22 @@ flowchart LR
   5. Kartenliste mit Sortierung, Mehrfachauswahl, Verschieben, Duplizieren, Löschen.
   6. Tag-Eingabe mit Autovervollständigung; Tag-Verwaltung.
   7. Suche mit Normalisierung und Filtern.
+- **Fortschritt (2026-12-15):** Aufgaben 1–7 erledigt. Repository-, Domänen-, Komponenten- und E2E-Tests grün.
 - **Abnahmekriterien:**
   - Alle Konsistenztests aus [TESTING.md](TESTING.md) §4.2 für die beteiligten Entitäten grün.
   - Injection-Tests aus §4.5 grün.
   - Suche über 10 000 generierte Karten ≤ 300 ms.
+- **Gerätecheckliste (Abnahme):**
+  1. Decks: Deck „Biologie“ anlegen, darin Unterdeck „Zellen“; umbenennen, in ein anderes Deck verschieben, Zähler (fällig · neu · gesamt) prüfen.
+  2. Karte anlegen mit **fett**, Liste und Formel `$a^2+b^2=c^2$`; Vorschau prüfen (Smartphone: Umschalter „Bearbeiten/Vorschau“, Windows: nebeneinander).
+  3. „Speichern und nächste“: Felder werden geleert, Deck und Tags bleiben, Cursor steht in der Vorderseite.
+  4. Tags: beim Tippen erscheinen Vorschläge; unter Decks → „Tags verwalten“ umbenennen, zusammenführen, löschen.
+  5. Kartenliste: sortieren, mehrere Karten auswählen, verschieben, duplizieren, löschen (mit Rückfrage).
+  6. Deck löschen: Dialog nennt Anzahl Unterdecks und Karten; nach Bestätigung ist alles weg.
+  7. Suche: „uber“ findet „über“; Filter Deck (inkl. Unterdecks), Tag, Lernstatus, Herkunft; Treffer öffnen die Karte, „Zurück“ behält Suchbegriff und Filter.
+  8. Sicherheit: Karte mit `<script>`, `![x](https://…)` und `[x](javascript:…)` anlegen → Text bzw. Platzhalter, nichts wird geladen oder ausgeführt.
+  9. Windows: Kartenbearbeitung komplett mit Tastatur (Tab, Pfeiltasten in den Tag-Vorschlägen, Enter, Escape).
+- **Automatisiert geprüft:** Konsistenz- und Rollback-Tests der Repositories, Injection-Tests des Markdown-Renderers, Suche über 10 000 Karten (≤ 300 ms, Index-Aufbau ≤ 1 s), E2E-Ablauf Deck → Karte → Suche → Verschieben → Löschen, axe hell/dunkel auf Decks, Deck, Editor, Suche und Tags.
 
 ---
 
@@ -284,3 +296,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-09 | Phase 1 abgeschlossen: Grundgerüst live, vom Nutzer abgenommen. Zod läuft `jitless`, damit die CSP ohne `unsafe-eval` auskommt. |
 | 2026-12-15 | Phase 2 begonnen. Kleine Abweichungen: Hinweis „offline verfügbar“ entfällt (nicht gefordert, verdeckte als oberste Ebene den Willkommensdialog); die Kopfzeilen-Suche führt bis Phase 3 auf eine Platzhalterseite `#/suche`. Das Zurückhalten des Update-Hinweises während einer Lernsitzung (ARCHITECTURE.md §7.2) wird mit der Lernsitzung in Phase 5 eingebaut; bis dahin lädt die App ohnehin nie selbst neu. In Firefox (Playwright) entfällt der axe-Scan des geöffneten Willkommensdialogs, weil die Seite dabei in der CI abstürzt; Chromium und WebKit prüfen ihn. |
 | 2026-12-15 | Phase 2 abgeschlossen: vom Nutzer auf Redmi und Windows abgenommen. |
+| 2026-12-15 | Phase 3 begonnen. Festlegungen/Abweichungen: Notizen fließen erst mit Phase 4 in die Suche ein (Domäne unterstützt sie bereits); Bilder in Markdown erscheinen bis Phase 4 als Platzhalter; die Deckansicht listet die Karten des Decks selbst, Unterdecks separat; Tag-Filter verlangt alle gewählten Tags (UND); duplizierte Karten zählen beim Herkunftsfilter als „manuell“; Deck-Aktionen als Bottom-Sheet statt Dropdown (keine neue Abhängigkeit). Technisch: npm-`overrides` erzwingt eine einzige KaTeX-Version (verschachtelte ältere Version hatte eine Sicherheitsmeldung); Schriftdateien werden nicht als `data:`-URI eingebettet, damit KaTeX-Schriften die CSP (`font-src 'self'`) erfüllen. |
