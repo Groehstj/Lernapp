@@ -59,12 +59,14 @@ export function Onboarding() {
 
   async function finish() {
     setClosed(true);
+    // Store first: the persistence request can take a while (or show a browser prompt), and a
+    // reload in between must not show the dialog again.
+    await updateSettings({ onboardingDone: true });
     const status = await requestPersistentStorage().catch((error: unknown) => {
       logger.warn('Requesting persistent storage failed', { error });
       return 'unsupported' as const;
     });
     logger.info('Onboarding finished', { persistence: status });
-    await updateSettings({ onboardingDone: true });
   }
 
   return (

@@ -10,6 +10,33 @@ export async function openApp(page: Page, hash = ''): Promise<void> {
   const onboarding = page.getByRole('dialog', { name: ONBOARDING_TITLE });
   await onboarding.getByRole('button', { name: ONBOARDING_DONE }).click();
   await expect(onboarding).toBeHidden();
+  await expect.poll(() => isOnboardingStored(page)).toBe(true);
+}
+
+/** Reads settings.onboardingDone straight from IndexedDB so reloads cannot race the write. */
+export function isOnboardingStored(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const open = indexedDB.open('lernapp');
+        open.onerror = () => {
+          resolve(false);
+        };
+        open.onsuccess = () => {
+          const database = open.result;
+          const request = database.transaction('settings').objectStore('settings').get('app');
+          request.onsuccess = () => {
+            const settings = request.result as { onboardingDone?: boolean } | undefined;
+            database.close();
+            resolve(settings?.onboardingDone === true);
+          };
+          request.onerror = () => {
+            database.close();
+            resolve(false);
+          };
+        };
+      }),
+  );
 }
 
 /** Serious and critical axe violations; the acceptance criterion allows none (ROADMAP Phase 2). */

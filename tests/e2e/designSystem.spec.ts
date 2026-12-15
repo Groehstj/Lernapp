@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { MAIN_AREAS, ONBOARDING_TITLE, openApp, severeAxeViolations } from './helpers';
+import {
+  isOnboardingStored,
+  MAIN_AREAS,
+  ONBOARDING_TITLE,
+  openApp,
+  severeAxeViolations,
+} from './helpers';
 
 const DESKTOP_BREAKPOINT_PX = 768;
 const MIN_TOUCH_TARGET_PX = 44;
@@ -143,6 +149,7 @@ test.describe('onboarding (Phase 2 task 7)', () => {
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await expect.poll(() => isOnboardingStored(page)).toBe(true);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Start' })).toBeVisible();
     await expect(dialog).toBeHidden();
