@@ -8,6 +8,7 @@ import { Button, Select } from '../../../shared/ui';
 import { useSettings, useUpdateSettings } from '../../settings/hooks/useSettings';
 import { backupService } from '../hooks/backupService';
 import { useBackupExport, useStorageUsage } from '../hooks/useBackup';
+import { BackupReadyDialog } from './BackupReadyDialog';
 import { DeleteAllDialog } from './DeleteAllDialog';
 import { ImportDialog } from './ImportDialog';
 
@@ -44,7 +45,8 @@ export function BackupSettings() {
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
   const runAction = useRunAction();
-  const { exportBackup, busy: exporting } = useBackupExport();
+  const backupExport = useBackupExport();
+  const { exportBackup, busy: exporting } = backupExport;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState<UnpackedBackup | null>(null);
@@ -123,6 +125,7 @@ export function BackupSettings() {
         }}
       />
       <DeleteAllDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <BackupReadyDialog backupExport={backupExport} />
     </div>
   );
 }

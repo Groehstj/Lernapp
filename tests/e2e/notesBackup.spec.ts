@@ -123,7 +123,10 @@ test.describe('notes, images and backup (Phase 4, TESTING.md §4.12)', () => {
       mimeType: 'application/zip',
       buffer: Buffer.from('kein zip'),
     });
-    await expect(page.getByText(/kein Lernapp-Backup \(kein ZIP-Archiv\)/)).toBeVisible();
+    // The toast text also goes to a screen-reader live region, so look inside the toast list.
+    await expect(
+      page.getByRole('region', { name: /Notifications/ }).getByText(/kein ZIP-Archiv/),
+    ).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Backup wiederherstellen?' })).toBeHidden();
   });
 });
