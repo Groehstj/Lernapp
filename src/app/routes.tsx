@@ -3,6 +3,7 @@ import { CardEditorPage } from '../features/cards/CardEditorPage';
 import { DeckDetailPage } from '../features/decks/DeckDetailPage';
 import { DecksPage } from '../features/decks/DecksPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { TagsPage } from '../features/tags/TagsPage';
 import { de } from '../shared/i18n/de';
 import { Layout, type RouteHandle } from './Layout';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
         { path: PATHS.card, element: <CardEditorPage /> },
         { hideBottomNav: true },
       ),
+      areaRoute('tags', de.pages.tags.title, { path: PATHS.tags, element: <TagsPage /> }),
       areaRoute('aiCards', de.pages.aiCards.title, {
         path: PATHS.aiCards,
         element: <PlaceholderPage texts={de.pages.aiCards} />,
