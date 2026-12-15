@@ -429,6 +429,7 @@ export const de = {
       confirmWord: 'LÖSCHEN',
       confirm: 'Endgültig löschen',
       cancel: 'Abbrechen',
+      done: 'Alle Daten wurden gelöscht.',
     },
   },
 } as const;

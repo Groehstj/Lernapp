@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Theme } from '../../data/schemas';
+import { BackupSettings } from '../backup/components/BackupSettings';
 import { de } from '../../shared/i18n/de';
 import { Card, cn } from '../../shared/ui';
 import { usePersistenceStatus, useSettings, useUpdateSettings } from './hooks/useSettings';
@@ -90,6 +91,7 @@ export function SettingsPage() {
       </SettingsGroup>
       <SettingsGroup title={texts.backup.title}>
         <PersistenceInfo />
+        <BackupSettings />
       </SettingsGroup>
       <SettingsGroup title={texts.about.title}>
         <ComingLater />

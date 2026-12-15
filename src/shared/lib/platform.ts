@@ -65,3 +65,26 @@ export async function getPersistenceStatus(
   }
   return toStatus(await storage.persisted());
 }
+
+export interface StorageUsage {
+  usedBytes: number;
+  quotaBytes: number;
+}
+
+interface EstimateStorage {
+  estimate?: () => Promise<StorageEstimate>;
+}
+
+/** F-BAK-09: storage the app occupies; null when the browser does not report it. */
+export async function getStorageUsage(
+  storage: EstimateStorage | undefined = currentStorage() as EstimateStorage | undefined,
+): Promise<StorageUsage | null> {
+  if (!storage?.estimate) {
+    return null;
+  }
+  const estimate = await storage.estimate();
+  if (estimate.usage === undefined || estimate.quota === undefined) {
+    return null;
+  }
+  return { usedBytes: estimate.usage, quotaBytes: estimate.quota };
+}

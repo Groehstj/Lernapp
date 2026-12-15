@@ -35,6 +35,7 @@ export interface CardAssignment {
 export interface FlashcardRepository {
   get(id: string): Promise<Flashcard | undefined>;
   getAll(): Promise<Flashcard[]>;
+  count(): Promise<number>;
   getByDeck(deckId: string): Promise<Flashcard[]>;
   /** id → deckId of every card, read from the index only (deck counters, F-DECK-05). */
   getDeckAssignments(): Promise<CardAssignment[]>;
@@ -254,6 +255,7 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
   return {
     get: (id) => table.get(id),
     getAll: () => table.toArray(),
+    count: () => table.count(),
     getByDeck: (deckId) => table.where('deckId').equals(deckId).toArray(),
     getDeckAssignments,
     create,
