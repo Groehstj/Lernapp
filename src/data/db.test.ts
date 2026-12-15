@@ -100,12 +100,12 @@ describe('LernappDatabase schema v1', () => {
     await db.cardScheduling.add(scheduling);
     expect(await db.cardScheduling.get(scheduling.flashcardId)).toEqual(scheduling);
 
-    // Blobs come back as new instances, so their content is compared byte by byte.
+    // Binary data comes back as new instances, so their content is compared byte by byte.
     const { data: mediaData, ...mediaFields } = sampleMedia();
     await db.media.add({ ...mediaFields, data: mediaData });
     const { data: storedMediaData, ...storedMediaFields } = defined(await db.media.get(IDS.media));
     expect(storedMediaFields).toEqual(mediaFields);
-    expect(await blobBytes(storedMediaData)).toEqual([1, 2, 3]);
+    expect([...new Uint8Array(storedMediaData)]).toEqual([1, 2, 3]);
 
     const { file, ...documentFields } = sampleDocument();
     await db.documents.add({ ...documentFields, file });

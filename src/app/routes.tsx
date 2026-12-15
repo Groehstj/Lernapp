@@ -9,6 +9,7 @@ import { de } from '../shared/i18n/de';
 import { Layout, type RouteHandle } from './Layout';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { StartPage } from './pages/StartPage';
 import { PATHS } from './paths';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
 
@@ -36,7 +37,7 @@ export const routes: RouteObject[] = [
     children: [
       areaRoute('start', de.pages.start.title, {
         index: true,
-        element: <PlaceholderPage texts={de.pages.start} />,
+        element: <StartPage />,
       }),
       areaRoute('decks', de.pages.decks.title, {
         path: PATHS.decks,

@@ -169,13 +169,17 @@ Nach dem ersten Öffnen funktioniert die App ohne Internet. Neue Versionen werde
 
 **Karten:** In einem Deck öffnet **Neue Karte** den Editor. Vorder- und Rückseite sind Pflicht und unterstützen Markdown: **fett**, *kursiv*, Listen, Tabellen, Code und Formeln (`$a^2$` im Text, `$$` auf eigenen Zeilen für abgesetzte Formeln). Die Werkzeugleiste fügt die Formatierung ein; die Vorschau steht am PC daneben, auf dem Smartphone schaltest du zwischen **Bearbeiten** und **Vorschau** um. **Speichern und nächste** speichert und leert die Felder; Deck und Tags bleiben für die nächste Karte erhalten.
 
-Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datenschutzgründen nie geladen, und HTML wird als Text angezeigt. Eigene Bilder folgen mit Phase 4.
+Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datenschutzgründen nie geladen, und HTML wird als Text angezeigt.
+
+**Eigene Bilder** (ab Phase 4): Die Bild-Schaltfläche in der Werkzeugleiste von Vorder- und Rückseite fügt Fotos ein (JPG, PNG, WebP, GIF); am PC geht das auch per **Strg+V** aus der Zwischenablage oder per Drag & Drop ins Textfeld. Große Bilder werden automatisch auf höchstens 1600 px und 2 MB verkleinert. Im Text steht dafür `![Bild](media:…)`; den Text in den eckigen Klammern kannst du als Bildbeschreibung ändern. Löschst du diese Zeile, wird das Bild beim Speichern mit entfernt.
+
+**Meine Notiz** (ab Phase 4): Unter der Rückseite hältst du eine persönliche Notiz fest – Eselsbrücke, Ergänzung, Hinweis. Sie ist von der Antwort getrennt, erscheint in der Vorschau farbig abgesetzt, wird von der Suche gefunden, beim Duplizieren mitkopiert und ändert nie den Lernstand der Karte. Bilder sind in Notizen nicht vorgesehen. Eine leere Notiz wird gelöscht.
 
 **Kartenliste:** Die Liste eines Decks lässt sich nach Erstellung, Änderung, Fälligkeit oder alphabetisch sortieren. Über die Kästchen wählst du mehrere Karten aus und kannst sie verschieben, duplizieren (Kopie startet als neue Karte) oder nach Rückfrage löschen. Ein Tipp auf eine Karte öffnet sie zum Bearbeiten.
 
 **Tags:** Im Editor tippst du einen Tag und bestätigst mit Enter oder Komma; vorhandene Tags werden vorgeschlagen. Unter **Decks → Tags verwalten** benennst du Tags um, führst zwei zusammen oder löschst einen (die Karten bleiben erhalten).
 
-**Suche:** Die Lupe oben (am PC auch **Strg+K**) öffnet die Suche über Vorder- und Rückseite. Groß-/Kleinschreibung und Akzente spielen keine Rolle („uber“ findet „über“); mehrere Wörter müssen alle vorkommen. Filter: Deck (inklusive Unterdecks), Tags (alle gewählten), Lernstatus und Herkunft. In einem Deck führt **In diesem Deck suchen** direkt mit gesetztem Deckfilter dorthin.
+**Suche:** Die Lupe oben (am PC auch **Strg+K**) öffnet die Suche über Vorder- und Rückseite und deine Notiz. Groß-/Kleinschreibung und Akzente spielen keine Rolle („uber“ findet „über“); mehrere Wörter müssen alle vorkommen. Filter: Deck (inklusive Unterdecks), Tags (alle gewählten), Lernstatus und Herkunft. In einem Deck führt **In diesem Deck suchen** direkt mit gesetztem Deckfilter dorthin.
 
 ---
 
@@ -197,13 +201,13 @@ Hinweise:
 
 ## Daten zwischen PC und Smartphone übertragen
 
-🕓 geplant (ab Phase 4)
+✅ verfügbar (Phase 4)
 
 Jedes Gerät hat seinen **eigenen** Datenbestand. Übertragung per Backup-Datei:
 
-1. **Auf dem Quellgerät:** Einstellungen → Datensicherung → **Backup exportieren**.
+1. **Auf dem Quellgerät:** Einstellungen → Datensicherung → **Backup erstellen**. Auf dem Smartphone öffnet sich der Teilen-Dialog (z. B. „In Dateien sichern“, Drive, Mail), am PC wird die Datei heruntergeladen.
 2. Datei auf das Zielgerät bringen (z. B. OneDrive/Google Drive/iCloud, Mail an dich selbst, USB-Kabel).
-3. **Auf dem Zielgerät:** Einstellungen → Datensicherung → **Backup importieren** → Datei wählen → **Zusammenführen**.
+3. **Auf dem Zielgerät:** Einstellungen → Datensicherung → **Backup wiederherstellen** → Datei wählen → Zusammenfassung prüfen → **Zusammenführen** → **Wiederherstellen**.
 
 *Zusammenführen* übernimmt neuere Änderungen und vereinigt die Lernhistorie – so kannst du abwechselnd auf beiden Geräten lernen, wenn du nach jedem Gerätewechsel exportierst und importierst. Eine automatische Synchronisierung ist für eine spätere Version vorgesehen.
 
@@ -211,15 +215,16 @@ Jedes Gerät hat seinen **eigenen** Datenbestand. Übertragung per Backup-Datei:
 
 ## Backup und Wiederherstellung
 
-🕓 geplant (ab Phase 4)
+✅ verfügbar (Phase 4)
 
 > Deine Daten existieren **nur** auf deinen Geräten. Ohne Backup sind sie verloren, wenn Browserdaten gelöscht werden oder ein Gerät verloren geht.
 
-- **Backup erstellen:** Einstellungen → Datensicherung → Backup exportieren. Ergebnis: `lernapp-backup-JJJJ-MM-TT-HHmm.zip`. Sicher aufbewahren, z. B. im Cloud-Speicher.
-- **Erinnerung:** Die App erinnert dich nach 7 Tagen ohne Backup (einstellbar).
-- **Wiederherstellen:** Backup importieren → **Ersetzen** (Gerät erhält exakt den Stand des Backups) oder **Zusammenführen** (beide Stände werden vereint).
-- Enthalten: Decks, Karten, Notizen, Tags, Bilder, Lernfortschritt, Lernhistorie, Einstellungen; PDFs optional. **Nicht** enthalten: Fehlerprotokoll und noch offene KI-Importe.
+- **Backup erstellen:** Einstellungen → Datensicherung → **Backup erstellen**. Ergebnis: `lernapp-backup-JJJJ-MM-TT-HHmm.zip`. Sicher aufbewahren, z. B. im Cloud-Speicher. Datum des letzten Backups und belegter Speicher stehen ebenfalls unter Datensicherung.
+- **Erinnerung:** Sobald es Karten gibt, erinnert die Startseite an ein Backup, wenn das letzte länger als 7 Tage zurückliegt (einstellbar von „Jeden Tag“ bis „Alle 30 Tage“ oder „Aus“).
+- **Wiederherstellen:** **Backup wiederherstellen** → die App prüft die Datei und zeigt Exportdatum, Quellgerät und Anzahlen → **Zusammenführen** (beide Stände werden vereint; bei Änderungen an derselben Karte gewinnt die neuere, die Lernhistorie wird vereinigt) oder **Ersetzen** (Gerät erhält exakt den Stand des Backups; vorher am besten mit **Vorher aktuellen Stand sichern** sichern) → **Wiederherstellen**.
+- Enthalten: Decks, Karten, Notizen, Tags, Bilder, Lernfortschritt, Lernhistorie, Einstellungen. Quell-PDFs folgen mit Phase 8. **Nicht** enthalten: Fehlerprotokoll und noch offene KI-Importe.
 - Eine beschädigte oder falsche Datei wird abgelehnt, ohne deine Daten zu verändern.
+- **Alle Daten löschen:** ganz unten unter Datensicherung; erst nach Eingabe von **LÖSCHEN** möglich und nicht rückgängig zu machen.
 
 Formatdetails: [DATABASE.md](DATABASE.md) §8.
 

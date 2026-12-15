@@ -38,3 +38,9 @@ export const difficultySchema = z.number().min(0).max(10);
 export const aiDensitySchema = z.enum(['low', 'medium', 'high']);
 
 export const blobSchema = z.instanceof(Blob);
+
+/**
+ * Binary data stored as ArrayBuffer instead of Blob: WebKit builds outside Safari cannot store
+ * Blobs in IndexedDB, ArrayBuffers work everywhere (DATABASE.md §4.5).
+ */
+export const binarySchema = z.instanceof(ArrayBuffer);

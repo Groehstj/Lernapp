@@ -15,6 +15,11 @@ export function isMediaUrl(url: string): boolean {
   return url.trim().toLowerCase().startsWith(MEDIA_PROTOCOL);
 }
 
+/** `media:<id>` → `<id>` (lower case, as stored). */
+export function mediaIdFromUrl(url: string): string {
+  return url.trim().slice(MEDIA_PROTOCOL.length).toLowerCase();
+}
+
 /**
  * react-markdown `urlTransform`: returns the URL to keep or '' to drop it. Image sources stay as
  * they are because the image component decides (media vs. blocked placeholder) and never passes

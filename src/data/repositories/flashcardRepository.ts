@@ -2,7 +2,15 @@ import { de } from '../../shared/i18n/de';
 import { createId } from '../../shared/lib/ids';
 import { db as defaultDb, type LernappDatabase } from '../db';
 import { CARD_SIDE_MAX_LENGTH, flashcardSchema, type CardOrigin, type Flashcard } from '../schemas';
+import { replaceMediaIds } from '../../domain/cards/mediaReferences';
 import { cardCascadeTables, deleteCardsCascade } from './cardCascade';
+import {
+  copyCardMediaInTransaction,
+  mediaTables,
+  syncCardMediaInTransaction,
+  type PendingImage,
+} from './mediaRepository';
+import { noteTables, saveNoteInTransaction } from './noteRepository';
 import { addNewCardSchedulings } from './cardSchedulingRepository';
 import { parseRecord, unique, validationError, withStorageErrors } from './repositoryHelpers';
 import { ensureTagsInTransaction } from './tagRepository';
@@ -13,6 +21,10 @@ export interface CardInput {
   front: string;
   back: string;
   tagNames: readonly string[];
+  /** Personal note (F-NOTE-01); undefined leaves an existing note untouched, '' deletes it. */
+  note?: string;
+  /** Images added in the editor; only those still referenced in the Markdown are stored. */
+  images?: readonly PendingImage[];
 }
 
 export interface CardAssignment {
@@ -23,6 +35,7 @@ export interface CardAssignment {
 export interface FlashcardRepository {
   get(id: string): Promise<Flashcard | undefined>;
   getAll(): Promise<Flashcard[]>;
+  count(): Promise<number>;
   getByDeck(deckId: string): Promise<Flashcard[]>;
   /** id → deckId of every card, read from the index only (deck counters, F-DECK-05). */
   getDeckAssignments(): Promise<CardAssignment[]>;
@@ -32,7 +45,7 @@ export interface FlashcardRepository {
   update(id: string, input: CardInput, now: number): Promise<Flashcard>;
   /** F-CARD-05 */
   moveMany(ids: readonly string[], deckId: string, now: number): Promise<number>;
-  /** F-CARD-04 (Phase 3 scope: content and tags; note and images follow in Phase 4). */
+  /** F-CARD-04: copies content, tags, note and images; the copy starts as a new card. */
   duplicateMany(ids: readonly string[], now: number): Promise<Flashcard[]>;
   /** F-CARD-03 */
   removeMany(ids: readonly string[], now: number): Promise<number>;
@@ -82,7 +95,28 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
     return { deckId: input.deckId, front, back, tagIds: unique(tags.map((tag) => tag.id)) };
   }
 
-  const writeTables = () => [table, database.decks, database.tags, database.cardScheduling];
+  const writeTables = () => [
+    table,
+    database.decks,
+    database.tags,
+    database.cardScheduling,
+    ...noteTables(database),
+    ...mediaTables(database),
+  ];
+
+  /** Note and images live in their own tables and never change the card's updatedAt (F-NOTE-05). */
+  async function saveAttachments(
+    cardId: string,
+    input: CardInput,
+    front: string,
+    back: string,
+    now: number,
+  ) {
+    if (input.note !== undefined) {
+      await saveNoteInTransaction(database, cardId, input.note, now);
+    }
+    await syncCardMediaInTransaction(database, cardId, [front, back], input.images ?? [], now);
+  }
 
   function create(input: CardInput, now: number, origin: CardOrigin = 'manual') {
     return withStorageErrors('card create', () =>
@@ -103,6 +137,7 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
         );
         await table.add(card);
         await addNewCardSchedulings(database, [card.id], now);
+        await saveAttachments(card.id, input, card.front, card.back, now);
         return card;
       }),
     );
@@ -116,6 +151,7 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
           throw validationError(`card ${id} not found`, de.validation.cardNotFound);
         }
         const content = await prepareContent(input, now);
+        await saveAttachments(card.id, input, content.front, content.back, now);
         const unchanged =
           card.deckId === content.deckId &&
           card.front === content.front &&
@@ -152,31 +188,46 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
 
   function duplicateMany(ids: readonly string[], now: number) {
     return withStorageErrors('card duplicate', () =>
-      database.transaction('rw', [table, database.cardScheduling], async () => {
-        const cards = await requireCards(ids);
-        const copies = cards.map((card) =>
-          parseRecord(
-            flashcardSchema,
-            {
-              ...card,
-              id: createId(),
-              origin: 'duplicate',
-              aiGenerationId: null,
-              createdAt: now,
-              updatedAt: now,
-            },
-            'flashcard',
-          ),
-        );
-        await table.bulkAdd(copies);
-        // A copy starts without learning progress (F-CARD-04).
-        await addNewCardSchedulings(
-          database,
-          copies.map((copy) => copy.id),
-          now,
-        );
-        return copies;
-      }),
+      database.transaction(
+        'rw',
+        [table, database.cardScheduling, ...noteTables(database), ...mediaTables(database)],
+        async () => {
+          const cards = await requireCards(ids);
+          const copies: Flashcard[] = [];
+          for (const card of cards) {
+            const copyId = createId();
+            const idMap = await copyCardMediaInTransaction(database, card.id, copyId, now);
+            copies.push(
+              parseRecord(
+                flashcardSchema,
+                {
+                  ...card,
+                  id: copyId,
+                  front: replaceMediaIds(card.front, idMap),
+                  back: replaceMediaIds(card.back, idMap),
+                  origin: 'duplicate',
+                  aiGenerationId: null,
+                  createdAt: now,
+                  updatedAt: now,
+                },
+                'flashcard',
+              ),
+            );
+            const note = await database.flashcardNotes.where('flashcardId').equals(card.id).first();
+            if (note) {
+              await saveNoteInTransaction(database, copyId, note.content, now);
+            }
+          }
+          await table.bulkAdd(copies);
+          // A copy starts without learning progress (F-CARD-04).
+          await addNewCardSchedulings(
+            database,
+            copies.map((copy) => copy.id),
+            now,
+          );
+          return copies;
+        },
+      ),
     );
   }
 
@@ -204,6 +255,7 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
   return {
     get: (id) => table.get(id),
     getAll: () => table.toArray(),
+    count: () => table.count(),
     getByDeck: (deckId) => table.where('deckId').equals(deckId).toArray(),
     getDeckAssignments,
     create,

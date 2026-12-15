@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { blobSchema, idSchema, timestampSchema } from './common';
+import { binarySchema, idSchema, timestampSchema } from './common';
 
 /** NF-PERF-04: images are compressed to at most 2 MB. */
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -9,7 +9,7 @@ export const mediaMimeTypeSchema = z.enum(['image/webp', 'image/jpeg', 'image/pn
 export const mediaSchema = z.object({
   id: idSchema,
   flashcardId: idSchema,
-  data: blobSchema,
+  data: binarySchema,
   mimeType: mediaMimeTypeSchema,
   fileName: z.string().optional(),
   width: z.int().positive(),

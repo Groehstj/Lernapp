@@ -97,11 +97,26 @@ describe('MarkdownView – injection (NF-SEC-04, TESTING.md §4.5)', () => {
     expect(screen.getByText(de.markdown.externalImage('Tracker'))).toBeVisible();
   });
 
-  it('shows a placeholder for local media images until images arrive in Phase 4', () => {
+  it('F-CARD-08: shows local media images only through the supplied blob URL', () => {
+    const id = '4fad0a52-704e-40a2-be87-6d51708f9ea5';
+    render(
+      <MarkdownView
+        markdown={`![Zelle](media:${id})`}
+        mediaUrls={new Map([[id, 'blob:http://localhost/abc']])}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Zelle' })).toHaveAttribute(
+      'src',
+      'blob:http://localhost/abc',
+    );
+  });
+
+  it('shows a placeholder when a local image is missing', () => {
     const container = renderMarkdown('![Zelle](media:4fad0a52-704e-40a2-be87-6d51708f9ea5)');
 
     expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByText(de.markdown.localImage('Zelle'))).toBeVisible();
+    expect(screen.getByText(de.markdown.missingImage('Zelle'))).toBeVisible();
   });
 
   it('keeps KaTeX commands that could link or embed inert', () => {

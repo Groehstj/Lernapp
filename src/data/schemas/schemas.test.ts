@@ -168,7 +168,7 @@ describeSchema(
   [
     ['NF-PERF-04: size over 2 MB', { sizeBytes: MAX_IMAGE_BYTES + 1 }],
     ['an unsupported MIME type', { mimeType: 'image/svg+xml' }],
-    ['data that is not a Blob', { data: 'base64' }],
+    ['data that is not an ArrayBuffer', { data: 'base64' }],
     ['zero width', { width: 0 }],
   ],
 );

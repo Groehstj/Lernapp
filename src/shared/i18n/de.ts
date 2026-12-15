@@ -133,6 +133,13 @@ export const de = {
       'Diesen Tag gibt es schon. Nutze „Zusammenführen“, um zwei Tags zu einem zu vereinen.',
     tagNotFound: 'Der Tag wurde nicht gefunden. Möglicherweise wurde er inzwischen gelöscht.',
     tagMergeSame: 'Bitte wähle als Ziel einen anderen Tag.',
+    noteTooLong: 'Die Notiz darf höchstens 10.000 Zeichen lang sein.',
+    imageUnsupported:
+      'Dieses Dateiformat wird nicht unterstützt. Bitte wähle ein JPG-, PNG-, WebP- oder GIF-Bild.',
+    imageTooLarge:
+      'Das Bild ist auch nach dem Verkleinern größer als 2 MB. Bitte wähle ein kleineres Bild.',
+    imageReadFailed:
+      'Das Bild konnte nicht gelesen werden. Bitte versuche es mit einer anderen Datei.',
   },
   decks: {
     newDeck: 'Neues Deck',
@@ -340,7 +347,89 @@ export const de = {
   markdown: {
     externalImage: (alt: string) =>
       alt ? `Externes Bild „${alt}“ wird nicht geladen` : 'Externes Bild wird nicht geladen',
-    localImage: (alt: string) => (alt ? `Bild: ${alt}` : 'Bild'),
+    missingImage: (alt: string) => (alt ? `Bild „${alt}“ nicht gefunden` : 'Bild nicht gefunden'),
     newTab: '(öffnet in neuem Tab)',
+  },
+  notes: {
+    title: 'Meine Notiz',
+    hint: 'Nur für dich, getrennt von der Antwort. Markdown und Formeln sind möglich, Bilder nicht.',
+  },
+  images: {
+    insert: 'Bild einfügen',
+    processing: 'Bild wird verkleinert …',
+    defaultAlt: 'Bild',
+    dropHint: 'Bilder kannst du auch hineinziehen oder aus der Zwischenablage einfügen.',
+  },
+  backup: {
+    exportButton: 'Backup erstellen',
+    exporting: 'Backup wird erstellt …',
+    exported: 'Backup erstellt.',
+    shareTitle: 'Lernapp-Backup',
+    importButton: 'Backup wiederherstellen',
+    reading: 'Backup wird geprüft …',
+    lastBackup: 'Letztes Backup',
+    never: 'noch nie',
+    reminderLabel: 'Erinnerung an ein Backup',
+    reminderOff: 'Aus',
+    reminderDays: (days: number) => (days === 1 ? 'Jeden Tag' : `Alle ${String(days)} Tage`),
+    storageLabel: 'Belegter Speicher',
+    storageUsage: (used: string, quota: string) => `${used} von ${quota} verfügbar`,
+    storageUnknown: 'Dieser Browser zeigt die Speicherbelegung nicht an.',
+    summary: {
+      title: 'Backup wiederherstellen?',
+      exportedAt: 'Erstellt am',
+      device: 'Quellgerät',
+      thisDevice: 'dieses Gerät',
+      otherDevice: 'ein anderes Gerät',
+      decks: 'Decks',
+      cards: 'Karten',
+      notes: 'Notizen',
+      images: 'Bilder',
+      reviews: 'Bewertungen',
+      modeLabel: 'Art der Wiederherstellung',
+      replace: 'Ersetzen',
+      replaceHint: 'Alle Daten auf diesem Gerät werden durch das Backup ersetzt.',
+      merge: 'Zusammenführen',
+      mergeHint:
+        'Daten aus dem Backup kommen hinzu; bei Karten in beiden Ständen gewinnt die neuere Änderung.',
+      backupFirst: 'Vorher aktuellen Stand sichern',
+      confirm: 'Wiederherstellen',
+      cancel: 'Abbrechen',
+    },
+    imported: 'Backup wiederhergestellt.',
+    errors: {
+      notZip:
+        'Die Datei ist kein Lernapp-Backup (kein ZIP-Archiv). Bitte wähle eine .zip-Datei, die die App erstellt hat.',
+      noManifest: 'Im Archiv fehlt die Datei manifest.json. Ist das wirklich ein Lernapp-Backup?',
+      wrongFormat:
+        'Die Datei ist kein Lernapp-Backup. Bitte wähle eine Datei, die die App erstellt hat.',
+      newerVersion:
+        'Das Backup stammt aus einer neueren App-Version. Bitte aktualisiere die App und versuche es erneut.',
+      unsupportedScope: 'Einzelne Decks lassen sich erst in einer späteren Version importieren.',
+      invalidData: (file: string) =>
+        `Das Backup ist beschädigt: Die Daten in „${file}“ sind ungültig. Es wurde nichts verändert.`,
+      missingMedia: 'Im Backup fehlt mindestens ein Bild. Es wurde nichts verändert.',
+      brokenReference:
+        'Das Backup ist unvollständig: Einige Karten verweisen auf fehlende Decks. Es wurde nichts verändert.',
+    },
+    reminder: {
+      title: 'Zeit für ein Backup',
+      neverText:
+        'Du hast noch kein Backup erstellt. Deine Daten liegen nur auf diesem Gerät – sichere sie mit einem Klick.',
+      dueText: (days: number) =>
+        `Dein letztes Backup ist ${String(days)} ${days === 1 ? 'Tag' : 'Tage'} alt.`,
+      action: 'Zur Datensicherung',
+    },
+    deleteAll: {
+      button: 'Alle Daten löschen',
+      title: 'Alle Daten löschen?',
+      description:
+        'Löscht alle Decks, Karten, Notizen, Bilder, den Lernfortschritt und die Einstellungen auf diesem Gerät. Das kann nicht rückgängig gemacht werden – erstelle vorher ein Backup.',
+      confirmLabel: 'Gib zur Bestätigung LÖSCHEN ein',
+      confirmWord: 'LÖSCHEN',
+      confirm: 'Endgültig löschen',
+      cancel: 'Abbrechen',
+      done: 'Alle Daten wurden gelöscht.',
+    },
   },
 } as const;
