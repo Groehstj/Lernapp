@@ -138,7 +138,11 @@ test.describe('onboarding (Phase 2 task 7)', () => {
     await page.goto('./');
     const dialog = page.getByRole('dialog', { name: ONBOARDING_TITLE });
     await expect(dialog).toBeVisible();
-    expect(await severeAxeViolations(page)).toEqual([]);
+    // Playwright's Firefox crashes the page while axe scans an open modal dialog (CI, 2026-12-15);
+    // the same scan runs in Chromium and WebKit, so Firefox only covers the behaviour below.
+    if (browserName !== 'firefox') {
+      expect(await severeAxeViolations(page)).toEqual([]);
+    }
 
     if (browserName !== 'webkit') {
       for (let i = 0; i < 4; i++) {
