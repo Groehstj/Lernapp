@@ -8,6 +8,7 @@ import { Button, Dialog, cn } from '../../../shared/ui';
 import { useSettings } from '../../settings/hooks/useSettings';
 import { backupService } from '../hooks/backupService';
 import { useBackupExport } from '../hooks/useBackup';
+import { BackupReadyDialog } from './BackupReadyDialog';
 
 const texts = de.backup.summary;
 
@@ -25,7 +26,8 @@ const MODES: readonly { value: ImportMode; label: string; hint: string }[] = [
 export function ImportDialog({ backup, onClose }: ImportDialogProps) {
   const settings = useSettings();
   const runAction = useRunAction();
-  const { exportBackup, busy: exporting } = useBackupExport();
+  const backupExport = useBackupExport();
+  const { exportBackup, busy: exporting } = backupExport;
   const [mode, setMode] = useState<ImportMode>('merge');
   const [busy, setBusy] = useState(false);
 
@@ -122,6 +124,7 @@ export function ImportDialog({ backup, onClose }: ImportDialogProps) {
           {exporting ? de.backup.exporting : texts.backupFirst}
         </Button>
       )}
+      <BackupReadyDialog backupExport={backupExport} />
     </Dialog>
   );
 }

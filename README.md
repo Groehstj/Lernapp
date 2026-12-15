@@ -205,7 +205,7 @@ Hinweise:
 
 Jedes Gerät hat seinen **eigenen** Datenbestand. Übertragung per Backup-Datei:
 
-1. **Auf dem Quellgerät:** Einstellungen → Datensicherung → **Backup erstellen**. Auf dem Smartphone öffnet sich der Teilen-Dialog (z. B. „In Dateien sichern“, Drive, Mail), am PC wird die Datei heruntergeladen.
+1. **Auf dem Quellgerät:** Einstellungen → Datensicherung → **Backup erstellen**. Auf dem Smartphone erscheint „Backup ist bereit“ – ein Tipp auf **Teilen** öffnet den Teilen-Dialog (z. B. „In Dateien sichern“, Drive, Mail); verweigert das Gerät das Teilen, wird die Datei heruntergeladen. Am PC wird die Datei direkt heruntergeladen.
 2. Datei auf das Zielgerät bringen (z. B. OneDrive/Google Drive/iCloud, Mail an dich selbst, USB-Kabel).
 3. **Auf dem Zielgerät:** Einstellungen → Datensicherung → **Backup wiederherstellen** → Datei wählen → Zusammenfassung prüfen → **Zusammenführen** → **Wiederherstellen**.
 

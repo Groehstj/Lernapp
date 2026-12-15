@@ -365,6 +365,13 @@ export const de = {
     exporting: 'Backup wird erstellt …',
     exported: 'Backup erstellt.',
     shareTitle: 'Lernapp-Backup',
+    ready: {
+      title: 'Backup ist bereit',
+      description:
+        'Tippe auf „Teilen“ und wähle, wo das Backup gespeichert werden soll – z. B. „In Dateien sichern“, Google Drive oder Mail.',
+      share: 'Teilen',
+      cancel: 'Abbrechen',
+    },
     importButton: 'Backup wiederherstellen',
     reading: 'Backup wird geprüft …',
     lastBackup: 'Letztes Backup',

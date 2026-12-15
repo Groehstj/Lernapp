@@ -4,36 +4,73 @@ import { flashcardRepository } from '../../../data/repositories/flashcardReposit
 import { backupReminder, type BackupReminder } from '../../../domain/backup/backupReminder';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
-import { shareOrDownload } from '../../../shared/lib/fileShare';
+import { canShareFile, shareOrDownload } from '../../../shared/lib/fileShare';
 import { logger } from '../../../shared/lib/logger';
 import { getStorageUsage, type StorageUsage } from '../../../shared/lib/platform';
 import { useSettings } from '../../settings/hooks/useSettings';
 import { backupService } from './backupService';
 
+export interface BackupExport {
+  exportBackup: () => Promise<void>;
+  busy: boolean;
+  /** A packed backup waiting for the tap that opens the share sheet (F-BAK-08). */
+  readyFile: File | null;
+  shareReadyFile: () => Promise<void>;
+  dismissReadyFile: () => void;
+}
+
 /**
- * F-BAK-01/08: builds the backup, hands it to the share sheet or download and records the date.
- * Returns true when the file was handed over; a cancelled share sheet is no error.
+ * F-BAK-01/08: builds the backup and hands it over, then records the date. With a share sheet
+ * this takes two taps: packing takes longer than Android keeps a tap valid for sharing, so the
+ * second tap ("Teilen") opens the sheet directly. A closed share sheet is no error.
  */
-export function useBackupExport(): { exportBackup: () => Promise<boolean>; busy: boolean } {
+export function useBackupExport(): BackupExport {
   const runAction = useRunAction();
   const [busy, setBusy] = useState(false);
+  const [readyFile, setReadyFile] = useState<File | null>(null);
+
+  const handOver = useCallback(
+    async (file: File) => {
+      await runAction(
+        async () => {
+          const outcome = await shareOrDownload(file, de.backup.shareTitle);
+          if (outcome !== 'cancelled') {
+            await backupService.markBackedUp();
+          }
+        },
+        { successMessage: de.backup.exported },
+      );
+    },
+    [runAction],
+  );
+
   const exportBackup = useCallback(async () => {
     setBusy(true);
-    try {
-      const result = await runAction(async () => {
-        const file = await backupService.createBackupFile();
-        const outcome = await shareOrDownload(file, de.backup.shareTitle);
-        if (outcome !== 'cancelled') {
-          await backupService.markBackedUp();
-        }
-        return outcome;
-      });
-      return result.ok && result.value !== 'cancelled';
-    } finally {
-      setBusy(false);
+    const result = await runAction(() => backupService.createBackupFile());
+    setBusy(false);
+    if (!result.ok) {
+      return;
     }
-  }, [runAction]);
-  return { exportBackup, busy };
+    if (canShareFile(result.value)) {
+      setReadyFile(result.value);
+    } else {
+      await handOver(result.value);
+    }
+  }, [runAction, handOver]);
+
+  const shareReadyFile = useCallback(async () => {
+    const file = readyFile;
+    setReadyFile(null);
+    if (file) {
+      await handOver(file);
+    }
+  }, [readyFile, handOver]);
+
+  const dismissReadyFile = useCallback(() => {
+    setReadyFile(null);
+  }, []);
+
+  return { exportBackup, busy, readyFile, shareReadyFile, dismissReadyFile };
 }
 
 /** F-DASH-09: the hint for the start page; undefined while loading. */
