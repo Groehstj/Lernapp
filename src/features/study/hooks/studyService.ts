@@ -1,0 +1,202 @@
+import { z } from 'zod';
+import { cardSchedulingRepository } from '../../../data/repositories/cardSchedulingRepository';
+import { deckRepository } from '../../../data/repositories/deckRepository';
+import { flashcardRepository } from '../../../data/repositories/flashcardRepository';
+import { noteRepository } from '../../../data/repositories/noteRepository';
+import { settingsRepository } from '../../../data/repositories/settingsRepository';
+import { studyRepository } from '../../../data/repositories/studyRepository';
+import {
+  cardSchedulingSchema,
+  createDefaultSettings,
+  type CardScheduling,
+  type Rating,
+  type Settings,
+} from '../../../data/schemas';
+import { collectSubtreeIds } from '../../../domain/decks/deckTree';
+import {
+  applyAnswer,
+  buildQueue,
+  countStudiedToday,
+  dailyGoalTarget,
+  pickNext,
+  queueSize,
+  selectCardIds,
+  type StudyQueue,
+} from '../../../domain/queue/studyQueue';
+import { createScheduler, type SchedulerOptions } from '../../../domain/scheduling/fsrsScheduler';
+import { getNextStudyDayStart, getStudyDayStart } from '../../../shared/lib/time';
+
+export interface UndoEntry {
+  queue: StudyQueue;
+  reviewId: string;
+  previous: CardScheduling;
+}
+
+/** Everything needed to continue a session after the editor or a reload (F-STUDY-12). */
+export interface SessionState {
+  sessionId: string;
+  deckId: string | null;
+  tagIds: string[];
+  studyDayStart: number;
+  nextDayStart: number;
+  queue: StudyQueue;
+  currentId: string | null;
+  goalTarget: number;
+  undo: UndoEntry | null;
+  finished: boolean;
+}
+
+const queueSchema = z.object({
+  learning: z.array(z.object({ id: z.string(), due: z.number() })),
+  reviews: z.array(z.string()),
+  news: z.array(z.string()),
+  newShown: z.number(),
+  reviewShown: z.number(),
+});
+
+/** Validates what comes back from sessionStorage; anything odd starts a fresh session. */
+export const sessionStateSchema = z.object({
+  sessionId: z.string(),
+  deckId: z.string().nullable(),
+  tagIds: z.array(z.string()),
+  studyDayStart: z.number(),
+  nextDayStart: z.number(),
+  queue: queueSchema,
+  currentId: z.string().nullable(),
+  goalTarget: z.number(),
+  undo: z
+    .object({ queue: queueSchema, reviewId: z.string(), previous: cardSchedulingSchema })
+    .nullable(),
+  finished: z.boolean(),
+});
+
+export function schedulerOptionsOf(settings: Settings): SchedulerOptions {
+  return {
+    desiredRetention: settings.desiredRetention,
+    maximumIntervalDays: settings.maximumIntervalDays,
+    enableFuzz: settings.enableFuzz,
+    fsrsParameters: settings.fsrsParameters,
+  };
+}
+
+/** Supplies the time and reads the repositories for the study session (UI → service → data). */
+export const studyService = {
+  /** F-STUDY-01/05, F-GOAL-01..03, F-TAG-04 */
+  async startSession(deckId: string | null, tagIds: readonly string[]): Promise<SessionState> {
+    const now = Date.now();
+    const settings = await settingsRepository.ensure(now);
+    const studyDayStart = getStudyDayStart(now, settings.dayStartHour);
+    const nextDayStart = getNextStudyDayStart(now, settings.dayStartHour);
+    const [decks, cards, reviewsToday] = await Promise.all([
+      deckRepository.getAll(),
+      flashcardRepository.getAll(),
+      studyRepository.reviewsSince(studyDayStart),
+    ]);
+    const deckIds = deckId === null ? null : collectSubtreeIds(decks, deckId);
+    const ids = selectCardIds(cards, deckIds, tagIds);
+    const schedulings = (await cardSchedulingRepository.getMany(ids)).flatMap((entry) =>
+      entry ? [entry] : [],
+    );
+    const studied = countStudiedToday(reviewsToday);
+    const queue = buildQueue(
+      schedulings,
+      {
+        newPerDay: settings.newCardsPerDay,
+        reviewsPerDay: settings.reviewsPerDay,
+        newDoneToday: studied.newDone,
+        reviewsDoneToday: studied.reviewsDone,
+      },
+      nextDayStart,
+    );
+    const session = await studyRepository.startSession(deckId, tagIds, now);
+    return {
+      sessionId: session.id,
+      deckId,
+      tagIds: [...tagIds],
+      studyDayStart,
+      nextDayStart,
+      queue,
+      currentId: pickNext(queue, now)?.id ?? null,
+      goalTarget: dailyGoalTarget(settings.dailyGoal, studied.cardsDone, queueSize(queue)),
+      undo: null,
+      finished: false,
+    };
+  },
+
+  /** Interval preview for the rating buttons (F-STUDY-04). */
+  async preview(scheduling: CardScheduling) {
+    const now = Date.now();
+    // Runs inside a live query, which may only read: ensure() would open a write transaction.
+    // The session start has already created the settings; defaults only guard a race.
+    const settings = (await settingsRepository.get()) ?? createDefaultSettings('', now);
+    return createScheduler(schedulerOptionsOf(settings)).preview(scheduling, now);
+  },
+
+  /** F-FSRS-01, F-HIST-01, F-STUDY-06: rates the current card and moves on. */
+  async rate(state: SessionState, rating: Rating, shownAt: number): Promise<SessionState> {
+    const now = Date.now();
+    const id = state.currentId;
+    const before = id ? await studyRepository.getScheduling(id) : undefined;
+    if (!id || !before) {
+      return { ...state, currentId: pickNext(state.queue, now)?.id ?? null };
+    }
+    const settings = await settingsRepository.ensure(now);
+    const result = createScheduler(schedulerOptionsOf(settings)).rate(before, rating, now);
+    const review = await studyRepository.rate(
+      {
+        sessionId: state.sessionId,
+        next: result.next,
+        review: result.review,
+        durationMs: now - shownAt,
+      },
+      now,
+    );
+    const queue = applyAnswer(state.queue, id, result.next, state.nextDayStart);
+    return {
+      ...state,
+      queue,
+      currentId: pickNext(queue, now)?.id ?? null,
+      undo: { queue: state.queue, reviewId: review.id, previous: before },
+    };
+  },
+
+  /** F-STUDY-09: only the last rating of the running session. */
+  async undo(state: SessionState): Promise<SessionState> {
+    if (!state.undo) {
+      return state;
+    }
+    await studyRepository.undo(state.undo.reviewId, state.undo.previous, Date.now());
+    return {
+      ...state,
+      queue: state.undo.queue,
+      currentId: state.undo.previous.flashcardId,
+      undo: null,
+    };
+  },
+
+  /** F-STUDY-08: ratings given so far are already saved. */
+  async end(state: SessionState): Promise<SessionState> {
+    await studyRepository.endSession(state.sessionId, Date.now());
+    return { ...state, finished: true, undo: null };
+  },
+
+  /** Skips a card that was deleted while the session ran. */
+  skipMissing(state: SessionState): SessionState {
+    const id = state.currentId;
+    if (!id) {
+      return state;
+    }
+    const queue = applyAnswer(
+      state.queue,
+      id,
+      { state: 2, due: state.nextDayStart },
+      state.nextDayStart,
+    );
+    return { ...state, queue, currentId: pickNext(queue, Date.now())?.id ?? null, undo: null };
+  },
+
+  /** F-NOTE-03: saving an empty note deletes it. */
+  saveNote(flashcardId: string, content: string) {
+    return noteRepository.save(flashcardId, content, Date.now());
+  },
+};

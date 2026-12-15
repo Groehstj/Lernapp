@@ -9,6 +9,7 @@ export const PATHS = {
   aiCards: '/ki-karten',
   search: '/suche',
   settings: '/einstellungen',
+  study: '/lernen',
 } as const;
 
 /** Query parameter of the search page that preselects a deck filter. */
@@ -28,4 +29,20 @@ export function cardPath(cardId: string): string {
 
 export function searchInDeckPath(deckId: string): string {
   return `${PATHS.search}?${SEARCH_DECK_PARAM}=${encodeURIComponent(deckId)}`;
+}
+
+/** Query parameters of the study page (F-STUDY-01, F-TAG-04). */
+export const STUDY_DECK_PARAM = 'deck';
+export const STUDY_TAGS_PARAM = 'tags';
+
+export function studyPath(deckId: string | null, tagIds: readonly string[] = []): string {
+  const params = new URLSearchParams();
+  if (deckId) {
+    params.set(STUDY_DECK_PARAM, deckId);
+  }
+  if (tagIds.length > 0) {
+    params.set(STUDY_TAGS_PARAM, tagIds.join(','));
+  }
+  const query = params.toString();
+  return query ? `${PATHS.study}?${query}` : PATHS.study;
 }

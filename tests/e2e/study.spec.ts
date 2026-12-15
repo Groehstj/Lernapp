@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openApp, severeAxeViolations } from './helpers';
+
+async function createDeckWithCards(page: Page, fronts: string[]): Promise<void> {
+  await page.goto('./#/decks');
+  await page.getByRole('button', { name: 'Erstes Deck anlegen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Neues Deck' });
+  await dialog.getByLabel('Name').fill('Chemie');
+  await dialog.getByRole('button', { name: 'Anlegen' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Chemie/ })
+    .click();
+  for (const [index, front] of fronts.entries()) {
+    const name = index === 0 ? 'Erste Karte anlegen' : 'Neue Karte';
+    await page.getByRole('main').getByRole('link', { name, exact: true }).first().click();
+    await page.getByRole('textbox', { name: 'Vorderseite (Frage)' }).fill(front);
+    await page.getByRole('textbox', { name: 'Rückseite (Antwort)' }).fill(`Antwort ${front}`);
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Karten' }).getByRole('link')).toHaveCount(
+      index + 1,
+    );
+  }
+}
+
+const front = (page: Page) => page.getByRole('region', { name: 'Vorderseite' });
+
+test.beforeEach(async ({ page }) => {
+  await openApp(page);
+});
+
+test('F-STUDY-01..10: studies a deck, edits a note, undoes and finishes with a summary', async ({
+  page,
+}) => {
+  await createDeckWithCards(page, ['H2O', 'NaCl']);
+  await page.getByRole('main').getByRole('link', { name: 'Lernen', exact: true }).click();
+
+  await expect(front(page)).toContainText('H2O');
+  expect(await severeAxeViolations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await expect(page.getByRole('region', { name: 'Rückseite' })).toContainText('Antwort H2O');
+
+  // F-NOTE-03: note directly in the session
+  await page.getByRole('button', { name: 'Notiz hinzufügen' }).click();
+  await page.getByRole('textbox', { name: 'Meine Notiz' }).fill('Wasser');
+  await page.getByRole('button', { name: 'Notiz speichern' }).click();
+  await expect(page.getByRole('region', { name: 'Meine Notiz' })).toContainText('Wasser');
+
+  // F-STUDY-04: buttons show the interval
+  const ratings = page.getByRole('group', { name: 'Wie gut wusstest du es?' });
+  await expect(
+    ratings.getByRole('button', { name: /^Gut\s*, nächstes Intervall \d/ }),
+  ).toBeVisible();
+  // The pointer from the last click now rests on a rating button; axe would measure the colours
+  // halfway through the hover transition.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  expect(await severeAxeViolations(page)).toEqual([]);
+  await ratings.getByRole('button', { name: /^Einfach/ }).click();
+  await expect(front(page)).toContainText('NaCl');
+
+  // F-STUDY-09: undo brings the first card back
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(front(page)).toContainText('H2O');
+
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await ratings.getByRole('button', { name: /^Einfach/ }).click();
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await ratings.getByRole('button', { name: /^Einfach/ }).click();
+
+  const summary = page.getByRole('region', { name: 'Sitzung beendet' });
+  await expect(summary).toContainText('2 Karten gelernt');
+  await expect(page.getByRole('progressbar', { name: 'Tagesziel' })).toBeVisible();
+  expect(await severeAxeViolations(page)).toEqual([]);
+  await summary.getByRole('link', { name: 'Zum Start' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+});
+
+test('F-STUDY-11: can be studied with the keyboard', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard control is a desktop feature');
+  await createDeckWithCards(page, ['Fe']);
+  await page.goto('./#/lernen');
+
+  await expect(front(page)).toContainText('Fe');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('region', { name: 'Rückseite' })).toBeVisible();
+  await page.keyboard.press('1');
+  await expect(page.getByRole('region', { name: 'Noch offen' })).toContainText('Lernend 1');
+  await page.keyboard.press('Control+z');
+  await expect(
+    page.getByRole('region', { name: /Notifications/ }).getByText(/rückgängig gemacht/),
+  ).toBeVisible();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('4');
+  await expect(page.getByRole('region', { name: 'Sitzung beendet' })).toContainText(
+    '1 Karte gelernt',
+  );
+});
+
+test('F-STUDY-12: returns to the same card after editing it', async ({ page }) => {
+  await createDeckWithCards(page, ['Au', 'Ag']);
+  await page.goto('./#/lernen');
+  await expect(front(page)).toContainText('Au');
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await page
+    .getByRole('group', { name: 'Wie gut wusstest du es?' })
+    .getByRole('button', { name: /^Einfach/ })
+    .click();
+  await expect(front(page)).toContainText('Ag');
+
+  await page.getByRole('link', { name: 'Karte bearbeiten' }).click();
+  await page.getByRole('textbox', { name: 'Vorderseite (Frage)' }).fill('Ag (Silber)');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+
+  await expect(front(page)).toContainText('Ag (Silber)');
+  await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeEnabled();
+});

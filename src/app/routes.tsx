@@ -4,6 +4,7 @@ import { DeckDetailPage } from '../features/decks/DeckDetailPage';
 import { DecksPage } from '../features/decks/DecksPage';
 import { SearchPage } from '../features/search/SearchPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { StudyPage } from '../features/study/StudyPage';
 import { TagsPage } from '../features/tags/TagsPage';
 import { de } from '../shared/i18n/de';
 import { Layout, type RouteHandle } from './Layout';
@@ -72,6 +73,12 @@ export const routes: RouteObject[] = [
         path: PATHS.settings,
         element: <SettingsPage />,
       }),
+      areaRoute(
+        'study',
+        de.study.pageTitle,
+        { path: PATHS.study, element: <StudyPage /> },
+        { hideBottomNav: true },
+      ),
       areaRoute('notFound', de.pages.notFound.title, { path: '*', element: <NotFoundPage /> }),
     ],
   },
