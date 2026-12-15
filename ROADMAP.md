@@ -22,7 +22,7 @@
 | 0 | Projektdokumentation | Abgeschlossen (2026-12-09) |
 | 1 | Projektgrundgerüst und technische Einrichtung | Abgeschlossen (2026-12-09) |
 | 2 | Designsystem, Navigation und PWA-Grundlage | Abgeschlossen (2026-12-15) |
-| 3 | Decks, Karteikarten, Tags und Suche | In Bearbeitung (seit 2026-12-15) |
+| 3 | Decks, Karteikarten, Tags und Suche | Abgeschlossen (2026-12-15) |
 | 4 | Notizen, Bilder sowie Export und Import | Offen |
 | 5 | Lernsystem und FSRS | Offen |
 | 6 | Dashboard und Statistiken | Offen |
@@ -114,7 +114,7 @@ flowchart LR
 
 ## Phase 3 – Decks, Karteikarten, Tags und Suche
 
-- **Status:** In Bearbeitung seit 2026-12-15. Aufgaben 1–7 umgesetzt (Branch `feature/3-decks-karten`), Abnahme durch den Nutzer steht aus.
+- **Status:** Abgeschlossen – vom Nutzer abgenommen am 2026-12-15. PR #5 in `main` zusammengeführt, CI grün (100 E2E-Tests in allen 5 Playwright-Projekten), Deployment auf https://groehstj.github.io/Lernapp/ live.
 - **Ziel:** Decks und Textkarten vollständig verwalten und finden.
 - **Enthaltene Funktionen:** F-DECK-01 bis 06, F-CARD-01 bis 07, F-CARD-09 bis 12 (F-CARD-04 zunächst ohne Notiz/Bilder), F-TAG-01 bis 03, F-SRCH-01 bis 03, NF-SEC-04.
 - **Betroffene Module:** `features/decks`, `features/cards`, `features/tags`, `features/search`, `domain/search`, `data/repositories`, `shared/markdown`.
@@ -297,3 +297,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-15 | Phase 2 begonnen. Kleine Abweichungen: Hinweis „offline verfügbar“ entfällt (nicht gefordert, verdeckte als oberste Ebene den Willkommensdialog); die Kopfzeilen-Suche führt bis Phase 3 auf eine Platzhalterseite `#/suche`. Das Zurückhalten des Update-Hinweises während einer Lernsitzung (ARCHITECTURE.md §7.2) wird mit der Lernsitzung in Phase 5 eingebaut; bis dahin lädt die App ohnehin nie selbst neu. In Firefox (Playwright) entfällt der axe-Scan des geöffneten Willkommensdialogs, weil die Seite dabei in der CI abstürzt; Chromium und WebKit prüfen ihn. |
 | 2026-12-15 | Phase 2 abgeschlossen: vom Nutzer auf Redmi und Windows abgenommen. |
 | 2026-12-15 | Phase 3 begonnen. Festlegungen/Abweichungen: Notizen fließen erst mit Phase 4 in die Suche ein (Domäne unterstützt sie bereits); Bilder in Markdown erscheinen bis Phase 4 als Platzhalter; die Deckansicht listet die Karten des Decks selbst, Unterdecks separat; Tag-Filter verlangt alle gewählten Tags (UND); duplizierte Karten zählen beim Herkunftsfilter als „manuell“; Deck-Aktionen als Bottom-Sheet statt Dropdown (keine neue Abhängigkeit). Technisch: npm-`overrides` erzwingt eine einzige KaTeX-Version (verschachtelte ältere Version hatte eine Sicherheitsmeldung); Schriftdateien werden nicht als `data:`-URI eingebettet, damit KaTeX-Schriften die CSP (`font-src 'self'`) erfüllen. |
+| 2026-12-15 | Phase 3 abgeschlossen: vom Nutzer abgenommen. |
