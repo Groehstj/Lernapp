@@ -36,7 +36,7 @@ export async function packBackup(
   for (const name of Object.keys(TABLE_SCHEMAS) as (keyof typeof TABLE_SCHEMAS)[]) {
     files[dataFile(name)] = json(dataset[name]);
   }
-  files[dataFile('media')] = json(dataset.media.map(({ data: _data, ...metadata }) => metadata));
+  files[dataFile('media')] = json(dataset.media.map((media) => mediaMetadataSchema.parse(media)));
   files[dataFile('settings')] = json(dataset.settings);
   for (const media of dataset.media) {
     files[mediaFile(media)] = [new Uint8Array(await media.data.arrayBuffer()), { level: 0 }];
@@ -129,7 +129,7 @@ function readDataset(files: Record<string, Uint8Array>): BackupDataset {
     (dataset as unknown as Record<string, unknown[]>)[name] = parseTable(
       files,
       dataFile(name),
-      TABLE_SCHEMAS[name] as z.ZodType<unknown>,
+      TABLE_SCHEMAS[name] as z.ZodType,
     );
   }
   const settingsPath = dataFile('settings');

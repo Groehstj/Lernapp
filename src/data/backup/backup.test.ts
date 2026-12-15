@@ -88,7 +88,7 @@ async function snapshot(repository: BackupRepository) {
   return { ...dataset, media, settings: { ...dataset.settings, deviceId: 'ignored' } };
 }
 
-async function expectRejected(bytes: Uint8Array, message: string): Promise<void> {
+function expectRejected(bytes: Uint8Array, message: string): void {
   const error: unknown = (() => {
     try {
       unpackBackup(bytes);
@@ -131,23 +131,20 @@ describe('F-BAK-01/02: backup round trip (TESTING.md §4.4)', () => {
 });
 
 describe('F-BAK-04: invalid files are rejected without changes', () => {
-  it('rejects a file that is no ZIP', async () => {
-    await expectRejected(strToU8('kein zip'), de.backup.errors.notZip);
+  it('rejects a file that is no ZIP', () => {
+    expectRejected(strToU8('kein zip'), de.backup.errors.notZip);
   });
 
-  it('rejects an archive without manifest', async () => {
-    await expectRejected(
-      zipSync({ 'data/decks.json': strToU8('[]') }),
-      de.backup.errors.noManifest,
-    );
+  it('rejects an archive without manifest', () => {
+    expectRejected(zipSync({ 'data/decks.json': strToU8('[]') }), de.backup.errors.noManifest);
   });
 
-  it('rejects a foreign format and a newer format version', async () => {
-    await expectRejected(
+  it('rejects a foreign format and a newer format version', () => {
+    expectRejected(
       zipSync({ 'manifest.json': strToU8(JSON.stringify({ format: 'anki', formatVersion: 1 })) }),
       de.backup.errors.wrongFormat,
     );
-    await expectRejected(
+    expectRejected(
       zipSync({
         'manifest.json': strToU8(
           JSON.stringify(manifest({ formatVersion: BACKUP_FORMAT_VERSION + 1 })),
@@ -159,7 +156,7 @@ describe('F-BAK-04: invalid files are rejected without changes', () => {
 
   it('rejects invalid records, missing images and dangling references', async () => {
     const head = { 'manifest.json': strToU8(JSON.stringify(manifest())) };
-    await expectRejected(
+    expectRejected(
       zipSync({ ...head, 'data/decks.json': strToU8('[{"id":"x"}]') }),
       de.backup.errors.invalidData('data/decks.json'),
     );
@@ -172,10 +169,10 @@ describe('F-BAK-04: invalid files are rejected without changes', () => {
     const withoutMedia = Object.fromEntries(
       Object.entries(files).filter(([name]) => !name.startsWith('media/')),
     );
-    await expectRejected(zipSync(withoutMedia), de.backup.errors.missingMedia);
+    expectRejected(zipSync(withoutMedia), de.backup.errors.missingMedia);
 
     const withoutDecks = { ...files, 'data/decks.json': strToU8('[]') };
-    await expectRejected(zipSync(withoutDecks), de.backup.errors.brokenReference);
+    expectRejected(zipSync(withoutDecks), de.backup.errors.brokenReference);
   });
 
   it('leaves the database unchanged when writing fails mid-way', async () => {

@@ -35,12 +35,10 @@ export function mergeDatasets(
       tagIds.has(id),
     ),
   }));
-  const media = newerById(
-    local.media.map((entry) => ({ ...entry, updatedAt: entry.createdAt })),
-    incoming.media.map((entry) => ({ ...entry, updatedAt: entry.createdAt })),
-  )
-    .filter((entry) => survives('media', entry.id, entry.updatedAt))
-    .map(({ updatedAt: _updatedAt, ...entry }) => entry);
+  // Images are immutable (DATABASE.md §4.5), so the union is enough.
+  const media = unionById(local.media, incoming.media).filter((entry) =>
+    survives('media', entry.id, entry.createdAt),
+  );
 
   const merged: BackupDataset = {
     decks: decks.records,
