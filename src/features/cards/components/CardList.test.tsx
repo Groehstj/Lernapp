@@ -73,7 +73,9 @@ describe('CardList', () => {
     await waitFor(async () => {
       expect(await db.flashcards.where('deckId').equals(other.id).count()).toBe(2);
     });
-    expect(rowTitles()).toEqual(['Gamma']);
+    await waitFor(() => {
+      expect(rowTitles()).toEqual(['Gamma']);
+    });
   });
 
   it('F-CARD-04: duplicates the selected cards', async () => {
