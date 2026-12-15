@@ -30,6 +30,9 @@ export const settingsSchema = z.object({
 export type Theme = z.infer<typeof themeSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 
+/** F-GOAL-02: a study day starts at 04:00 unless the user changes it. */
+export const DEFAULT_DAY_START_HOUR = 4;
+
 /** Defaults per DATABASE.md §4.15; deviceId and time are parameters to keep this pure. */
 export function createDefaultSettings(deviceId: string, now: number): Settings {
   return {
@@ -37,7 +40,7 @@ export function createDefaultSettings(deviceId: string, now: number): Settings {
     theme: 'system',
     newCardsPerDay: 20,
     reviewsPerDay: 200,
-    dayStartHour: 4,
+    dayStartHour: DEFAULT_DAY_START_HOUR,
     dailyGoal: null,
     desiredRetention: 0.9,
     maximumIntervalDays: 36_500,

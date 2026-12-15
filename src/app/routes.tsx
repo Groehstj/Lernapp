@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { DecksPage } from '../features/decks/DecksPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { de } from '../shared/i18n/de';
 import { Layout, type RouteHandle } from './Layout';
@@ -30,7 +31,7 @@ export const routes: RouteObject[] = [
       }),
       areaRoute('decks', de.pages.decks.title, {
         path: PATHS.decks,
-        element: <PlaceholderPage texts={de.pages.decks} />,
+        element: <DecksPage />,
       }),
       areaRoute('aiCards', de.pages.aiCards.title, {
         path: PATHS.aiCards,

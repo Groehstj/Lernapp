@@ -1,5 +1,6 @@
 export { Button, buttonClasses, type ButtonVariant } from './Button';
 export { cn } from './cn';
+export { ConfirmDialog } from './ConfirmDialog';
 export { BottomSheet, Dialog, type DialogPresentation } from './Dialog';
 export { FormField } from './FormField';
 export * from './icons';
@@ -8,3 +9,4 @@ export { Card, EmptyState, List, ListItem, ProgressBar } from './layout';
 export { Switch } from './Switch';
 export { Tabs, type TabItem } from './Tabs';
 export { ToastProvider, useToast, type ToastOptions, type ToastTone } from './Toast';
+export { PageTitleProvider, usePageTitleOverride, usePageTitleValue } from './PageTitle';

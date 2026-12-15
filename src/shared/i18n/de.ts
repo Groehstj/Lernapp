@@ -15,6 +15,8 @@ export const de = {
   },
   ui: {
     close: 'Schließen',
+    cancel: 'Abbrechen',
+    loading: 'Wird geladen …',
     notifications: 'Benachrichtigungen',
     comingLater: 'Folgt in einer späteren Version.',
   },
@@ -33,7 +35,6 @@ export const de = {
     },
     decks: {
       title: 'Decks',
-      placeholder: 'Hier entsteht die Übersicht deiner Decks.',
     },
     deck: {
       title: 'Deck',
