@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { CardEditorPage } from '../features/cards/CardEditorPage';
 import { DeckDetailPage } from '../features/decks/DeckDetailPage';
 import { DecksPage } from '../features/decks/DecksPage';
+import { SearchPage } from '../features/search/SearchPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TagsPage } from '../features/tags/TagsPage';
 import { de } from '../shared/i18n/de';
@@ -64,7 +65,7 @@ export const routes: RouteObject[] = [
       }),
       areaRoute('search', de.pages.search.title, {
         path: PATHS.search,
-        element: <PlaceholderPage texts={de.pages.search} />,
+        element: <SearchPage />,
       }),
       areaRoute('settings', de.pages.settings.title, {
         path: PATHS.settings,

@@ -54,7 +54,6 @@ export const de = {
     },
     search: {
       title: 'Suche',
-      placeholder: 'Hier entsteht die Suche über alle Karten.',
     },
     settings: {
       title: 'Einstellungen',
