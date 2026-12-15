@@ -1,4 +1,6 @@
 import type { RouteObject } from 'react-router';
+import { CardEditorPage } from '../features/cards/CardEditorPage';
+import { DeckDetailPage } from '../features/decks/DeckDetailPage';
 import { DecksPage } from '../features/decks/DecksPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { de } from '../shared/i18n/de';
@@ -13,8 +15,13 @@ import { RouteErrorBoundary } from './RouteErrorBoundary';
  * area keeps the navigation usable and the other areas reachable. The title goes to the
  * header and the document title via the route handle.
  */
-function areaRoute(area: string, title: string, route: RouteObject): RouteObject {
-  const handle: RouteHandle = { title };
+function areaRoute(
+  area: string,
+  title: string,
+  route: RouteObject,
+  options: Omit<RouteHandle, 'title'> = {},
+): RouteObject {
+  const handle: RouteHandle = { title, ...options };
   return { ...route, handle, errorElement: <RouteErrorBoundary area={area} /> };
 }
 
@@ -33,6 +40,22 @@ export const routes: RouteObject[] = [
         path: PATHS.decks,
         element: <DecksPage />,
       }),
+      areaRoute('deck', de.pages.deck.title, {
+        path: PATHS.deck,
+        element: <DeckDetailPage />,
+      }),
+      areaRoute(
+        'cardEditor',
+        de.pages.newCard.title,
+        { path: PATHS.newCard, element: <CardEditorPage /> },
+        { hideBottomNav: true },
+      ),
+      areaRoute(
+        'cardEditor',
+        de.pages.editCard.title,
+        { path: PATHS.card, element: <CardEditorPage /> },
+        { hideBottomNav: true },
+      ),
       areaRoute('aiCards', de.pages.aiCards.title, {
         path: PATHS.aiCards,
         element: <PlaceholderPage texts={de.pages.aiCards} />,
