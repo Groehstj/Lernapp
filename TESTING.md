@@ -179,6 +179,8 @@ Kernabläufe (§4.12) laufen in allen Projekten; Prüfungen: keine horizontale S
 
 iOS wird mangels Gerät **nur automatisiert** über WebKit in Playwright geprüft. Das ersetzt kein echtes iOS (Speicherverhalten, Installation, Teilen-Dialog); iOS-spezifisches Verhalten gilt daher als ungeprüft, bis ein iPhone zur Verfügung steht.
 
+Lokale Einschränkungen unter Windows: Desktop Firefox startet lokal nicht und läuft nur in der CI. Der Playwright-WebKit-Build für Windows kann keine Blobs in IndexedDB speichern, daher scheitern dort lokal die Tests mit Bildern und Backups (`notesBackup.spec.ts`); maßgeblich ist die CI unter Linux, wo WebKit Blobs unterstützt.
+
 ### 4.11 Barrierefreiheit
 
 - axe-Prüfung auf allen Hauptbildschirmen in Hell- und Dunkelmodus: **keine** Verstöße der Stufen *serious* und *critical*.

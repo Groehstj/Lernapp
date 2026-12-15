@@ -148,7 +148,7 @@ flowchart LR
 
 ## Phase 4 – Notizen, Bilder sowie Export und Import
 
-- **Status:** Offen
+- **Status:** In Bearbeitung seit 2026-12-15 – alle Aufgaben umgesetzt, Abnahme durch den Nutzer offen.
 - **Ziel:** Karten vollständig (Notizen, Bilder) und Daten von Anfang an sicherbar und zwischen Geräten übertragbar.
 - **Enthaltene Funktionen:** F-NOTE-01 bis 07 (F-NOTE-03 – Bearbeiten beim Lernen – wird in Phase 5 in die Lernsitzung eingebunden), F-CARD-04 (vollständig), F-CARD-08, NF-PERF-04, F-BAK-01 bis 05, F-BAK-08, F-BAK-09, F-SET-04, F-SET-06, F-DASH-09 (Hinweis vorläufig auf der Startseite).
 - **Betroffene Module:** `features/notes`, `features/cards` (Bilder), `features/backup`, `domain/merge`, `data/repositories`, `features/settings`.
@@ -160,9 +160,23 @@ flowchart LR
   4. Backup-Export (ZIP, Manifest), Teilen-Dialog/Download.
   5. Import mit Validierung, Zusammenfassung, Modi *Ersetzen* und *Zusammenführen*.
   6. Backup-Erinnerung, Speicheranzeige, „Alle Daten löschen“.
+- **Fortschritt (2026-12-15):** Aufgaben 1–6 erledigt. Repository-, Domänen- (Zusammenführung), Komponenten- und E2E-Tests grün. Die Notiz erscheint im Editor und in dessen Vorschau abgesetzt als „Meine Notiz“; auf der Kartenrückseite in der Lernsitzung folgt sie mit Phase 5.
 - **Abnahmekriterien:**
   - Rundreise-Test und alle Zusammenführungs- und Fehlerfall-Tests aus [TESTING.md](TESTING.md) §4.4 grün.
   - Manuell: Backup auf Windows erstellt, auf dem Redmi importiert – Daten vollständig, Bilder sichtbar.
+- **Gerätecheckliste (Abnahme):**
+  1. Notiz: Karte mit „Meine Notiz“ (z. B. **fett** und Formel) speichern; Vorschau zeigt die Notiz farbig abgesetzt; erneut öffnen → Notiz ist da. Notiz leeren und speichern → verschwunden.
+  2. Bilder: über die Bild-Schaltfläche ein Foto einfügen (Redmi: Kamera/Galerie); Windows zusätzlich per Strg+V aus der Zwischenablage und per Drag & Drop in die Vorder- oder Rückseite. Vorschau zeigt das Bild; ein großes Foto wird ohne Fehlermeldung verkleinert.
+  3. Bild-Markdown aus dem Text löschen und speichern → das Bild wird mit entfernt (Speicheranzeige unter Einstellungen sinkt nicht zwingend sofort, der Browser räumt verzögert auf).
+  4. Duplizieren: Karte mit Notiz und Bild duplizieren → Kopie hat Notiz und Bild; Bild in der Kopie entfernen → Original behält es.
+  5. Suche findet Wörter aus der Notiz.
+  6. Startseite: mit mindestens einer Karte und ohne Backup erscheint „Zeit für ein Backup“.
+  7. Einstellungen → Datensicherung: „Backup erstellen“ (Redmi: Teilen-Dialog, z. B. „In Dateien sichern“/Drive; Windows: Download). Danach stehen Datum unter „Letztes Backup“ und die Speicherbelegung da; der Hinweis auf der Startseite ist weg.
+  8. Erinnerungsintervall ändern (z. B. „Jeden Tag“) – bleibt nach Neuladen erhalten.
+  9. Gerätewechsel: Backup von Windows auf dem Redmi über „Backup wiederherstellen“ einlesen → Zusammenfassung (Exportdatum, Quellgerät „ein anderes Gerät“, Anzahlen) → *Zusammenführen* → Decks, Karten, Notizen und Bilder vollständig.
+  10. *Ersetzen*: Schaltfläche „Vorher aktuellen Stand sichern“ erscheint; nach dem Wiederherstellen entspricht der Stand genau dem Backup.
+  11. Beliebige andere Datei (z. B. ein Foto) als Backup wählen → verständliche Fehlermeldung, nichts ändert sich.
+  12. „Alle Daten löschen“: Schaltfläche bleibt gesperrt, bis „LÖSCHEN“ eingegeben ist; danach sind alle Decks weg, der Willkommensdialog erscheint nicht erneut.
 
 ---
 
@@ -298,3 +312,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-15 | Phase 2 abgeschlossen: vom Nutzer auf Redmi und Windows abgenommen. |
 | 2026-12-15 | Phase 3 begonnen. Festlegungen/Abweichungen: Notizen fließen erst mit Phase 4 in die Suche ein (Domäne unterstützt sie bereits); Bilder in Markdown erscheinen bis Phase 4 als Platzhalter; die Deckansicht listet die Karten des Decks selbst, Unterdecks separat; Tag-Filter verlangt alle gewählten Tags (UND); duplizierte Karten zählen beim Herkunftsfilter als „manuell“; Deck-Aktionen als Bottom-Sheet statt Dropdown (keine neue Abhängigkeit). Technisch: npm-`overrides` erzwingt eine einzige KaTeX-Version (verschachtelte ältere Version hatte eine Sicherheitsmeldung); Schriftdateien werden nicht als `data:`-URI eingebettet, damit KaTeX-Schriften die CSP (`font-src 'self'`) erfüllen. |
 | 2026-12-15 | Phase 3 abgeschlossen: vom Nutzer abgenommen. |
+| 2026-12-15 | Phase 4 begonnen. Festlegungen/Abweichungen: Abhängigkeit fflate (ADR-11) installiert; Bildmetadaten liegen im Backup in `data/media.json` (DATABASE.md §8.1 ergänzt); PDFs sind noch nicht Teil des Backups (`includesDocuments: false`); Deck-Export/-Import bleibt Phase 9 (F-BAK-06/07), ein Deck-Backup wird mit Hinweis abgelehnt. Die Backup-Erinnerung erscheint erst, wenn mindestens eine Karte existiert. Teilen-Dialog nur auf Touch-Geräten, sonst Download (Windows-Teilen-Dialog wäre unpraktisch). Bilder werden als WebP (Fallback JPEG) mit Qualität 0,85 → 0,55 bis ≤ 2 MB kodiert; kleine GIFs bleiben unverändert (Animation). Vitest-Zeitlimit auf 15 s angehoben (Editor-Tests unter Last). Playwrights WebKit-Build für Windows kann keine Blobs in IndexedDB speichern; der Bild-/Backup-E2E-Test läuft dort lokal nicht, in der CI (Linux) schon. |

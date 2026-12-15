@@ -548,6 +548,7 @@ data/
   flashcards.json
   flashcardNotes.json
   tags.json
+  media.json                   # Bild-Metadaten (ohne Binärdaten), Bytes unter media/
   cardScheduling.json          # beim Deck-Export ohne Lernfortschritt nicht enthalten
   studySessions.json           # nur Vollbackup
   reviews.json                 # nur Vollbackup bzw. Deck-Export mit Lernfortschritt
@@ -580,6 +581,8 @@ documents/                     # nur wenn „PDFs einschließen“ gewählt
 }
 ```
 
+`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. Bis Phase 8 enthält das Backup keine PDF-Dateien (`Document.file` ist im Export `null`; beim Zusammenführen bleibt eine lokal vorhandene Datei erhalten).
+
 `scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `migrationHistory`, `documentPages`, `aiCardCandidates` (offene Importe sind gerätelokal).
 
 ### 8.2 Export
@@ -594,7 +597,7 @@ documents/                     # nur wenn „PDFs einschließen“ gewählt
 1. ZIP lesbar, `manifest.json` vorhanden, `format` korrekt.
 2. `formatVersion` ≤ unterstützte Version (sonst: „Backup stammt aus einer neueren App-Version – bitte App aktualisieren“). Ältere Formate werden vor der Validierung in das aktuelle Format überführt.
 3. Jede Datei gegen das Zod-Schema der Entität prüfen.
-4. Referenzen prüfen (z. B. jede Karte hat ein Deck im Backup oder in der lokalen DB, jedes `media:`-Bild existiert).
+4. Referenzen prüfen (z. B. jede Karte hat ein Deck im Backup oder in der lokalen DB, jedes `media:`-Bild existiert). Umsetzung (Vollbackup): Decks brauchen ihr Elterndeck und Karten ihr Deck **im Backup**; Notizen, Bilder, Lernzustände und Quellenangaben brauchen ihre Karte; jeder Eintrag in `media.json` braucht seine Datei unter `media/` mit passender Größe. Reviews und Lernsitzungen dürfen auf gelöschte Karten/Decks zeigen (§5.2). Ein `media:`-Verweis im Kartentext ohne Bild führt nicht zur Ablehnung (die Karte zeigt dann „Bild nicht gefunden“), weil solche Verweise auch von Hand getippt sein können.
 5. Ergebnis als Zusammenfassung anzeigen (F-BAK-03). Erst nach Bestätigung schreiben.
 
 Schlägt ein Schritt fehl, wird **nichts** geschrieben (F-BAK-04).
@@ -617,6 +620,8 @@ Schlägt ein Schritt fehl, wird **nichts** geschrieben (F-BAK-04).
 | **Settings** | nur Lernparameter übernehmen, wenn Backup-`updatedAt` neuer |
 
 **Deck-Import** (F-BAK-07): wie Zusammenführen, beschränkt auf die enthaltenen Decks. Option „als neues Deck importieren“ vergibt neue IDs für alle enthaltenen Datensätze.
+
+Ergänzende Regeln der Umsetzung: Bilder sind unveränderlich und werden nach `id` vereinigt; je Karte bleibt höchstens eine Notiz (die neuere); Tag-IDs gelöschter Tags werden aus Karten entfernt; was beim Zusammenführen durch eine Kaskade wegfällt, erhält einen `Deletion`-Eintrag. Bei Gleichstand gewinnt der lokale Datensatz. Technisch wird das Ergebnis vollständig berechnet und in **einer** Transaktion geschrieben.
 
 Die Zusammenführungslogik liegt als reine Funktion in `src/domain/merge/` und wird für eine spätere Synchronisierung wiederverwendet ([ARCHITECTURE.md](ARCHITECTURE.md) §11).
 
