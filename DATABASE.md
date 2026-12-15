@@ -203,7 +203,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 |---|---|---|---|
 | `id` | UUID | ✔ | **PK** |
 | `flashcardId` | UUID | ✔ | **FK → Flashcard** (Besitzer) |
-| `data` | Blob | ✔ | komprimiertes Bild |
+| `data` | ArrayBuffer | ✔ | komprimiertes Bild (Bytes; Typ steht in `mimeType`) |
 | `mimeType` | string | ✔ | `image/webp`, `image/jpeg`, `image/png`, `image/gif` |
 | `fileName` | string | – | ursprünglicher Dateiname |
 | `width` / `height` | number | ✔ | Pixel nach Komprimierung |
@@ -214,7 +214,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 - **Besitz:** Jedes Bild gehört genau einer Karte. Beim Duplizieren werden Bilder **kopiert** (neue IDs, Referenzen im Markdown ersetzt) – so ist Löschen immer eindeutig.
 - **Unveränderlich:** Ein Bild wird nie geändert, nur ersetzt (neue ID). Deshalb kein `updatedAt`; beim Zusammenführen (§8.4) ist ein Bild mit gleicher `id` immer identisch.
 - **Verwaiste Bilder:** Beim Speichern einer Karte werden Bilder des Besitzers gelöscht, die im Markdown nicht mehr referenziert sind.
-- **Annahme:** Blobs in IndexedDB funktionieren in allen Zielbrowsern inkl. iOS Safari. Wird bei Tests ein Problem festgestellt, wird `data` als `ArrayBuffer` gespeichert.
+- **Entscheidung (2026-12-15, Phase 4):** `data` wird als `ArrayBuffer` gespeichert. Die ursprüngliche Annahme (Blobs funktionieren überall) hat sich in den Tests nicht bestätigt: Die WebKit-Builds von Playwright (Windows und Linux) können keine Blobs in IndexedDB speichern, ArrayBuffer dagegen in allen Browsern. Für die Anzeige erzeugt die App daraus zur Laufzeit einen Blob mit `blob:`-URL. Keine Migration nötig, da vor Phase 4 keine Bilder gespeichert wurden; das Tabellenschema (Indizes) ist unverändert.
 
 ### 4.6 CardScheduling (`cardScheduling`) – Lernzustand
 

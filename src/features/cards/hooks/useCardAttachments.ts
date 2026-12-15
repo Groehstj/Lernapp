@@ -28,7 +28,11 @@ export function useMediaUrls(
     [cardId],
   );
   const sources = useMemo(
-    () => [...(stored ?? []), ...pending].map((media) => ({ id: media.id, data: media.data })),
+    () =>
+      [...(stored ?? []), ...pending].map((media) => ({
+        id: media.id,
+        data: new Blob([media.data], { type: media.mimeType }),
+      })),
     [stored, pending],
   );
   const [urls, setUrls] = useState<MediaUrls>(new Map());
@@ -55,6 +59,7 @@ export async function prepareImage(file: File): Promise<PendingImage> {
   return {
     id: createId(),
     ...compressed,
+    data: await compressed.data.arrayBuffer(),
     sizeBytes: compressed.data.size,
     ...(file.name && { fileName: file.name }),
   };

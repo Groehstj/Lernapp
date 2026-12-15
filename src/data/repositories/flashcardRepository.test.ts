@@ -177,7 +177,7 @@ describe('flashcardRepository – move, duplicate, delete', () => {
     await db.media.add({
       id: mediaId,
       flashcardId: card.id,
-      data: new Blob(['x']),
+      data: new Uint8Array([1]).buffer,
       mimeType: 'image/png',
       width: 1,
       height: 1,

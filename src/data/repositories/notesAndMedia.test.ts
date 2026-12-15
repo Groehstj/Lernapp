@@ -36,7 +36,7 @@ afterEach(async () => {
 function image(): PendingImage {
   return {
     id: createId(),
-    data: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' }),
+    data: new Uint8Array([1, 2, 3]).buffer,
     mimeType: 'image/webp',
     width: 10,
     height: 10,

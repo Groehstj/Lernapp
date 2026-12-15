@@ -28,10 +28,7 @@ function json(value: unknown): Uint8Array {
  * Packs a dataset into the ZIP layout of DATABASE.md §8.1 (ADR-11). Images are already
  * compressed, so they are stored without deflating them again.
  */
-export async function packBackup(
-  dataset: BackupDataset,
-  manifest: BackupManifest,
-): Promise<Uint8Array> {
+export function packBackup(dataset: BackupDataset, manifest: BackupManifest): Uint8Array {
   const files: Zippable = { [MANIFEST_FILE]: json(manifest) };
   for (const name of Object.keys(TABLE_SCHEMAS) as (keyof typeof TABLE_SCHEMAS)[]) {
     files[dataFile(name)] = json(dataset[name]);
@@ -39,7 +36,7 @@ export async function packBackup(
   files[dataFile('media')] = json(dataset.media.map((media) => mediaMetadataSchema.parse(media)));
   files[dataFile('settings')] = json(dataset.settings);
   for (const media of dataset.media) {
-    files[mediaFile(media)] = [new Uint8Array(await media.data.arrayBuffer()), { level: 0 }];
+    files[mediaFile(media)] = [new Uint8Array(media.data), { level: 0 }];
   }
   return zipSync(files, { level: 6 });
 }
@@ -150,7 +147,7 @@ function readDataset(files: Record<string, Uint8Array>): BackupDataset {
       throw reject(`media file for ${metadata.id} has wrong size`, de.backup.errors.missingMedia);
     }
     // Copy into a fresh ArrayBuffer: fflate may return views on a shared buffer.
-    return { ...metadata, data: new Blob([bytes.slice()], { type: metadata.mimeType }) };
+    return { ...metadata, data: bytes.slice().buffer };
   });
   return dataset;
 }

@@ -21,7 +21,7 @@ export const backupService = {
     const now = Date.now();
     const settings = await settingsRepository.ensure(now);
     const dataset = await backupRepository.readAll();
-    const bytes = await packBackup(dataset, {
+    const bytes = packBackup(dataset, {
       format: BACKUP_FORMAT,
       formatVersion: BACKUP_FORMAT_VERSION,
       scope: 'full',

@@ -86,7 +86,7 @@ export function sampleMedia(): Media {
   return {
     id: IDS.media,
     flashcardId: IDS.flashcard,
-    data: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
+    data: new Uint8Array([1, 2, 3]).buffer,
     mimeType: 'image/png',
     fileName: 'zelle.png',
     width: 10,

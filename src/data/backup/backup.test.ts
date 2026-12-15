@@ -64,7 +64,7 @@ async function fillSource(): Promise<{ cardId: string; imageId: string }> {
       images: [
         {
           id: imageId,
-          data: new Blob([new Uint8Array([9, 8, 7, 6])], { type: 'image/webp' }),
+          data: new Uint8Array([9, 8, 7, 6]).buffer,
           mimeType: 'image/webp',
           width: 4,
           height: 1,
@@ -79,12 +79,10 @@ async function fillSource(): Promise<{ cardId: string; imageId: string }> {
 
 async function snapshot(repository: BackupRepository) {
   const dataset = await repository.readAll();
-  const media = await Promise.all(
-    dataset.media.map(async ({ data, ...rest }) => ({
-      ...rest,
-      bytes: [...new Uint8Array(await data.arrayBuffer())],
-    })),
-  );
+  const media = dataset.media.map(({ data, ...rest }) => ({
+    ...rest,
+    bytes: [...new Uint8Array(data)],
+  }));
   return { ...dataset, media, settings: { ...dataset.settings, deviceId: 'ignored' } };
 }
 
@@ -107,7 +105,7 @@ describe('F-BAK-01/02: backup round trip (TESTING.md §4.4)', () => {
     await createSettingsRepository(target).ensure(T0);
     const targetDevice = (await target.settings.toArray())[0]?.deviceId;
 
-    const bytes = await packBackup(await sourceBackup.readAll(), manifest());
+    const bytes = packBackup(await sourceBackup.readAll(), manifest());
     const { dataset } = unpackBackup(bytes);
     await targetBackup.restore(dataset, 'replace', T0 + 1);
 
@@ -120,7 +118,7 @@ describe('F-BAK-01/02: backup round trip (TESTING.md §4.4)', () => {
     await fillSource();
     const localDeck = await createDeckRepository(target).create({ name: 'Chemie' }, null, T0);
 
-    const { dataset } = unpackBackup(await packBackup(await sourceBackup.readAll(), manifest()));
+    const { dataset } = unpackBackup(packBackup(await sourceBackup.readAll(), manifest()));
     await targetBackup.restore(dataset, 'merge', T0 + 1);
 
     const names = (await target.decks.toArray()).map((deck) => deck.name).sort();
@@ -163,7 +161,7 @@ describe('F-BAK-04: invalid files are rejected without changes', () => {
 
     await fillSource();
     const dataset = await sourceBackup.readAll();
-    const full = await packBackup(dataset, manifest());
+    const full = packBackup(dataset, manifest());
     const { unzipSync } = await import('fflate');
     const files = unzipSync(full);
     const withoutMedia = Object.fromEntries(
