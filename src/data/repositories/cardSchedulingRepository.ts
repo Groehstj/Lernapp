@@ -10,7 +10,7 @@ export interface CardSchedulingRepository {
 }
 
 /** Position after the last new card, so new cards are studied in creation order (DATABASE.md §4.6). */
-async function nextNewPosition(database: LernappDatabase): Promise<number> {
+export async function nextNewPosition(database: LernappDatabase): Promise<number> {
   const last = await database.cardScheduling
     .where('[state+newPosition]')
     .between([0, Dexie.minKey], [0, Dexie.maxKey])
