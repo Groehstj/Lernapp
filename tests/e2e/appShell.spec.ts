@@ -1,11 +1,11 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { MAIN_AREAS, openApp, severeAxeViolations } from './helpers';
 
 const ALLOWED_HOSTNAME = 'localhost';
 
 test.describe('app shell', () => {
   test('start page renders and the navigation reaches every main area', async ({ page }) => {
-    await page.goto('./');
+    await openApp(page);
 
     await expect(page.getByRole('heading', { level: 1, name: 'Start' })).toBeVisible();
 
@@ -24,7 +24,7 @@ test.describe('app shell', () => {
   });
 
   test('deep link survives a reload (hash routing)', async ({ page }) => {
-    await page.goto('./#/decks');
+    await openApp(page, '#/decks');
     await page.reload();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Decks' })).toBeVisible();
@@ -41,9 +41,8 @@ test.describe('app shell', () => {
       }
     });
 
-    await page.goto('./');
-    await expect(page.getByRole('heading', { level: 1, name: 'Start' })).toBeVisible();
-    for (const link of ['Decks', 'KI-Karten', 'Einstellungen']) {
+    await openApp(page);
+    for (const link of MAIN_AREAS) {
       await page.getByRole('link', { name: link, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: link })).toBeVisible();
     }
@@ -60,7 +59,7 @@ test.describe('app shell', () => {
       }
     });
 
-    await page.goto('./');
+    await openApp(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Start' })).toBeVisible();
 
     const csp = await page
@@ -71,14 +70,9 @@ test.describe('app shell', () => {
   });
 
   test('start page has no serious or critical accessibility violations', async ({ page }) => {
-    await page.goto('./');
+    await openApp(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Start' })).toBeVisible();
 
-    const results = await new AxeBuilder({ page }).analyze();
-    const severe = results.violations.filter(
-      (violation) => violation.impact === 'serious' || violation.impact === 'critical',
-    );
-
-    expect(severe.map((violation) => violation.id)).toEqual([]);
+    expect(await severeAxeViolations(page)).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
+import { SettingsPage } from '../features/settings/SettingsPage';
 import { de } from '../shared/i18n/de';
-import { Layout } from './Layout';
+import { Layout, type RouteHandle } from './Layout';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PATHS } from './paths';
@@ -8,10 +9,12 @@ import { RouteErrorBoundary } from './RouteErrorBoundary';
 
 /**
  * Every main area gets its own error boundary (ARCHITECTURE.md §9) so a crash in one
- * area keeps the navigation usable and the other areas reachable.
+ * area keeps the navigation usable and the other areas reachable. The title goes to the
+ * header and the document title via the route handle.
  */
-function areaRoute(area: string, route: RouteObject): RouteObject {
-  return { ...route, errorElement: <RouteErrorBoundary area={area} /> };
+function areaRoute(area: string, title: string, route: RouteObject): RouteObject {
+  const handle: RouteHandle = { title };
+  return { ...route, handle, errorElement: <RouteErrorBoundary area={area} /> };
 }
 
 export const routes: RouteObject[] = [
@@ -21,23 +24,27 @@ export const routes: RouteObject[] = [
     // Last line of defence if the layout itself fails.
     errorElement: <RouteErrorBoundary area="root" />,
     children: [
-      areaRoute('start', {
+      areaRoute('start', de.pages.start.title, {
         index: true,
         element: <PlaceholderPage texts={de.pages.start} />,
       }),
-      areaRoute('decks', {
+      areaRoute('decks', de.pages.decks.title, {
         path: PATHS.decks,
         element: <PlaceholderPage texts={de.pages.decks} />,
       }),
-      areaRoute('aiCards', {
+      areaRoute('aiCards', de.pages.aiCards.title, {
         path: PATHS.aiCards,
         element: <PlaceholderPage texts={de.pages.aiCards} />,
       }),
-      areaRoute('settings', {
-        path: PATHS.settings,
-        element: <PlaceholderPage texts={de.pages.settings} />,
+      areaRoute('search', de.pages.search.title, {
+        path: PATHS.search,
+        element: <PlaceholderPage texts={de.pages.search} />,
       }),
-      areaRoute('notFound', { path: '*', element: <NotFoundPage /> }),
+      areaRoute('settings', de.pages.settings.title, {
+        path: PATHS.settings,
+        element: <SettingsPage />,
+      }),
+      areaRoute('notFound', de.pages.notFound.title, { path: '*', element: <NotFoundPage /> }),
     ],
   },
 ];

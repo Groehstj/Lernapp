@@ -1,6 +1,9 @@
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { pwaOptions } from './pwa.config.ts';
 
 /**
  * The React Fast Refresh preamble is injected as an inline <script> during `vite dev`,
@@ -20,7 +23,7 @@ function devOnlyInlineScriptCsp(): Plugin {
 export default defineConfig({
   // Repository name on GitHub Pages (ADR-10); all asset URLs are resolved against it.
   base: '/Lernapp/',
-  plugins: [react(), devOnlyInlineScriptCsp()],
+  plugins: [react(), tailwindcss(), VitePWA(pwaOptions), devOnlyInlineScriptCsp()],
   test: {
     environment: 'jsdom',
     globals: true,

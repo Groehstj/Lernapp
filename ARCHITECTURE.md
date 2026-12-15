@@ -161,6 +161,7 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
 - **Entscheidung:** **Tailwind CSS** für Styling, gesteuert über CSS-Variablen als Design-Tokens (Hell/Dunkel); **Radix UI Primitives** für Dialoge, Menüs, Tabs, Schalter (barrierefreies Verhalten: Fokus, Tastatur, ARIA); **Recharts** für Diagramme; die Kalender-Heatmap als eigene SVG-Komponente.
 - **Begründung:** Radix übernimmt die schwierigen Teile der Barrierefreiheit (NF-A11Y-02) ohne vorgegebenes Aussehen; Tailwind + Tokens sichern ein einheitliches Designsystem.
 - **Alternative:** Fertige Komponentenbibliothek (z. B. MUI) – schneller Start, aber schwer an ein eigenes minimalistisches Design anzupassen und größer.
+- **Umsetzung (Phase 2):** Tokens in `src/styles/tokens.css` als `light-dark(hell, dunkel)`; `color-scheme` auf `<html>` wählt den Wert. „Wie System“ entfernt `data-theme`, dann folgt das CSS live dem Betriebssystem (kein JS-Listener, kein Aufblitzen beim Start). Tailwind liest die Tokens über `@theme inline` (`src/styles/global.css`). Eingesetzte Radix-Pakete: Dialog (auch Bottom-Sheet), Tabs, Switch, Toast. Auswahl und Checkbox bleiben native Elemente (beste Unterstützung auf Mobilgeräten). Icons sind eigene Inline-SVGs (keine Icon-Bibliothek).
 
 ### ADR-15: Eindeutige IDs und Zeitstempel
 

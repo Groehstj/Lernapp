@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { logger } from '../shared/lib/logger';
 import { de } from '../shared/i18n/de';
+import { Button } from '../shared/ui';
 
 interface RouteErrorBoundaryProps {
   /** Technical area name for the log entry; never shown to the user. */
@@ -31,12 +32,14 @@ export function RouteErrorBoundary({ area }: RouteErrorBoundaryProps) {
   }, [area, error]);
 
   return (
-    <section role="alert" aria-labelledby="error-title">
-      <h1 id="error-title">{de.errors.boundaryTitle}</h1>
+    <section role="alert" aria-labelledby="error-title" className="flex flex-col items-start gap-3">
+      <h2 id="error-title" className="text-lg font-semibold">
+        {de.errors.boundaryTitle}
+      </h2>
       <p>{de.errors.boundaryMessage}</p>
-      <button type="button" onClick={reloadPage}>
+      <Button variant="secondary" onClick={reloadPage}>
         {de.errors.reload}
-      </button>
+      </Button>
     </section>
   );
 }

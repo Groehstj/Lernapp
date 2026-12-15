@@ -3,5 +3,6 @@ export const PATHS = {
   start: '/',
   decks: '/decks',
   aiCards: '/ki-karten',
+  search: '/suche',
   settings: '/einstellungen',
 } as const;
