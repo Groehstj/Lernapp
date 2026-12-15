@@ -1,0 +1,40 @@
+/*
+ * Design tokens (DESIGN.md §11.4). Components use only these semantic colours, never raw values.
+ *
+ * Every colour is defined once as light-dark(light, dark). `color-scheme` decides which value
+ * applies: "light dark" follows the OS (theme "system" and the first paint before settings
+ * load), data-theme forces one mode (F-SET-01). All text/background pairs meet WCAG AA in
+ * both modes.
+ */
+:root {
+  color-scheme: light dark;
+
+  --lc-bg: light-dark(#f7f8fa, #121418);
+  --lc-surface: light-dark(#ffffff, #1b1e24);
+  --lc-surface-muted: light-dark(#eef0f4, #252932);
+  --lc-text: light-dark(#16181d, #eceef2);
+  --lc-text-muted: light-dark(#545b68, #a5acb9);
+  --lc-border: light-dark(#d5d9e0, #3a3f4a);
+  /* Interactive borders (inputs, switches) need 3:1 against the surface (WCAG 1.4.11). */
+  --lc-border-strong: light-dark(#7a8291, #7d8594);
+  --lc-accent: light-dark(#2753c9, #8aa8ff);
+  --lc-accent-hover: light-dark(#1f44a8, #a9bfff);
+  --lc-on-accent: light-dark(#ffffff, #0d1324);
+  --lc-accent-subtle: light-dark(#e6ecfb, #222c47);
+  --lc-success: light-dark(#1d7a3e, #5ccf86);
+  --lc-warning: light-dark(#a35200, #f0a654);
+  --lc-danger: light-dark(#c22a2a, #ff8a8a);
+  --lc-danger-hover: light-dark(#a32121, #ffa6a6);
+  --lc-on-danger: light-dark(#ffffff, #2a0b0b);
+  --lc-focus: light-dark(#2753c9, #8aa8ff);
+  --lc-overlay: light-dark(rgb(10 12 16 / 0.45), rgb(0 0 0 / 0.6));
+  --lc-shadow-color: light-dark(rgb(16 24 40 / 0.14), rgb(0 0 0 / 0.5));
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
