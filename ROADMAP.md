@@ -148,7 +148,7 @@ flowchart LR
 
 ## Phase 4 – Notizen, Bilder sowie Export und Import
 
-- **Status:** In Bearbeitung seit 2026-12-15 – alle Aufgaben umgesetzt, Abnahme durch den Nutzer offen.
+- **Status:** Abgeschlossen – vom Nutzer abgenommen am 2026-12-15. PR #7 (Phase 4) und PR #8 (Fix Teilen-Dialog in der installierten App) in `main` zusammengeführt, CI grün in allen 5 Playwright-Projekten, Deployment auf https://groehstj.github.io/Lernapp/ live.
 - **Ziel:** Karten vollständig (Notizen, Bilder) und Daten von Anfang an sicherbar und zwischen Geräten übertragbar.
 - **Enthaltene Funktionen:** F-NOTE-01 bis 07 (F-NOTE-03 – Bearbeiten beim Lernen – wird in Phase 5 in die Lernsitzung eingebunden), F-CARD-04 (vollständig), F-CARD-08, NF-PERF-04, F-BAK-01 bis 05, F-BAK-08, F-BAK-09, F-SET-04, F-SET-06, F-DASH-09 (Hinweis vorläufig auf der Startseite).
 - **Betroffene Module:** `features/notes`, `features/cards` (Bilder), `features/backup`, `domain/merge`, `data/repositories`, `features/settings`.
@@ -314,3 +314,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-15 | Phase 3 abgeschlossen: vom Nutzer abgenommen. |
 | 2026-12-15 | Phase 4 begonnen. Festlegungen/Abweichungen: Abhängigkeit fflate (ADR-11) installiert; Bildmetadaten liegen im Backup in `data/media.json` (DATABASE.md §8.1 ergänzt); PDFs sind noch nicht Teil des Backups (`includesDocuments: false`); Deck-Export/-Import bleibt Phase 9 (F-BAK-06/07), ein Deck-Backup wird mit Hinweis abgelehnt. Die Backup-Erinnerung erscheint erst, wenn mindestens eine Karte existiert. Teilen-Dialog nur auf Touch-Geräten, sonst Download (Windows-Teilen-Dialog wäre unpraktisch). Bilder werden als WebP (Fallback JPEG) mit Qualität 0,85 → 0,55 bis ≤ 2 MB kodiert; kleine GIFs bleiben unverändert (Animation). Vitest-Zeitlimit auf 15 s angehoben (Editor-Tests unter Last). Bilddaten werden als `ArrayBuffer` statt Blob gespeichert (Entscheidung des Nutzers, DATABASE.md §4.5), weil die WebKit-Builds von Playwright keine Blobs in IndexedDB speichern können. |
 | 2026-12-15 | Fehler aus der Abnahme behoben: In der installierten App auf Android schlug „Backup erstellen“ fehl, weil der Teilen-Dialog erst nach dem Packen der Datei aufgerufen wurde und Android den Tipp dann nicht mehr als gültig ansieht. Jetzt zweistufig („Backup ist bereit“ → **Teilen**); lehnt das Gerät das Teilen ab, wird heruntergeladen. |
+| 2026-12-15 | Phase 4 abgeschlossen: vom Nutzer abgenommen. |
