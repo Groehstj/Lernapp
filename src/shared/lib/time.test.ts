@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { getStudyDayStart, isSameStudyDay } from './time';
+import { getNextStudyDayStart, getStudyDayStart, isSameStudyDay } from './time';
 
 /**
  * Study days depend on the local time zone. The tests pin Europe/Berlin so that DST transitions
@@ -95,6 +95,29 @@ describe('isSameStudyDay', () => {
   it('F-GOAL-02: 03:59 and 04:00 are different study days', () => {
     expect(isSameStudyDay(Date.UTC(2026, 0, 16, 2, 59), Date.UTC(2026, 0, 16, 3), DAY_START)).toBe(
       false,
+    );
+  });
+});
+
+describe('getNextStudyDayStart', () => {
+  it('F-DECK-05: returns the next 04:00 on a normal day', () => {
+    // 2026-01-15 13:00 CET → next study day starts 2026-01-16 04:00 CET = 03:00 UTC
+    expect(getNextStudyDayStart(Date.UTC(2026, 0, 15, 12), DAY_START)).toBe(
+      Date.UTC(2026, 0, 16, 3),
+    );
+  });
+
+  it('handles the 23-hour day of the spring DST switch', () => {
+    // 2026-03-29: clocks jump 02:00 → 03:00 CEST; the day after starts 2026-03-30 04:00 CEST = 02:00 UTC
+    expect(getNextStudyDayStart(Date.UTC(2026, 2, 29, 10), DAY_START)).toBe(
+      Date.UTC(2026, 2, 30, 2),
+    );
+  });
+
+  it('handles the 25-hour day of the autumn DST switch', () => {
+    // 2026-10-25: clocks go back 03:00 → 02:00 CET; next start 2026-10-26 04:00 CET = 03:00 UTC
+    expect(getNextStudyDayStart(Date.UTC(2026, 9, 25, 10), DAY_START)).toBe(
+      Date.UTC(2026, 9, 26, 3),
     );
   });
 });

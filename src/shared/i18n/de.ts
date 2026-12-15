@@ -2,6 +2,12 @@
  * All German UI texts in one place (CLAUDE.md: no hard-coded strings in components).
  * `as const` keeps the literal types so typos in keys fail the type check.
  */
+
+/** "Karte" or "3 Karten" for messages about one or several cards. */
+function cardCount(count: number): string {
+  return count === 1 ? 'Karte' : `${String(count)} Karten`;
+}
+
 export const de = {
   app: {
     name: 'Lernapp',
@@ -28,6 +34,18 @@ export const de = {
     decks: {
       title: 'Decks',
       placeholder: 'Hier entsteht die Übersicht deiner Decks.',
+    },
+    deck: {
+      title: 'Deck',
+    },
+    newCard: {
+      title: 'Neue Karte',
+    },
+    editCard: {
+      title: 'Karte bearbeiten',
+    },
+    tags: {
+      title: 'Tags',
     },
     aiCards: {
       title: 'KI-Karten',
@@ -93,5 +111,236 @@ export const de = {
     boundaryMessage:
       'Dieser Bereich konnte nicht angezeigt werden. Deine Daten sind nicht betroffen. Lade die Seite neu oder wechsle in einen anderen Bereich.',
     reload: 'Seite neu laden',
+    storageFull:
+      'Der Speicher des Geräts ist voll. Bitte gib Speicherplatz frei (z. B. nicht benötigte Apps oder Dateien) und exportiere zur Sicherheit ein Backup.',
+  },
+  validation: {
+    deckNameRequired: 'Bitte gib einen Namen für das Deck ein.',
+    deckNameTooLong: 'Der Name darf höchstens 100 Zeichen lang sein.',
+    deckNameTaken:
+      'Auf dieser Ebene gibt es schon ein Deck mit diesem Namen. Bitte wähle einen anderen Namen.',
+    deckDescriptionTooLong: 'Die Beschreibung darf höchstens 2.000 Zeichen lang sein.',
+    deckNotFound: 'Das Deck wurde nicht gefunden. Möglicherweise wurde es inzwischen gelöscht.',
+    parentNotFound: 'Das gewählte Elterndeck gibt es nicht mehr. Bitte wähle ein anderes.',
+    deckCycle:
+      'Ein Deck kann nicht in sich selbst oder in eines seiner Unterdecks verschoben werden.',
+    frontRequired: 'Bitte fülle die Vorderseite aus.',
+    backRequired: 'Bitte fülle die Rückseite aus.',
+    cardSideTooLong: 'Eine Kartenseite darf höchstens 20.000 Zeichen lang sein.',
+    cardNotFound: 'Die Karte wurde nicht gefunden. Möglicherweise wurde sie inzwischen gelöscht.',
+    tagNameInvalid: 'Ein Tag muss 1 bis 50 Zeichen lang sein und darf kein Komma enthalten.',
+    tagNameTaken:
+      'Diesen Tag gibt es schon. Nutze „Zusammenführen“, um zwei Tags zu einem zu vereinen.',
+    tagNotFound: 'Der Tag wurde nicht gefunden. Möglicherweise wurde er inzwischen gelöscht.',
+    tagMergeSame: 'Bitte wähle als Ziel einen anderen Tag.',
+  },
+  decks: {
+    newDeck: 'Neues Deck',
+    manageTags: 'Tags verwalten',
+    treeLabel: 'Deckbaum',
+    sidebarLabel: 'Decks',
+    emptyTitle: 'Noch keine Decks',
+    emptyDescription:
+      'Decks sind Karteikartensätze, zum Beispiel eines pro Fach. Unterdecks gliedern sie weiter.',
+    createFirst: 'Erstes Deck anlegen',
+    counts: (due: number, fresh: number, total: number) =>
+      `${String(due)} fällig · ${String(fresh)} neu · ${String(total)} gesamt`,
+    expand: (name: string) => `Unterdecks von ${name} einblenden`,
+    collapse: (name: string) => `Unterdecks von ${name} ausblenden`,
+    actionsFor: (name: string) => `Aktionen für ${name}`,
+    actions: {
+      open: 'Öffnen',
+      newCard: 'Neue Karte',
+      newSubdeck: 'Unterdeck anlegen',
+      edit: 'Umbenennen',
+      move: 'Verschieben',
+      delete: 'Löschen',
+    },
+    form: {
+      createTitle: 'Neues Deck',
+      createSubdeckTitle: (parent: string) => `Neues Unterdeck in „${parent}“`,
+      editTitle: 'Deck bearbeiten',
+      name: 'Name',
+      description: 'Beschreibung (optional)',
+      descriptionHint: 'Markdown möglich, höchstens 2.000 Zeichen.',
+      parent: 'Elterndeck',
+      topLevel: 'Oberste Ebene',
+      create: 'Anlegen',
+      save: 'Speichern',
+      created: 'Deck angelegt.',
+      saved: 'Deck gespeichert.',
+    },
+    move: {
+      title: (name: string) => `„${name}“ verschieben`,
+      target: 'Neues Elterndeck',
+      hint: 'Unterdecks und Karten werden mitverschoben. Das Deck selbst und seine Unterdecks stehen nicht zur Wahl.',
+      submit: 'Verschieben',
+      done: 'Deck verschoben.',
+    },
+    remove: {
+      title: (name: string) => `„${name}“ löschen?`,
+      description: (subdecks: number, cards: number) =>
+        `Das Deck wird mit ${String(subdecks)} ${subdecks === 1 ? 'Unterdeck' : 'Unterdecks'} und ${String(cards)} ${cards === 1 ? 'Karte' : 'Karten'} endgültig gelöscht. Das kann nicht rückgängig gemacht werden.`,
+      confirm: 'Endgültig löschen',
+      done: 'Deck gelöscht.',
+    },
+    detail: {
+      notFoundTitle: 'Deck nicht gefunden',
+      notFoundDescription: 'Dieses Deck gibt es nicht (mehr). Vielleicht wurde es gelöscht.',
+      backToDecks: 'Zu den Decks',
+      breadcrumb: 'Pfad',
+      subdecks: 'Unterdecks',
+      newCard: 'Neue Karte',
+      searchInDeck: 'In diesem Deck suchen',
+      deckActions: 'Deck-Aktionen',
+    },
+  },
+  cards: {
+    list: {
+      title: 'Karten',
+      sort: 'Sortierung',
+      sortOrders: {
+        created: 'Zuletzt erstellt',
+        updated: 'Zuletzt geändert',
+        due: 'Fälligkeit',
+        alphabetical: 'Alphabetisch',
+      },
+      selectAll: 'Alle auswählen',
+      select: (front: string) => `Auswählen: ${front}`,
+      selectedCount: (count: number) => `${String(count)} ausgewählt`,
+      selectionActions: 'Aktionen für die Auswahl',
+      move: 'Verschieben',
+      duplicate: 'Duplizieren',
+      delete: 'Löschen',
+      emptyTitle: 'Noch keine Karten',
+      emptyDescription: 'Lege die erste Karte für dieses Deck an.',
+      createFirst: 'Erste Karte anlegen',
+      showMore: 'Weitere Karten anzeigen',
+      dueOn: (date: string) => `fällig ${date}`,
+      status: {
+        new: 'Neu',
+        learning: 'Lernend',
+        review: 'Wiederholend',
+      },
+    },
+    move: {
+      title: (count: number) => `${cardCount(count)} verschieben`,
+      target: 'Zieldeck',
+      hint: 'Lernfortschritt und Tags bleiben erhalten.',
+      submit: 'Verschieben',
+      done: (count: number) => `${cardCount(count)} verschoben.`,
+    },
+    duplicate: {
+      done: (count: number) =>
+        `${count === 1 ? 'Kopie' : `${String(count)} Kopien`} angelegt (ohne Lernfortschritt).`,
+    },
+    remove: {
+      title: (count: number) => `${cardCount(count)} löschen?`,
+      description:
+        'Die Karten werden mit ihrem Lernfortschritt endgültig gelöscht. Das kann nicht rückgängig gemacht werden.',
+      confirm: 'Endgültig löschen',
+      done: (count: number) => `${cardCount(count)} gelöscht.`,
+    },
+    editor: {
+      deck: 'Deck',
+      front: 'Vorderseite (Frage)',
+      back: 'Rückseite (Antwort)',
+      markdownHint: 'Markdown und Formeln ($…$ bzw. $$…$$) möglich.',
+      preview: 'Vorschau',
+      previewEmpty: 'Noch leer.',
+      showPreview: 'Vorschau',
+      showEditor: 'Bearbeiten',
+      modeLabel: 'Ansicht',
+      save: 'Speichern',
+      saveAndNext: 'Speichern und nächste',
+      cancel: 'Abbrechen',
+      goBack: 'Zurück',
+      saved: 'Karte gespeichert.',
+      savedNext: 'Karte gespeichert. Weiter mit der nächsten.',
+      delete: 'Löschen',
+      duplicate: 'Duplizieren',
+      notFoundTitle: 'Karte nicht gefunden',
+      notFoundDescription: 'Diese Karte gibt es nicht (mehr). Vielleicht wurde sie gelöscht.',
+      noDecksTitle: 'Zuerst ein Deck anlegen',
+      noDecksDescription: 'Jede Karte gehört zu einem Deck. Lege zuerst ein Deck an.',
+    },
+    toolbar: {
+      label: (field: string) => `Formatierung: ${field}`,
+      bold: 'Fett',
+      italic: 'Kursiv',
+      heading: 'Überschrift',
+      bulletList: 'Aufzählung',
+      numberedList: 'Nummerierte Liste',
+      code: 'Code',
+      codeBlock: 'Codeblock',
+      link: 'Link',
+      math: 'Formel',
+      mathBlock: 'Abgesetzte Formel',
+      table: 'Tabelle',
+    },
+  },
+  tags: {
+    input: {
+      hint: 'Mit Enter oder Komma hinzufügen.',
+      placeholder: 'Tag eingeben',
+      remove: (name: string) => `Tag ${name} entfernen`,
+      suggestions: 'Vorhandene Tags',
+    },
+    page: {
+      emptyTitle: 'Noch keine Tags',
+      emptyDescription:
+        'Tags sind deckübergreifende Schlagwörter. Du vergibst sie im Karteneditor.',
+      usage: (count: number) => `${String(count)} ${count === 1 ? 'Karte' : 'Karten'}`,
+      actionsFor: (name: string) => `Aktionen für Tag ${name}`,
+      rename: 'Umbenennen',
+      merge: 'Zusammenführen',
+      delete: 'Löschen',
+      name: 'Name',
+      save: 'Speichern',
+      renameTitle: (name: string) => `Tag „${name}“ umbenennen`,
+      renamed: 'Tag umbenannt.',
+      mergeTitle: (name: string) => `Tag „${name}“ zusammenführen`,
+      mergeTarget: 'Zusammenführen mit',
+      mergeHint:
+        'Alle Karten mit diesem Tag erhalten den gewählten Tag; danach wird dieser Tag gelöscht.',
+      mergeSubmit: 'Zusammenführen',
+      merged: 'Tags zusammengeführt.',
+      deleteTitle: (name: string) => `Tag „${name}“ löschen?`,
+      deleteDescription: (count: number) =>
+        `Der Tag wird von ${String(count)} ${count === 1 ? 'Karte' : 'Karten'} entfernt. Die Karten selbst bleiben erhalten.`,
+      deleteConfirm: 'Tag löschen',
+      deleted: 'Tag gelöscht.',
+    },
+  },
+  search: {
+    label: 'Suchbegriff',
+    placeholder: 'Vorderseite, Rückseite oder Notiz',
+    filters: 'Filter',
+    deck: 'Deck (inkl. Unterdecks)',
+    allDecks: 'Alle Decks',
+    tags: 'Tags (Karte muss alle gewählten haben)',
+    status: 'Lernstatus',
+    origin: 'Herkunft',
+    any: 'Alle',
+    origins: {
+      manual: 'Manuell',
+      ai: 'KI',
+      import: 'Import',
+    },
+    resetFilters: 'Filter zurücksetzen',
+    resultCount: (count: number) => `${String(count)} Treffer`,
+    results: 'Suchergebnisse',
+    hintTitle: 'Karten durchsuchen',
+    hintDescription:
+      'Gib einen Suchbegriff ein oder wähle einen Filter. Groß- und Kleinschreibung sowie Umlaute und Akzente spielen keine Rolle.',
+    noResultsTitle: 'Keine Treffer',
+    noResultsDescription: 'Prüfe die Schreibweise oder entferne Filter.',
+    showMore: 'Weitere Treffer anzeigen',
+  },
+  markdown: {
+    externalImage: (alt: string) =>
+      alt ? `Externes Bild „${alt}“ wird nicht geladen` : 'Externes Bild wird nicht geladen',
+    localImage: (alt: string) => (alt ? `Bild: ${alt}` : 'Bild'),
+    newTab: '(öffnet in neuem Tab)',
   },
 } as const;
