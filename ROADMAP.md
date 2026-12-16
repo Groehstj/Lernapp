@@ -23,8 +23,8 @@
 | 1 | Projektgrundgerüst und technische Einrichtung | Abgeschlossen (2026-12-09) |
 | 2 | Designsystem, Navigation und PWA-Grundlage | Abgeschlossen (2026-12-15) |
 | 3 | Decks, Karteikarten, Tags und Suche | Abgeschlossen (2026-12-15) |
-| 4 | Notizen, Bilder sowie Export und Import | Offen |
-| 5 | Lernsystem und FSRS | Offen |
+| 4 | Notizen, Bilder sowie Export und Import | Abgeschlossen (2026-12-15) |
+| 5 | Lernsystem und FSRS | In Abnahme |
 | 6 | Dashboard und Statistiken | Offen |
 | 7 | KI-Karten: Prompt-Vorlage und Import | Offen |
 | 8 | Quell-PDFs und Zitatprüfung | Offen |
@@ -182,7 +182,7 @@ flowchart LR
 
 ## Phase 5 – Lernsystem und FSRS
 
-- **Status:** Offen
+- **Status:** In Abnahme – alle Aufgaben umgesetzt (Branch `feature/5-lernsystem`), wartet auf Merge und Abnahme durch den Nutzer.
 - **Ziel:** Mit Active Recall und FSRS lernen.
 - **Enthaltene Funktionen:** F-STUDY-01 bis 12, F-FSRS-01 bis 04, F-GOAL-01 bis 03, F-HIST-01, F-HIST-02, F-CARD-13, F-TAG-04, F-NOTE-03, F-SET-02.
 - **Betroffene Module:** `domain/scheduling`, `domain/queue`, `features/study`, `data/repositories` (Review, StudySession), `features/settings`.
@@ -194,10 +194,24 @@ flowchart LR
   4. Review und Lernzustand in einer Transaktion speichern.
   5. Sitzungsende-Bildschirm; Lernhistorie einer Karte; Lernfortschritt zurücksetzen.
   6. Lern-Einstellungen.
+- **Fortschritt (2026-12-16):** Aufgaben 1–6 erledigt. FSRS-Referenzwerte, Warteschlange (inkl. 10 000 Karten < 100 ms), Repository (Transaktion, Rückgängig, Zurücksetzen), Einstellungen und E2E-Tests (Lernsitzung, Tastatur, Rückkehr aus dem Editor, Historie, axe) grün. Der Update-Hinweis wartet jetzt während der Lernsitzung (ARCHITECTURE.md §7.2, offen seit Phase 2).
 - **Abnahmekriterien:**
   - Tests aus [TESTING.md](TESTING.md) §4.1 und §4.3 grün.
   - Nächste Karte nach Bewertung ≤ 100 ms bei 10 000 Karten.
   - Nutzer hat mindestens 3 Tage mit der App gelernt, ohne Fehler im Lernablauf.
+- **Gerätecheckliste (Abnahme):**
+  1. Deck öffnen → **Lernen**: Vorderseite erscheint, oben die Zähler Neu/Lernend/Fällig. **Antwort zeigen** deckt Rückseite und Notiz auf.
+  2. Die vier Knöpfe zeigen Intervalle (z. B. „1 Min.“ … „Tage“). **Nochmal** → die Karte kommt nach etwa einer Minute in derselben Sitzung wieder.
+  3. Auf der Rückseite **Notiz hinzufügen**, speichern → Notiz steht farbig abgesetzt da; Lernstand ändert sich dadurch nicht.
+  4. **Rückgängig** nach einer Bewertung → dieselbe Karte erscheint wieder, Zähler stimmen.
+  5. **Karte bearbeiten** → Text ändern, speichern → zurück in der Sitzung bei derselben Karte mit neuem Text.
+  6. Seite während der Sitzung neu laden → Sitzung läuft an derselben Stelle weiter. Nach vollständigem Schließen der App beginnt eine neue Sitzung; bereits Bewertetes ist gespeichert und zählt für die Tageslimits.
+  7. Sitzung zu Ende lernen oder **Sitzung beenden** → Übersicht mit Anzahl, Bewertungen, Lernzeit, Tagesziel; **Weiterlernen** (falls noch Karten offen) und **Zum Start**.
+  8. Startseite → **Alle Decks lernen**; **Nach Tags lernen** mit einem Tag → nur passende Karten.
+  9. Windows: Lernen nur mit Tastatur (Leertaste, 1–4, N, Strg+Z).
+  10. Karte im Editor öffnen → **Lernhistorie** listet die Bewertungen; **Lernfortschritt zurücksetzen** → Karte zählt wieder als neu, Historie bleibt.
+  11. Einstellungen → **Lernen**: Limit neue Karten auf 1 setzen → nächste Sitzung bietet höchstens 1 neue Karte (abzüglich heute schon gelernter). Behaltensquote verschieben → bleibt nach Neuladen erhalten.
+  12. Mehrere Tage lernen (Abnahmekriterium): fällige Karten erscheinen am richtigen Tag, nach 04:00 Uhr beginnt ein neuer Lerntag.
 
 ---
 
@@ -315,3 +329,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-15 | Phase 4 begonnen. Festlegungen/Abweichungen: Abhängigkeit fflate (ADR-11) installiert; Bildmetadaten liegen im Backup in `data/media.json` (DATABASE.md §8.1 ergänzt); PDFs sind noch nicht Teil des Backups (`includesDocuments: false`); Deck-Export/-Import bleibt Phase 9 (F-BAK-06/07), ein Deck-Backup wird mit Hinweis abgelehnt. Die Backup-Erinnerung erscheint erst, wenn mindestens eine Karte existiert. Teilen-Dialog nur auf Touch-Geräten, sonst Download (Windows-Teilen-Dialog wäre unpraktisch). Bilder werden als WebP (Fallback JPEG) mit Qualität 0,85 → 0,55 bis ≤ 2 MB kodiert; kleine GIFs bleiben unverändert (Animation). Vitest-Zeitlimit auf 15 s angehoben (Editor-Tests unter Last). Bilddaten werden als `ArrayBuffer` statt Blob gespeichert (Entscheidung des Nutzers, DATABASE.md §4.5), weil die WebKit-Builds von Playwright keine Blobs in IndexedDB speichern können. |
 | 2026-12-15 | Fehler aus der Abnahme behoben: In der installierten App auf Android schlug „Backup erstellen“ fehl, weil der Teilen-Dialog erst nach dem Packen der Datei aufgerufen wurde und Android den Tipp dann nicht mehr als gültig ansieht. Jetzt zweistufig („Backup ist bereit“ → **Teilen**); lehnt das Gerät das Teilen ab, wird heruntergeladen. |
 | 2026-12-15 | Phase 4 abgeschlossen: vom Nutzer abgenommen. |
+| 2026-12-16 | Phase 5 umgesetzt, wartet auf Abnahme. Festlegungen/Abweichungen: `ts-fsrs` 5.4.2 statt 6.x (Entscheidung des Nutzers, ADR-05 ergänzt); das maximale Intervall wird zusätzlich in `domain/scheduling` erzwungen. Lernseite `#/lernen?deck=…&tags=…` ohne untere Navigation; der laufende Sitzungsstand liegt in `sessionStorage` (Rückkehr aus dem Editor, Neuladen), die Daten selbst in IndexedDB. Einstieg „Alle Decks lernen“ vorläufig auf der Startseite, bis das Dashboard (Phase 6) kommt. Tagesziel nutzt den Standard (fällige + Limit neue); eine Einstellung dafür gehört nicht zu F-SET-02. Einstellungsänderungen wirken ab der nächsten Sitzung. Fehler behoben: der leere Toast-Bereich über der unteren Navigation blockierte Tipps auf den Inhalt darunter. |

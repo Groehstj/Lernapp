@@ -236,7 +236,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 
 - **Indizes:** `due`, `state`, `[state+due]`, `[state+newPosition]`
 - **Warum getrennt von Flashcard?** Inhalt und Lernzustand ändern sich unabhängig (F-CARD-02); Deck-Export ohne Lernfortschritt (F-BAK-06) und Zurücksetzen (F-CARD-13) betreffen nur diese Tabelle; beim Zusammenführen gelten andere Regeln (§8.4).
-- **Felder** entsprechen dem Kartenmodell von `ts-fsrs` (ADR-05). Bei Abweichungen in der gewählten Bibliotheksversion wird dieses Dokument angepasst; die Abbildung liegt ausschließlich in `domain/scheduling`.
+- **Felder** entsprechen dem Kartenmodell von `ts-fsrs` 5.4.2 (ADR-05); keine Schemaänderung nötig. Bei Abweichungen in der gewählten Bibliotheksversion wird dieses Dokument angepasst; die Abbildung liegt ausschließlich in `domain/scheduling`.
 - **Abfrage fälliger Karten eines Decks:** Karten-IDs des Decks inkl. Unterdecks ermitteln (`flashcards.deckId`), dann `cardScheduling` per `bulkGet` laden und nach `due` filtern. Bei ≤ 10 000 Karten ausreichend schnell; ein redundantes `deckId` in `CardScheduling` wird bewusst vermieden (Konsistenzrisiko beim Verschieben).
 
 ### 4.7 StudySession (`studySessions`)
