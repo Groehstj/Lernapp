@@ -115,3 +115,46 @@ test('F-STUDY-12: returns to the same card after editing it', async ({ page }) =
   await expect(front(page)).toContainText('Ag (Silber)');
   await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeEnabled();
 });
+
+test('F-HIST-02, F-CARD-13: shows the history and resets the progress', async ({ page }) => {
+  await createDeckWithCards(page, ['Cu']);
+  await page.goto('./#/lernen');
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await page
+    .getByRole('group', { name: 'Wie gut wusstest du es?' })
+    .getByRole('button', { name: /^Einfach/ })
+    .click();
+  await expect(page.getByRole('region', { name: 'Sitzung beendet' })).toBeVisible();
+
+  await page.goto('./#/decks');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Chemie/ })
+    .click();
+  await page.getByRole('region', { name: 'Karten' }).getByRole('link').first().click();
+  const history = page.getByRole('region', { name: 'Lernhistorie' });
+  await expect(history.getByRole('row')).toHaveCount(2);
+  await expect(history.getByRole('cell', { name: 'Einfach' })).toBeVisible();
+  expect(await severeAxeViolations(page)).toEqual([]);
+
+  await history.getByRole('button', { name: 'Lernfortschritt zurücksetzen' }).click();
+  await page
+    .getByRole('dialog', { name: 'Lernfortschritt zurücksetzen?' })
+    .getByRole('button', { name: 'Zurücksetzen' })
+    .click();
+  await expect(
+    page.getByRole('region', { name: /Notifications/ }).getByText('Lernfortschritt zurückgesetzt.'),
+  ).toBeVisible();
+  // The history stays; the card is new again and can be studied today.
+  await expect(history.getByRole('row')).toHaveCount(2);
+  await page.goto('./#/lernen');
+  await expect(front(page)).toContainText('Cu');
+});
+
+test('F-SET-02: study settings are accessible', async ({ page }) => {
+  await page.goto('./#/einstellungen');
+  const group = page.getByRole('region', { name: 'Lernen' });
+  await expect(group.getByLabel('Neue Karten pro Tag')).toHaveValue('20');
+  await expect(group.getByRole('slider', { name: 'Gewünschte Behaltensquote' })).toHaveValue('90');
+  expect(await severeAxeViolations(page)).toEqual([]);
+});

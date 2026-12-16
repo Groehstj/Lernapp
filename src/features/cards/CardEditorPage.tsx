@@ -9,6 +9,7 @@ import { useDecks } from '../decks/hooks/useDecks';
 import { useTags } from '../tags/hooks/useTags';
 import { DeleteCardsDialog } from './components/CardDialogs';
 import { CardEditorForm } from './components/CardEditorForm';
+import { CardHistory } from './components/CardHistory';
 import { cardService } from './hooks/cardService';
 import { useNote } from './hooks/useCardAttachments';
 import { useCard } from './hooks/useCards';
@@ -119,26 +120,29 @@ function EditCardEditor({
     return tag ? [tag.name] : [];
   });
   return (
-    <CardEditorForm
-      decks={decks}
-      tags={tags}
-      card={card}
-      initial={{ deckId: card.deckId, front: card.front, back: card.back, tagNames, note }}
-      onDone={(saved) => {
-        leave(saved.deckId);
-      }}
-      onCancel={() => {
-        leave(card.deckId);
-      }}
-      extraActions={
-        <EditActions
-          card={card}
-          onDeleted={() => {
-            leave(card.deckId);
-          }}
-        />
-      }
-    />
+    <div className="flex flex-col gap-8">
+      <CardEditorForm
+        decks={decks}
+        tags={tags}
+        card={card}
+        initial={{ deckId: card.deckId, front: card.front, back: card.back, tagNames, note }}
+        onDone={(saved) => {
+          leave(saved.deckId);
+        }}
+        onCancel={() => {
+          leave(card.deckId);
+        }}
+        extraActions={
+          <EditActions
+            card={card}
+            onDeleted={() => {
+              leave(card.deckId);
+            }}
+          />
+        }
+      />
+      <CardHistory cardId={card.id} />
+    </div>
   );
 }
 

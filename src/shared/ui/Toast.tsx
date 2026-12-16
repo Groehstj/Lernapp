@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               }
             }}
             className={cn(
-              'flex items-center gap-3 rounded-md border border-l-4 border-border bg-surface p-3 pl-4 text-text shadow-lg',
+              'pointer-events-auto flex items-center gap-3 rounded-md border border-l-4 border-border bg-surface p-3 pl-4 text-text shadow-lg',
               TONE_CLASSES[toast.tone],
             )}
           >
@@ -77,7 +77,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </RadixToast.Close>
           </RadixToast.Root>
         ))}
-        <RadixToast.Viewport className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-full max-w-md flex-col gap-2 p-4 outline-none md:bottom-0 md:right-0 md:left-auto" />
+        {/* The viewport spans the full width above the bottom navigation; only the toasts themselves
+            may catch taps, otherwise the empty strip would block the content below it. */}
+        <RadixToast.Viewport className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-full max-w-md flex-col gap-2 p-4 outline-none md:bottom-0 md:right-0 md:left-auto" />
       </RadixToast.Provider>
     </ToastContext.Provider>
   );

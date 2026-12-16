@@ -77,6 +77,7 @@ export const de = {
       newCardsPerDay: 'Neue Karten pro Tag',
       reviewsPerDay: 'Wiederholungen pro Tag',
       limitHint: '0 bedeutet: keine.',
+      limitInvalid: 'Bitte gib eine ganze Zahl von 0 bis 9.999 ein.',
       dayStartHour: 'Neuer Lerntag beginnt um',
       hour: (hour: number) => `${String(hour).padStart(2, '0')}:00 Uhr`,
       desiredRetention: 'Gewünschte Behaltensquote',

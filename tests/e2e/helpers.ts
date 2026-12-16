@@ -51,3 +51,16 @@ export async function severeAxeViolations(page: Page): Promise<string[]> {
 }
 
 export const MAIN_AREAS = ['Start', 'Decks', 'KI-Karten', 'Einstellungen'] as const;
+
+/**
+ * Closes open toasts. On phones they sit above the bottom navigation and may cover content;
+ * Radix pauses their timer while the pointer rests on them, so a click attempt keeps them open.
+ */
+export async function dismissToasts(page: Page): Promise<void> {
+  const closeButtons = page
+    .getByRole('region', { name: /Notifications/ })
+    .getByRole('button', { name: 'Schließen' });
+  while ((await closeButtons.count()) > 0) {
+    await closeButtons.first().click();
+  }
+}
