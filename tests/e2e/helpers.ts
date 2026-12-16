@@ -41,6 +41,9 @@ export function isOnboardingStored(page: Page): Promise<boolean> {
 
 /** Serious and critical axe violations; the acceptance criterion allows none (ROADMAP Phase 2). */
 export async function severeAxeViolations(page: Page): Promise<string[]> {
+  // Buttons fade their colours (150 ms), also into the hover state of whatever lands under the
+  // last tap; measured halfway, contrast looks worse than it is. Only final states count.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')

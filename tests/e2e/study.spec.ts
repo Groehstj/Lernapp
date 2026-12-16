@@ -32,6 +32,8 @@ test.beforeEach(async ({ page }) => {
 test('F-STUDY-01..10: studies a deck, edits a note, undoes and finishes with a summary', async ({
   page,
 }) => {
+  // A whole session with three axe scans; WebKit needs more than the default 30 s.
+  test.slow();
   await createDeckWithCards(page, ['H2O', 'NaCl']);
   await page.getByRole('main').getByRole('link', { name: 'Lernen', exact: true }).click();
 
@@ -51,10 +53,6 @@ test('F-STUDY-01..10: studies a deck, edits a note, undoes and finishes with a s
   await expect(
     ratings.getByRole('button', { name: /^Gut\s*, nächstes Intervall \d/ }),
   ).toBeVisible();
-  // The pointer from the last click now rests on a rating button; axe would measure the colours
-  // halfway through the hover transition.
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(300);
   expect(await severeAxeViolations(page)).toEqual([]);
   await ratings.getByRole('button', { name: /^Einfach/ }).click();
   await expect(front(page)).toContainText('NaCl');
