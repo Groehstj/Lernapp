@@ -46,7 +46,10 @@ describe('F-NOTE-03: StudyNote in the study session', () => {
     expect(field).toHaveFocus();
     await userEvent.type(field, 'Eselsbrücke');
     await userEvent.click(screen.getByRole('button', { name: texts.save }));
-    expect(await screen.findByText('Eselsbrücke')).toBeVisible();
+    // Wait for the read view first: right after the click the text may still sit in the
+    // textarea, which then leaves the document.
+    await screen.findByRole('button', { name: texts.edit });
+    expect(screen.getByText('Eselsbrücke')).toBeVisible();
     expect((await noteRepository.getByCard(cardId))?.content).toBe('Eselsbrücke');
 
     await userEvent.click(await screen.findByRole('button', { name: texts.edit }));
