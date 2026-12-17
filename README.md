@@ -181,6 +181,24 @@ Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datens
 
 **Suche:** Die Lupe oben (am PC auch **Strg+K**) öffnet die Suche über Vorder- und Rückseite und deine Notiz. Groß-/Kleinschreibung und Akzente spielen keine Rolle („uber“ findet „über“); mehrere Wörter müssen alle vorkommen. Filter: Deck (inklusive Unterdecks), Tags (alle gewählten), Lernstatus und Herkunft. In einem Deck führt **In diesem Deck suchen** direkt mit gesetztem Deckfilter dorthin.
 
+## Lernen
+
+✅ verfügbar (Phase 5)
+
+**Lernsitzung starten:** In einem Deck tippst du auf **Lernen** (inklusive Unterdecks), auf der Startseite auf **Alle Decks lernen**. **Nach Tags lernen** beschränkt die Sitzung auf Karten, die alle gewählten Tags tragen.
+
+**Ablauf:** Die Vorderseite erscheint; **Antwort zeigen** deckt Rückseite und Notiz auf. Dann bewertest du mit **Nochmal**, **Schwer**, **Gut** oder **Einfach**; unter jedem Knopf steht, wann die Karte wiederkommt. „Nochmal“ holt die Karte nach wenigen Minuten in derselben Sitzung zurück. Oben siehst du, wie viele neue, lernende und fällige Karten noch offen sind. Die Reihenfolge: lernende Karten, deren Kurzintervall abgelaufen ist, zuerst; danach fällige Wiederholungen (älteste zuerst), neue Karten gleichmäßig dazwischen.
+
+**Während der Sitzung:** **Rückgängig** nimmt die letzte Bewertung zurück. Die Notiz bearbeitest du direkt auf der Rückseite. **Karte bearbeiten** öffnet den Editor; nach dem Speichern geht es an derselben Stelle weiter (ebenso nach dem Neuladen der Seite). **Sitzung beenden** geht jederzeit, bis dahin Bewertetes bleibt gespeichert. Am Ende zeigt die App gelernte Karten, die Verteilung der Bewertungen, die Lernzeit und den Fortschritt beim Tagesziel (fällige Karten plus Limit neuer Karten).
+
+**Tastatur (PC):** Leertaste oder Enter zeigt die Antwort (danach: „Gut“), **1–4** bewertet, **N** bearbeitet die Notiz, **Strg+Z** macht rückgängig.
+
+**Lernhistorie:** Im Editor einer Karte stehen unten alle Bewertungen mit Datum und nächstem Intervall. **Lernfortschritt zurücksetzen** macht die Karte wieder neu; die Historie bleibt.
+
+**Einstellungen → Lernen:** neue Karten und Wiederholungen pro Tag (Standard 20 und 200), Beginn des Lerntags (Standard 04:00 Uhr – bis dahin zählt alles zum Vortag), gewünschte Behaltensquote (70–97 %, Standard 90 %), maximales Intervall und leichtes Streuen der Intervalle. Änderungen gelten ab der nächsten Lernsitzung.
+
+Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Version, bis du die Lernseite verlässt.
+
 ---
 
 ## Karten mit Claude erstellen (im Abo)

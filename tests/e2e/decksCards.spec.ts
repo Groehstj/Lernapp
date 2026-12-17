@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, severeAxeViolations } from './helpers';
+import { dismissToasts, openApp, severeAxeViolations } from './helpers';
 
 /** Creates a top-level deck from the Decks page. */
 async function createDeck(page: Page, name: string): Promise<void> {
@@ -81,6 +81,7 @@ test.describe('decks, cards and search (Phase 3, TESTING.md §4.12)', () => {
     await list.getByRole('checkbox', { name: /Ribosom/ }).check();
     await page.getByRole('button', { name: 'Duplizieren' }).click();
     await expect(list.getByRole('link')).toHaveCount(3);
+    await dismissToasts(page);
     await list
       .getByRole('checkbox', { name: /Ribosom/ })
       .first()
@@ -90,12 +91,14 @@ test.describe('decks, cards and search (Phase 3, TESTING.md §4.12)', () => {
     await moveDialog.getByLabel('Zieldeck').selectOption({ label: 'Biologie' });
     await moveDialog.getByRole('button', { name: 'Verschieben' }).click();
     await expect(list.getByRole('link')).toHaveCount(2);
+    await dismissToasts(page);
 
     // Delete with confirmation (F-CARD-03).
     await list.getByRole('checkbox', { name: /Ribosom/ }).check();
     await page.getByRole('button', { name: 'Löschen' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Endgültig löschen' }).click();
     await expect(list.getByRole('link')).toHaveCount(1);
+    await dismissToasts(page);
 
     // Search ignores umlauts and opens the card (F-SRCH-01/03).
     await page.goto('./#/suche');

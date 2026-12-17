@@ -98,6 +98,7 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
 - **Entscheidung:** `ts-fsrs`, gekapselt hinter einem eigenen Modul `domain/scheduling`.
 - **Begründung:** Algorithmus ist komplex und wird weiterentwickelt; die Referenzbibliothek ist getestet und liefert Vorschau-Intervalle für alle vier Bewertungen (F-STUDY-04). Die Kapselung erlaubt einen späteren Austausch.
 - **Konsequenzen:** Die Felder von `CardScheduling` und `Review` folgen dem Datenmodell der Bibliothek ([DATABASE.md](DATABASE.md)). Die FSRS-Parameter (Gewichte) werden mit der Bibliotheksversion gespeichert, weil sich deren Anzahl zwischen FSRS-Versionen ändern kann. Bibliotheksupdates erfordern einen Test gegen gespeicherte Referenzwerte ([TESTING.md](TESTING.md)).
+- **Version (2026-12-15):** `ts-fsrs` **5.4.2** (Modell FSRS-6), exakt gepinnt – Entscheidung des Nutzers. Version 6 stellt standardmäßig auf FSRS-7 um, das einen zusätzlichen Kartenwert (`stabilityFast`) braucht und damit eine Datenbankmigration; ein Umstieg erfolgt später bewusst mit eigener ADR. Das maximale Intervall begrenzt `domain/scheduling` zusätzlich selbst, weil 5.4.2 „Einfach“ darüber hinaus verlängern kann.
 
 ### ADR-06: Markdown-Darstellung mit `react-markdown` + KaTeX
 

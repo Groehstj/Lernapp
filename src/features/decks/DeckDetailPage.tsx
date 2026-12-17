@@ -10,6 +10,7 @@ import { useDeckCards } from '../cards/hooks/useCards';
 import { DeckActionsSheet } from './components/DeckActionsSheet';
 import { DeckDialogs, type DeckDialogState } from './components/DeckDialogs';
 import { useDeckTree } from './hooks/useDecks';
+import { StudyStart } from '../study/components/StudyStart';
 import type { Deck } from '../../data/schemas';
 
 const texts = de.decks.detail;
@@ -106,7 +107,8 @@ export function DeckDetailPage() {
       <p className="text-text-muted">{de.decks.counts(counts.due, counts.new, counts.total)}</p>
       {deck.description && <MarkdownView markdown={deck.description} />}
       <div className="flex flex-wrap gap-2">
-        <Link to={newCardPath(deck.id)} className={buttonClasses()}>
+        <StudyStart deckId={deck.id} label={de.study.startDeck} />
+        <Link to={newCardPath(deck.id)} className={buttonClasses('secondary')}>
           {texts.newCard}
         </Link>
         <Link to={searchInDeckPath(deck.id)} className={buttonClasses('secondary')}>

@@ -41,6 +41,9 @@ export function isOnboardingStored(page: Page): Promise<boolean> {
 
 /** Serious and critical axe violations; the acceptance criterion allows none (ROADMAP Phase 2). */
 export async function severeAxeViolations(page: Page): Promise<string[]> {
+  // Buttons fade their colours (150 ms), also into the hover state of whatever lands under the
+  // last tap; measured halfway, contrast looks worse than it is. Only final states count.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -51,3 +54,16 @@ export async function severeAxeViolations(page: Page): Promise<string[]> {
 }
 
 export const MAIN_AREAS = ['Start', 'Decks', 'KI-Karten', 'Einstellungen'] as const;
+
+/**
+ * Closes open toasts. On phones they sit above the bottom navigation and may cover content;
+ * Radix pauses their timer while the pointer rests on them, so a click attempt keeps them open.
+ */
+export async function dismissToasts(page: Page): Promise<void> {
+  const closeButtons = page
+    .getByRole('region', { name: /Notifications/ })
+    .getByRole('button', { name: 'Schließen' });
+  while ((await closeButtons.count()) > 0) {
+    await closeButtons.first().click();
+  }
+}

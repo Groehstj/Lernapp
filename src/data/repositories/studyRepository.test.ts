@@ -1,0 +1,134 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createScheduler } from '../../domain/scheduling/fsrsScheduler';
+import { ValidationError } from '../../shared/lib/errors';
+import { openTestDatabase, quotaExceededError } from '../../test/database';
+import type { LernappDatabase } from '../db';
+import type { Flashcard } from '../schemas';
+import { createDeckRepository } from './deckRepository';
+import { createFlashcardRepository } from './flashcardRepository';
+import { createStudyRepository, type StudyRepository } from './studyRepository';
+
+const T0 = 1_765_000_000_000;
+const scheduler = createScheduler({
+  desiredRetention: 0.9,
+  maximumIntervalDays: 36_500,
+  enableFuzz: false,
+  fsrsParameters: null,
+});
+
+let db: LernappDatabase;
+let study: StudyRepository;
+let card: Flashcard;
+
+beforeEach(async () => {
+  db = await openTestDatabase();
+  study = createStudyRepository(db);
+  const deck = await createDeckRepository(db).create({ name: 'Bio' }, null, T0);
+  card = await createFlashcardRepository(db).create(
+    { deckId: deck.id, front: 'F', back: 'B', tagNames: [] },
+    T0,
+  );
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+async function rateCard(sessionId: string, rating: 1 | 2 | 3 | 4, now: number) {
+  const before = await study.getScheduling(card.id);
+  if (!before) {
+    throw new Error('missing scheduling');
+  }
+  const result = scheduler.rate(before, rating, now);
+  const review = await study.rate(
+    { sessionId, next: result.next, review: result.review, durationMs: 4200 },
+    now,
+  );
+  return { before, result, review };
+}
+
+describe('studyRepository (DATABASE.md §5.3)', () => {
+  it('F-HIST-01: saves the new learning state and the review together', async () => {
+    const session = await study.startSession(null, [], T0);
+    const { result, review } = await rateCard(session.id, 3, T0 + 1000);
+
+    expect(await study.getScheduling(card.id)).toEqual(result.next);
+    expect(await study.reviewsOfCard(card.id)).toEqual([review]);
+    expect(review).toMatchObject({ sessionId: session.id, rating: 3, durationMs: 4200 });
+    expect((await db.studySessions.get(session.id))?.updatedAt).toBe(T0 + 1000);
+  });
+
+  it('caps the review duration at 10 minutes', async () => {
+    const session = await study.startSession(null, [], T0);
+    const before = await study.getScheduling(card.id);
+    const result = scheduler.rate(before ?? expect.fail(), 3, T0);
+    const review = await study.rate(
+      { sessionId: session.id, next: result.next, review: result.review, durationMs: 60 * 60_000 },
+      T0,
+    );
+    expect(review.durationMs).toBe(10 * 60_000);
+  });
+
+  it('writes nothing when saving fails (one transaction)', async () => {
+    const session = await study.startSession(null, [], T0);
+    const before = await study.getScheduling(card.id);
+    const result = scheduler.rate(before ?? expect.fail(), 3, T0);
+    db.reviews.hook('creating', () => {
+      throw quotaExceededError();
+    });
+
+    await expect(
+      study.rate(
+        { sessionId: session.id, next: result.next, review: result.review, durationMs: 1 },
+        T0,
+      ),
+    ).rejects.toThrow();
+    expect(await study.getScheduling(card.id)).toEqual(before);
+  });
+
+  it('F-STUDY-09: undo restores the exact previous state and removes the review', async () => {
+    const session = await study.startSession(null, [], T0);
+    await rateCard(session.id, 3, T0);
+    const { before, review } = await rateCard(session.id, 1, T0 + 600_000);
+
+    await study.undo(review.id, before, T0 + 700_000);
+
+    expect(await study.getScheduling(card.id)).toEqual(before);
+    expect((await study.reviewsOfCard(card.id)).map((entry) => entry.id)).not.toContain(review.id);
+    expect(await study.reviewsOfSession(session.id)).toHaveLength(1);
+  });
+
+  it('rejects undoing a review that does not belong to the card', async () => {
+    const session = await study.startSession(null, [], T0);
+    const { before } = await rateCard(session.id, 3, T0);
+    await expect(
+      study.undo('00000000-0000-4000-8000-000000000000', before, T0),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('F-CARD-13: reset makes the card new again and keeps its history', async () => {
+    const session = await study.startSession(null, [], T0);
+    await rateCard(session.id, 3, T0);
+    await rateCard(session.id, 3, T0 + 600_000);
+
+    await study.resetProgress([card.id], T0 + 900_000);
+
+    expect(await study.getScheduling(card.id)).toMatchObject({
+      state: 0,
+      reps: 0,
+      lastReview: null,
+    });
+    expect(await study.reviewsOfCard(card.id)).toHaveLength(2);
+  });
+
+  it('lists reviews since a time and ends the session', async () => {
+    const session = await study.startSession('00000000-0000-4000-8000-000000000001', [], T0);
+    await rateCard(session.id, 3, T0 + 10);
+    expect(await study.reviewsSince(T0 + 11)).toEqual([]);
+    expect(await study.reviewsSince(T0)).toHaveLength(1);
+
+    await study.endSession(session.id, T0 + 20);
+    expect((await db.studySessions.get(session.id))?.endedAt).toBe(T0 + 20);
+  });
+});
