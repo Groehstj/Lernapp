@@ -215,7 +215,7 @@ Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Versio
 
 ## Karten mit Claude erstellen (im Abo)
 
-✅ verfügbar (Phase 7, ohne Quell-PDF – das folgt in Phase 8). Nutzt dein claude.ai-Abo – keine API, kein Schlüssel, keine Zusatzkosten. Empfohlen am PC.
+✅ verfügbar (Phase 7; Quell-PDF-Prüfung ab Phase 8). Nutzt dein claude.ai-Abo – keine API, kein Schlüssel, keine Zusatzkosten. Empfohlen am PC.
 
 1. In der Lernapp: **KI-Karten** → Dokumenttitel, Seiten oder Kapitel (höchstens ca. 30 Seiten), optional einen Schwerpunkt und die Kartendichte angeben → **Prompt erstellen** → **Prompt kopieren**.
 2. **claude.ai öffnen**, einen neuen Chat starten, das PDF anhängen, den Prompt einfügen und senden.
@@ -225,6 +225,8 @@ Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Versio
 6. Für den nächsten Abschnitt: **Nächsten Abschnitt erstellen** (Titel und Folgeseiten sind vorausgefüllt).
 
 Ein angefangener Import bleibt unter **Offene Importe** erhalten, auch wenn die App zwischendurch geschlossen wird – praktisch am Smartphone beim Wechsel zur Claude-App. **Verwerfen** löscht die nicht übernommenen Vorschläge. Übernommene Karten zeigen beim Lernen unter der Antwort „KI-erstellt“ mit Dokument, Seite und Belegzitat.
+
+**Quell-PDF (optional):** In der Vorschau unter **4. Quell-PDF** das Skript wählen (am PC auch hineinziehen). Die App liest es nur auf diesem Gerät und prüft damit Belegzitate und Seitenangaben: gefundene Zitate zeigen „Zitat im PDF gefunden“, erfundene werden markiert und abgewählt, Zitate auf Scan-Seiten gelten als nicht prüfbar. Grenzen: 50 MB, 1.000 Seiten, kein Passwortschutz. Dasselbe PDF wird beim nächsten Abschnitt wiedererkannt. Unter **KI-Karten → Hinterlegte Quell-PDFs** siehst du die Karten je PDF und kannst die PDF-Datei löschen, um Speicher freizugeben; Karten und Zitatprüfung bleiben erhalten. Backups enthalten die PDF-Dateien noch nicht (ab Phase 9 optional).
 
 **Einstellungen → KI-Karten:** Standard-Kartendichte und die Schwelle, ab der ähnliche Vorderseiten als Dublette gelten (Standard 85 %).
 

@@ -9,6 +9,7 @@ export * from './studySession';
 export * from './review';
 export * from './document';
 export * from './documentPage';
+export * from './documentFile';
 export * from './sourceReference';
 export * from './aiGeneration';
 export * from './aiCardCandidate';

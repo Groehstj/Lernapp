@@ -26,8 +26,8 @@
 | 4 | Notizen, Bilder sowie Export und Import | Abgeschlossen (2026-12-15) |
 | 5 | Lernsystem und FSRS | In Abnahme |
 | 6 | Dashboard und Statistiken | In Abnahme |
-| 7 | KI-Karten: Prompt-Vorlage und Import | In Bearbeitung |
-| 8 | Quell-PDFs und Zitatprüfung | Offen |
+| 7 | KI-Karten: Prompt-Vorlage und Import | In Abnahme |
+| 8 | Quell-PDFs und Zitatprüfung | In Bearbeitung |
 | 9 | Erweiterte Datensicherung | Offen |
 | 10 | Tests, Optimierung und Fertigstellung | Offen |
 
@@ -247,7 +247,7 @@ flowchart LR
 
 ## Phase 7 – KI-Karten: Prompt-Vorlage und Import
 
-- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/7-ai-import`)
+- **Status:** In Abnahme – in `main` zusammengeführt (PR #15, 2026-12-27), live auf GitHub Pages; offen sind die Abnahme durch den Nutzer und Aufgabe 7 (Evaluationssatz).
 - **Ziel:** Karten in claude.ai (Abo) erstellen lassen und geprüft in die App übernehmen.
 - **Enthaltene Funktionen:** F-AI-01 bis F-AI-10, F-AI-13, F-SET-03.
 - **Betroffene Module:** `features/ai-import` (Prompt-Vorlage, Einlesen, Validierung, Qualitätsprüfung, Assistent, Vorschau), `data/repositories` (AIGeneration, AICardCandidate, SourceReference), `features/settings`.
@@ -281,7 +281,7 @@ flowchart LR
 
 ## Phase 8 – Quell-PDFs und Zitatprüfung
 
-- **Status:** Offen
+- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/8-source-pdfs`)
 - **Ziel:** Optional das Quell-PDF hinterlegen, damit Belegzitate und Seitenangaben automatisch geprüft werden.
 - **Enthaltene Funktionen:** F-AI-11, F-AI-12; Zitat- und Seitenprüfung ([AI.md](AI.md) §7).
 - **Betroffene Module:** `features/documents`, pdf.js-Worker, `features/ai-import` (Prüfung), `data/repositories` (Document, DocumentPage).
@@ -294,6 +294,17 @@ flowchart LR
 - **Abnahmekriterien:**
   - Tests mit allen Fixture-PDFs aus [TESTING.md](TESTING.md) §4.6 und die Zitatfälle aus §4.7 grün.
   - Ein 300-seitiges PDF wird auf dem Redmi ohne Absturz analysiert; die Oberfläche bleibt bedienbar.
+- **Fortschritt (2026-12-27):** Aufgaben 1–4 umgesetzt: PDF wählen (Datei, am PC auch Drag & Drop) mit Grenzen und Prüfsumme, Analyse mit pdf.js (Text je Seite, Scans, Seitenbezeichnungen, Kopf-/Fußzeilen, Silbentrennung), Zitat- und Seitenprüfung in der Vorschau, Dokumentliste mit Karten je Dokument und „PDF-Datei löschen“. Synthetische Fixture-PDFs (`tests/fixtures/pdf/`, erzeugt von `generate.mjs`) für alle Fälle aus TESTING.md §4.6; E2E in Chrome, Safari, Android und iPhone. Festlegungen: AI.md §13. Datenmodell: Migration V002 legt `documentFiles` für die PDF-Bytes an (ArrayBuffer wie Bilder, DATABASE.md §4.9a); Seitentexte und PDFs bleiben beim Wiederherstellen eines Backups für weiterhin vorhandene Dokumente erhalten. **Offen:** 300-Seiten-PDF auf dem Redmi (Gerätecheck).
+- **Gerätecheckliste (Abnahme):**
+  1. Einen Import bis zur Vorschau bringen → **4. Quell-PDF** → **PDF wählen** (am PC auch hineinziehen) → Fortschritt „Seite x von y“ → Titel und Seitenzahl erscheinen.
+  2. Echte Zitate zeigen „Zitat im PDF gefunden“; erfundene oder falsch zugeordnete sind als „Zitat nicht im Dokument gefunden“ markiert und abgewählt; Seiten jenseits des PDFs als „Seite liegt außerhalb des Dokuments“.
+  3. Ein PDF mit Scan-Seiten: Zitate dort zeigen „Scan – Zitat nicht prüfbar“, bleiben aber ausgewählt.
+  4. Dasselbe PDF bei einem zweiten Import wählen → „schon hinterlegt und wird wiederverwendet“ (keine zweite Analyse); alternativ aus „Bereits hinterlegtes PDF“ wählen.
+  5. Ein passwortgeschütztes PDF → verständliche Meldung.
+  6. **Redmi:** ein ca. 300-seitiges Skript wählen → Analyse läuft durch, die App bleibt bedienbar, kein Absturz.
+  7. Übernommene Karten zeigen beim Lernen „Zitat im PDF gefunden“ und ggf. die gedruckte Seite.
+  8. **KI-Karten → Hinterlegte Quell-PDFs → Öffnen:** Angaben und Karten aus diesem PDF → **PDF-Datei löschen** → Karten und Zitatprüfung bleiben erhalten.
+  9. Offline (Flugmodus) ein PDF wählen → Analyse funktioniert.
 
 ---
 
@@ -356,3 +367,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-27 | Phase 5 nach Code-Prüfung korrigiert (PR #12). Auf Wunsch des Nutzers ergänzt: Rückgängig auch vom Sitzungsende-Bildschirm (öffnet die Sitzung wieder) und einstellbares Tagesziel unter Einstellungen → Lernen (DESIGN.md F-SET-02 ergänzt). |
 | 2026-12-27 | Phase 6 begonnen (Auftrag des Nutzers: nach dem Merge bis zur Fertigstellung weiterarbeiten). Dashboard, Statistikseite, schwierige Karten gezielt lernen; Festlegungen in DESIGN.md §7. |
 | 2026-12-27 | Phase 6 zusammengeführt (PR #14), Phase 7 begonnen: KI-Import ohne Quell-PDF; Festlegungen in AI.md §12. |
+| 2026-12-27 | Phase 7 zusammengeführt (PR #15), Phase 8 begonnen: `pdfjs-dist` 6.5.438 freigegeben; Migration V002 `documentFiles` (DATABASE.md §4.9a, §7); Backup bis Phase 9 ohne PDFs. |

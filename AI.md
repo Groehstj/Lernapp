@@ -3,7 +3,7 @@
 > **Zweck:** Diese Datei beschreibt ausschließlich die KI-Funktionen: wie Karten mit Claude erstellt und in die App importiert werden, die Prompt-Vorlage, das Importformat, die Validierung und die Qualitätsprüfung.
 > Anforderungen: [DESIGN.md](DESIGN.md) §6 (F-AI-xx) · Architekturentscheidung: [ARCHITECTURE.md](ARCHITECTURE.md) ADR-16 · gespeicherte Daten: [DATABASE.md](DATABASE.md) §4.9–4.13.
 >
-> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-27 (Umsetzung Phase 7, §12)
+> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-27 (Umsetzung Phase 7 und 8, §12–§13)
 
 ---
 
@@ -190,7 +190,7 @@ Validierung mit **Zod**, bevor irgendetwas gespeichert wird:
 Hinterlegt der Nutzer das Quell-PDF in der App, wird es **lokal** mit pdf.js analysiert (nichts wird übertragen):
 
 - Text je Seite extrahieren, Silbentrennung am Zeilenende zusammenfügen, wiederkehrende Kopf-/Fußzeilen entfernen.
-- **Scan-Seiten** (weniger als 50 Zeichen Text) werden erkannt; Zitate auf diesen Seiten können nicht geprüft werden (`quoteVerified = false`, Hinweis „Scan – nicht prüfbar“).
+- **Scan-Seiten** (weniger als 50 Zeichen Text) werden erkannt; Zitate auf diesen Seiten können nicht geprüft werden (`quoteVerified = false`, Hinweis `SCAN_PAGE` „Scan – Zitat nicht prüfbar“).
 - **Zitatprüfung:** Zitat und Seitentext werden normalisiert (Kleinschreibung, Akzente, Leerraum, typografische Zeichen). Gilt als gefunden, wenn das Zitat als Teilstring vorkommt **oder** ≥ 85 % seiner Wort-Trigramme auf den angegebenen Seiten (± 1 Seite) vorkommen. Sonst `SOURCE_NOT_FOUND`.
 - Gleiche Datei erneut gewählt (gleiche SHA-256-Prüfsumme) → vorhandenes Dokument wird wiederverwendet.
 - Die PDF-Datei kann später gelöscht werden; der extrahierte Text bleibt für künftige Prüfungen erhalten (F-AI-12).
@@ -211,6 +211,7 @@ Grenzen: max. 50 MB, max. 1 000 Seiten; passwortgeschützte PDFs werden abgelehn
 | `ANSWER_IN_QUESTION` | Antwort steht (normalisiert) vollständig in der Frage | ja |
 | `CONTENT_SANITIZED` | unerlaubte Inhalte wurden entfernt | ja |
 | `TOO_LONG` | Rückseite > 600 Zeichen | nein (nur Hinweis) |
+| `SCAN_PAGE` | Zitat steht auf einer Scan-Seite und kann nicht geprüft werden (nur mit Quell-PDF) | nein (nur Hinweis) |
 
 **Darstellung:** Auffällige Karten sind markiert, zeigen die Gründe in Klartext und sind **nicht** vorausgewählt; unauffällige sind vorausgewählt. Nach einer Bearbeitung durch den Nutzer werden die Prüfungen erneut ausgeführt.
 
@@ -260,3 +261,17 @@ Importierte Inhalte stammen aus einer KI-Antwort und damit indirekt aus einem fr
 - **Übernehmen:** beendet den Import (`completed`); nicht ausgewählte Vorschläge werden dabei gelöscht. Tags der Vorschau werden erst beim Übernehmen angelegt und nicht vorher gespeichert; wer einen Import später fortsetzt, gibt sie erneut ein (das Zieldeck bleibt dagegen gespeichert).
 - **Antwort erneut einlesen:** ersetzt alle noch nicht übernommenen Vorschläge des Imports (z. B. nach einer korrigierten Antwort).
 - Der Hinweis auf eine neue App-Version wartet, solange ein Import geöffnet ist (ARCHITECTURE.md §7.2).
+
+## 13. Festlegungen der Umsetzung (Phase 8)
+
+- **Analyse:** pdf.js liest das PDF in seinem eigenen Web Worker; die App setzt danach je Seite die Zeilen zusammen. Der Fortschritt wird seitenweise angezeigt. Erst nach vollständiger Analyse wird das Dokument mit allen Seitentexten in einer Transaktion gespeichert.
+- **Kopf-/Fußzeilen:** Als wiederkehrend gilt eine der ersten oder letzten zwei Zeilen, die an derselben Position auf mindestens 60 % der Seiten (und mindestens 3 Seiten) gleich ist; Zahlen zählen dabei als gleich („Seite 3 von 40“). Eine zweite Zeile vom Rand wird nur entfernt, wenn auch die erste entfernt wurde, damit nie Fließtext aus der Mitte fehlt. Bekannte Grenze: Durchnummerierte Überschriften als erste Zeile jeder Seite („Aufgabe 1“, „Aufgabe 2“ …) gelten ebenfalls als Kopfzeile; dank der 85-%-Regel werden Zitate trotzdem meist gefunden.
+- **Silbentrennung:** „Normali-“ + „sierung“ wird zu „Normalisierung“; vor einem Großbuchstaben bleibt der Bindestrich (Kompositum wie „ACID-Eigenschaften“).
+- **Zitatprüfung:** Gesucht wird auf den angegebenen Seiten ± 1, über Seitengrenzen hinweg. Normalisiert wird wie bei den Dubletten (Kleinschreibung, Akzente, Satzzeichen und typografische Zeichen als Leerraum). Ein geändertes Wort kostet drei Wort-Trigramme; mit der 85-%-Regel wird es daher erst in Zitaten ab etwa 20 Wörtern toleriert.
+- **Nicht prüfbar:** Wird ein Zitat nicht gefunden und liegt im angegebenen Seitenbereich eine Scan-Seite, gilt es als „nicht prüfbar“ (`SCAN_PAGE`, nur Hinweis) statt `SOURCE_NOT_FOUND`. Bewusst nur die angegebenen Seiten, nicht die ± 1 der Suche: Sonst würde in Skripten mit eingestreuten Scan-Seiten fast jedes erfundene Zitat neben einem Scan nur noch als Hinweis erscheinen. Steht ein echtes Zitat auf einer gescannten Nachbarseite, wird es daher als „nicht gefunden“ markiert.
+- **Seitenbezeichnungen:** Beim Übernehmen erhält die Quellenangabe die gedruckte Bezeichnung der ersten Seite; angezeigt wird sie, wenn sie von der PDF-Seite abweicht („S. 3 (gedruckte Seite i)“).
+- **Wechsel des PDFs:** Hinterlegen, Wechseln oder Entfernen des PDFs führt die Prüfungen aller offenen Vorschläge erneut aus (wie beim Deckwechsel, in einer Transaktion).
+- **Backup:** Bis Phase 9 ohne PDF-Dateien und ohne Seitentexte (DATABASE.md §4.9a–§4.10). Beim Wiederherstellen bleiben sie für weiterhin vorhandene Dokumente erhalten (DATABASE.md §8.4). Fehlen sie, zeigt die Vorschau „Seitentexte fehlen“ mit der Möglichkeit, das PDF erneut zu wählen; es wird dann neu analysiert.
+- **Speicher:** Die PDF-Bytes liegen in einer eigenen Tabelle (DATABASE.md §4.9a, Migration V002), damit Listen nie ganze PDFs laden.
+- **Barrierefreiheit:** Der Analysefortschritt wird einmal angesagt („PDF wird geöffnet …“); der Seitenzähler aktualisiert sich still, statt bei 300 Seiten 300-mal vorgelesen zu werden.
+

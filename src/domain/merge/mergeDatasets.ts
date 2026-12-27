@@ -53,11 +53,7 @@ export function mergeDatasets(
     ),
     studySessions: newerById(local.studySessions, incoming.studySessions),
     reviews: unionById(local.reviews, incoming.reviews),
-    documents: newerById(local.documents, incoming.documents).map((doc) => ({
-      ...doc,
-      // Backups carry no PDF bytes yet; keep the local file instead of losing it.
-      file: doc.file ?? local.documents.find((entry) => entry.id === doc.id)?.file ?? null,
-    })),
+    documents: newerById(local.documents, incoming.documents),
     sourceReferences: pick('sourceReference', local.sourceReferences, incoming.sourceReferences),
     aiGenerations: newerById(local.aiGenerations, incoming.aiGenerations),
     deletions,

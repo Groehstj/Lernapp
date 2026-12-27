@@ -5,6 +5,7 @@ import { de } from '../../shared/i18n/de';
 import { useRunAction } from '../../shared/hooks/useRunAction';
 import { logger } from '../../shared/lib/logger';
 import { buttonClasses, Card, List, ListItem } from '../../shared/ui';
+import { DocumentList } from '../documents/components/DocumentList';
 import { useSettings } from '../settings/hooks/useSettings';
 import { ImportView, type AiCardsLocationState } from './components/ImportView';
 import { PromptForm } from './components/PromptForm';
@@ -103,6 +104,7 @@ function AiStart() {
         </section>
       </Card>
       <OpenImports />
+      <DocumentList />
     </div>
   );
 }

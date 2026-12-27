@@ -55,6 +55,9 @@ export const de = {
     aiCards: {
       title: 'KI-Karten',
     },
+    document: {
+      title: 'Quell-PDF',
+    },
     search: {
       title: 'Suche',
     },
@@ -718,6 +721,7 @@ export const de = {
       ANSWER_IN_QUESTION: 'Antwort steht schon in der Frage',
       CONTENT_SANITIZED: 'Unerlaubte Inhalte (HTML, Links, Bilder) wurden entfernt',
       TOO_LONG: 'Lange Antwort',
+      SCAN_PAGE: 'Scan – Zitat nicht prüfbar',
     },
     fields: {
       front: 'Vorderseite (5–500 Zeichen)',
@@ -744,11 +748,71 @@ export const de = {
     openDeck: 'Deck öffnen',
     sourceTitle: 'Quelle',
     aiCreated: 'KI-erstellt',
+    printedPage: (label: string) => `gedruckte Seite ${label}`,
+    quoteVerified: 'Zitat im PDF gefunden',
     errors: {
       notOpen:
         'Dieser Import ist schon abgeschlossen oder verworfen. Bitte starte einen neuen Import.',
       noTargetDeck: 'Bitte wähle ein Zieldeck für die Karten.',
       nothingSelected: 'Bitte wähle mindestens eine gültige Karte aus.',
+    },
+  },
+  documents: {
+    stepTitle: '4. Quell-PDF (optional)',
+    stepIntro:
+      'Mit dem PDF prüft die App Belegzitate und Seitenangaben. Es wird nur auf diesem Gerät gelesen, nichts wird hochgeladen.',
+    choose: 'PDF wählen',
+    dropHint: 'oder die Datei hierher ziehen',
+    existing: 'Bereits hinterlegtes PDF',
+    existingNone: 'Bitte wählen',
+    analyzing: (done: number, total: number) =>
+      `PDF wird analysiert … Seite ${formatNumber(done)} von ${formatNumber(total)}`,
+    analyzingStart: 'PDF wird geöffnet …',
+    added: 'PDF hinterlegt, Zitate werden geprüft.',
+    reused: 'Dieses PDF ist schon hinterlegt und wird wiederverwendet.',
+    attached: (title: string, pages: number) =>
+      `${title} · ${formatNumber(pages)} ${pages === 1 ? 'Seite' : 'Seiten'}`,
+    scannedPages: (count: number) =>
+      count === 1
+        ? '1 Seite ist ein Scan, Zitate dort sind nicht prüfbar.'
+        : `${formatNumber(count)} Seiten sind Scans, Zitate dort sind nicht prüfbar.`,
+    verifiedSummary: (verified: number, quotes: number) =>
+      `${formatNumber(verified)} von ${formatNumber(quotes)} Zitaten im PDF gefunden.`,
+    detach: 'PDF nicht mehr verwenden',
+    textsMissing:
+      'Die Seitentexte dieses PDFs fehlen auf diesem Gerät (z. B. nach einer Wiederherstellung). Wähle das PDF erneut, damit die Zitate geprüft werden.',
+    listTitle: 'Hinterlegte Quell-PDFs',
+    listEmpty: 'Noch keine PDFs hinterlegt. Du kannst beim Prüfen der Vorschläge ein PDF wählen.',
+    open: 'Öffnen',
+    details: (pages: number, size: string) =>
+      `${formatNumber(pages)} ${pages === 1 ? 'Seite' : 'Seiten'} · ${size}`,
+    fileName: 'Dateiname',
+    pageCount: 'Seiten',
+    scanned: 'Davon Scans',
+    size: 'Größe',
+    addedAt: 'Hinterlegt am',
+    fileState: 'PDF-Datei',
+    fileStored: 'gespeichert',
+    fileDeleted: 'gelöscht – die Seitentexte bleiben für die Zitatprüfung erhalten',
+    deleteFile: 'PDF-Datei löschen',
+    deleteFileTitle: 'PDF-Datei löschen?',
+    deleteFileDescription:
+      'Die Datei wird gelöscht und gibt Speicher frei. Karten, Quellenangaben und die Seitentexte für die Zitatprüfung bleiben erhalten.',
+    fileDeletedToast: 'PDF-Datei gelöscht.',
+    cardsTitle: 'Karten aus diesem PDF',
+    cardsEmpty: 'Aus diesem PDF wurden noch keine Karten übernommen.',
+    notFoundTitle: 'PDF nicht gefunden',
+    notFound: 'Dieses PDF gibt es nicht mehr.',
+    backToAiCards: 'Zu den KI-Karten',
+    errors: {
+      tooLarge:
+        'Das PDF ist größer als 50 MB. Bitte teile es auf oder wähle nur die nötigen Kapitel.',
+      tooManyPages:
+        'Das PDF hat mehr als 1.000 Seiten. Bitte teile es auf oder wähle nur die nötigen Kapitel.',
+      password:
+        'Das PDF ist mit einem Passwort geschützt. Bitte speichere es ohne Passwortschutz und wähle es erneut.',
+      invalid: 'Die Datei ist kein lesbares PDF. Bitte wähle eine andere Datei.',
+      notFound: 'Dieses PDF gibt es nicht mehr.',
     },
   },
 } as const;

@@ -3,7 +3,7 @@
 > **Zweck:** Diese Datei beschreibt, **wie** die Lernapp technisch aufgebaut ist und **warum** so entschieden wurde.
 > Die Anforderungen stehen in [DESIGN.md](DESIGN.md), das Datenmodell in [DATABASE.md](DATABASE.md), die KI-Integration in [AI.md](AI.md), die Teststrategie in [TESTING.md](TESTING.md).
 >
-> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-09
+> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-27 (Umsetzung ADR-07, Phase 8)
 
 ---
 
@@ -119,6 +119,7 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
 - **Entscheidung:** **pdf.js** (`pdfjs-dist`) im Web Worker: Seitenzahl, Text je Seite, Erkennung von Scan-Seiten. **Keine** OCR.
 - **Begründung:** Geringer Aufwand, große Wirkung (erfundene Zitate fallen auf); Scan-Seiten werden ehrlich als „nicht prüfbar“ markiert, statt eine schwere OCR-Bibliothek einzubauen.
 - **Konsequenzen:** Details in [AI.md](AI.md) §7. pdf.js wird per Code-Splitting erst geladen, wenn ein PDF gewählt wird.
+- **Umsetzung (Phase 8, 2026-12-27):** `pdfjs-dist` 6.5.438 (Freigabe des Nutzers). Das Parsen läuft in pdf.js' eigenem Web Worker (`pdf.worker.min.mjs`, über `?url` eingebunden und vom Service Worker vorgeladen, damit die Analyse auch offline funktioniert); im Hauptthread werden nur je Seite die Textzeilen zusammengesetzt. pdf.js 6 kommt ohne `eval` aus, die CSP bleibt unverändert. Adapter: `src/features/documents/pdf/pdfReader.ts` (pdf.js wird hineingereicht; Tests nutzen den Node-Build mit den Fixture-PDFs). Reine Analyse in `src/domain/documents/pageText.ts`, Zitatprüfung in `src/domain/ai/quoteCheck.ts`.
 
 ### ADR-08: *ersetzt durch ADR-16* (Claude API direkt aus dem Browser)
 

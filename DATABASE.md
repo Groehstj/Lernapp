@@ -3,7 +3,7 @@
 > **Zweck:** Diese Datei dokumentiert die gesamte Datenhaltung: Entitäten, Beziehungen, Indizes, Konsistenzregeln, Migrationen und das Backup-Format.
 > Grundlage sind die Entscheidungen in [ARCHITECTURE.md](ARCHITECTURE.md) (IndexedDB mit Dexie – ADR-03, UUIDs und Zeitstempel – ADR-15, Backup-Format – ADR-11).
 >
-> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-09
+> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-27 (Phase 8: V002 `documentFiles`, §4.9a, §7)
 
 ---
 
@@ -289,12 +289,25 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 | `pageCount` | number | ✔ | |
 | `sizeBytes` | number | ✔ | |
 | `sha256` | string | ✔ | Prüfsumme, erkennt erneuten Upload derselben Datei |
-| `file` | Blob \| null | ✔ | Original-PDF; `null`, wenn vom Nutzer gelöscht (F-AI-12) |
+| `file` | null | ✔ | **veraltet seit V002**, immer `null`; die Bytes liegen in `documentFiles` (§4.9a). Entfernen frühestens mit V004 (§7 Regel 7). |
 | `scannedPageCount` | number | ✔ | Seiten ohne Textebene |
 | `status` | string | ✔ | `"analyzing"` \| `"ready"` \| `"error"` |
 | `createdAt` / `updatedAt` | Timestamp | ✔ | |
 
 - **Indizes:** `createdAt`, `sha256`
+- **Entscheidung (2026-12-27, Phase 8):** Die PDF-Bytes liegen nicht mehr im Dokument, sondern in der eigenen Tabelle `documentFiles` (§4.9a, Migration V002). Grund: Dokumentliste, Auswahl und Detailseite lesen die Dokumente per Live-Abfrage; mit den Bytes im Datensatz würde jedes Mal jedes PDF (bis 50 MB) in den Speicher geladen. Ob eine Datei vorhanden ist, ermittelt das Repository über einen Zähler, ohne die Bytes zu lesen.
+- `status`: Die Analyse läuft vollständig, bevor gespeichert wird; angelegte Dokumente haben deshalb immer `"ready"`. `"analyzing"` und `"error"` bleiben im Schema für eine spätere Hintergrundanalyse.
+
+### 4.9a DocumentFile (`documentFiles`, ab V002)
+
+| Feld | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| `documentId` | UUID | ✔ | **PK**, **FK → Document** (1:0..1) |
+| `data` | ArrayBuffer | ✔ | Original-PDF (Bytes) |
+
+- Kein Eintrag, wenn der Nutzer die PDF-Datei gelöscht hat (F-AI-12) oder das Dokument aus einem Backup ohne PDFs stammt.
+- `ArrayBuffer` statt Blob wie bei `Media.data` (§4.5): Die WebKit-Builds von Playwright können keine Blobs in IndexedDB speichern (in den E2E-Tests mit Safari/iPhone nachgewiesen: `UnknownError`).
+- **Wird nicht exportiert** (bis Phase 9; dann optional als `documents/<id>.pdf`, §8.1). Gerätelokal wie `documentPages`.
 
 ### 4.10 DocumentPage (`documentPages`)
 
@@ -309,6 +322,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 
 - **Index:** `documentId`
 - **Wird nicht exportiert** (aus dem PDF neu erzeugbar; spart Platz). Ist die PDF-Datei gelöscht, bleiben die Seitentexte für die Quellenprüfung erhalten.
+- Fehlen die Seitentexte (Dokument aus einem Backup wiederhergestellt), prüft die App keine Zitate gegen dieses Dokument; wählt der Nutzer das PDF erneut (gleiche Prüfsumme), wird es neu analysiert.
 
 ### 4.11 *entfallen* (DocumentSection – Kapitelerkennung erfolgt in claude.ai, ADR-16)
 
@@ -512,7 +526,7 @@ db.version(1).stores({
 });
 ```
 
-Diese Definition steht in der Migrationsdatei `src/data/migrations/V001__initial_schema.ts` (§7), nicht direkt in `db.ts`.
+Diese Definition steht in der Migrationsdatei `src/data/migrations/V001__initial_schema.ts` (§7), nicht direkt in `db.ts`. Version 2 ergänzt `documentFiles: 'documentId'` (`V002__add_document_files.ts`).
 
 ---
 
@@ -532,6 +546,7 @@ Migrationen folgen den **Konventionen von Flyway** (Entscheidung des Nutzers, 20
 | Version | Datei | Datum | Änderung |
 |---|---|---|---|
 | 1 | `V001__initial_schema.ts` | 2026-12-09 | Erstes Schema (§6), inkl. `migrationHistory` |
+| 2 | `V002__add_document_files.ts` | 2026-12-27 | Neue Tabelle `documentFiles: 'documentId'` (§4.9a); vorhandene `documents.file` werden dorthin verschoben, das Feld bleibt als veraltet (`null`) |
 
 ---
 
@@ -581,7 +596,7 @@ documents/                     # nur wenn „PDFs einschließen“ gewählt
 }
 ```
 
-`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. Bis Phase 8 enthält das Backup keine PDF-Dateien (`Document.file` ist im Export `null`; beim Zusammenführen bleibt eine lokal vorhandene Datei erhalten).
+`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. Bis Phase 9 (PDFs optional einschließen) enthält das Backup keine PDF-Dateien (`Document.file` ist im Export `null`; beim Zusammenführen bleibt eine lokal vorhandene Datei erhalten).
 
 `scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `migrationHistory`, `documentPages`, `aiCardCandidates` (offene Importe sind gerätelokal).
 
@@ -605,6 +620,8 @@ Schlägt ein Schritt fehl, wird **nichts** geschrieben (F-BAK-04).
 ### 8.4 Import – Modi
 
 **Ersetzen:** In einer Transaktion alle synchronisierbaren Tabellen leeren und Backup-Inhalt schreiben. `deviceId` bleibt erhalten. `documentPages` werden aus mitgelieferten PDFs neu erzeugt (im Hintergrund nach dem Import).
+
+**Gerätelokale Dokumentdaten (beide Modi, umgesetzt in Phase 8):** `documentPages` und `documentFiles` sind nicht im Backup. Nach dem Schreiben bleiben sie für jedes Dokument erhalten, das danach noch existiert (gleiche `id`); nur die von entfernten Dokumenten werden gelöscht. So verliert ein Zusammenführen oder ein Ersetzen mit einem Backup desselben Geräts keine Seitentexte. Fehlen sie (anderes Gerät), zeigt die Vorschau einen Hinweis und das PDF kann erneut gewählt werden.
 
 **Zusammenführen** (je Datensatz nach `id`):
 

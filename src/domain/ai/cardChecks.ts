@@ -1,5 +1,6 @@
 import { CARD_LIMITS, LONG_BACK_LENGTH, rawCardSchema } from './importFormat';
 import { sanitizeCardText } from './sanitize';
+import { checkQuote, type QuoteCheck, type SourceText } from './quoteCheck';
 import { comparableText, findDuplicates } from './similarity';
 
 /** AI.md §8, in the order they are shown. */
@@ -12,6 +13,7 @@ export const QUALITY_ISSUES = [
   'ANSWER_IN_QUESTION',
   'CONTENT_SANITIZED',
   'TOO_LONG',
+  'SCAN_PAGE',
 ] as const;
 
 export type QualityIssue = (typeof QUALITY_ISSUES)[number];
@@ -19,8 +21,11 @@ export type QualityIssue = (typeof QUALITY_ISSUES)[number];
 /** Fields named in `validationErrors`. */
 export type CardField = 'front' | 'back' | 'pageStart' | 'pageEnd' | 'quote' | 'topic';
 
-/** Only a hint; every other issue makes the card noticeable (not preselected, AI.md §8). */
-const HINTS: ReadonlySet<QualityIssue> = new Set(['TOO_LONG']);
+/**
+ * Only hints; every other issue makes the card noticeable (not preselected, AI.md §8). A quote on
+ * a scanned page cannot be checked, which says nothing about the card itself.
+ */
+const HINTS: ReadonlySet<QualityIssue> = new Set(['TOO_LONG', 'SCAN_PAGE']);
 
 /** Shorter answers ("ja", "4") appear in many questions by chance. */
 const MIN_ANSWER_IN_QUESTION_LENGTH = 3;
@@ -45,8 +50,9 @@ export interface QualityContext {
   validationErrors: readonly string[];
   sanitized: boolean;
   duplicate: boolean;
-  /** Page count of the source PDF; null without one (Phase 8). */
+  /** Page count of the source PDF; null without one. */
   pageCount: number | null;
+  quote: QuoteCheck;
 }
 
 export function isNoticeable(issues: readonly string[]): boolean {
@@ -122,7 +128,7 @@ function answerInQuestion(content: CardContent): boolean {
   );
 }
 
-/** Local quality checks (AI.md §8); the quote check against a source PDF comes in Phase 8. */
+/** Local quality checks (AI.md §8), with the quote check against the source PDF if there is one. */
 export function checkQuality(content: CardContent, context: QualityContext): QualityIssue[] {
   const issues = new Set<QualityIssue>();
   if (context.validationErrors.length > 0) issues.add('INVALID');
@@ -134,10 +140,12 @@ export function checkQuality(content: CardContent, context: QualityContext): Qua
   ) {
     issues.add('PAGE_OUT_OF_RANGE');
   }
+  if (context.quote === 'notFound') issues.add('SOURCE_NOT_FOUND');
   if (context.duplicate) issues.add('DUPLICATE');
   if (answerInQuestion(content)) issues.add('ANSWER_IN_QUESTION');
   if (context.sanitized) issues.add('CONTENT_SANITIZED');
   if (content.back.length > LONG_BACK_LENGTH) issues.add('TOO_LONG');
+  if (context.quote === 'unverifiable') issues.add('SCAN_PAGE');
   return QUALITY_ISSUES.filter((issue) => issues.has(issue));
 }
 
@@ -148,27 +156,48 @@ export interface AssessedCard {
   sanitized: boolean;
 }
 
+/** What the checks compare the cards with. */
+export interface AssessmentContext {
+  existingFronts: readonly string[];
+  duplicateThreshold: number;
+  /** The analysed source PDF; null when none is attached (AI.md §7 is optional). */
+  source: SourceText | null;
+}
+
+export interface Assessment {
+  issues: QualityIssue[];
+  quoteVerified: boolean;
+}
+
 /**
  * Quality issues of all cards of one import together, because duplicates depend on the other
- * cards and on the target deck (AI.md §8). Runs again when the deck changes or a card is edited.
+ * cards and on the target deck (AI.md §8). Runs again when the deck or the source PDF changes or a
+ * card is edited.
  */
 export function assessCards(
   cards: readonly AssessedCard[],
-  existingFronts: readonly string[],
-  threshold: number,
-  pageCount: number | null,
-): QualityIssue[][] {
+  context: AssessmentContext,
+): Assessment[] {
+  const { source } = context;
   const duplicates = findDuplicates(
     cards.map((card) => card.content.front),
-    existingFronts,
-    threshold,
+    context.existingFronts,
+    context.duplicateThreshold,
   );
-  return cards.map((card, index) =>
-    checkQuality(card.content, {
-      validationErrors: card.validationErrors,
-      sanitized: card.sanitized,
-      duplicate: duplicates[index] ?? false,
-      pageCount,
-    }),
-  );
+  return cards.map((card, index) => {
+    const { content } = card;
+    const quote = source
+      ? checkQuote(content.quote, content.pageStart, content.pageEnd, source)
+      : 'notChecked';
+    return {
+      issues: checkQuality(content, {
+        validationErrors: card.validationErrors,
+        sanitized: card.sanitized,
+        duplicate: duplicates[index] ?? false,
+        pageCount: source?.pageCount ?? null,
+        quote,
+      }),
+      quoteVerified: quote === 'verified',
+    };
+  });
 }

@@ -7,6 +7,7 @@ export const PATHS = {
   card: '/karten/:cardId',
   tags: '/tags',
   aiCards: '/ki-karten',
+  document: '/ki-karten/dokumente/:documentId',
   search: '/suche',
   settings: '/einstellungen',
   study: '/lernen',
@@ -62,4 +63,9 @@ export const AI_IMPORT_PARAM = 'import';
 
 export function aiImportPath(generationId: string): string {
   return `${PATHS.aiCards}?${AI_IMPORT_PARAM}=${encodeURIComponent(generationId)}`;
+}
+
+/** F-AI-12: one source PDF with its cards. */
+export function documentPath(documentId: string): string {
+  return `/ki-karten/dokumente/${encodeURIComponent(documentId)}`;
 }

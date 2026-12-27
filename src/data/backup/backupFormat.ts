@@ -55,8 +55,8 @@ export type BackupManifest = z.infer<typeof manifestSchema>;
 
 /**
  * Everything a full backup holds (DATABASE.md §8.1). Not included: logs, migrationHistory,
- * documentPages and aiCardCandidates, which are device-local. PDF files are not part of the
- * backup yet (no PDFs exist before Phase 6), so documents carry `file: null`.
+ * documentPages, documentFiles and aiCardCandidates, which are device-local. PDF files are
+ * not part of the backup yet (optional from Phase 9).
  */
 export interface BackupDataset {
   decks: Deck[];

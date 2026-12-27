@@ -23,6 +23,8 @@ export function CardSources({ cardId }: { cardId: string }) {
           pageEnd={source.pageEnd}
           topic={source.topic}
           quote={source.quote}
+          pageLabel={source.pageLabel}
+          verified={source.verified}
         />
       ))}
     </section>

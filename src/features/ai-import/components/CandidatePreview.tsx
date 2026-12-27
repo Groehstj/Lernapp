@@ -74,11 +74,12 @@ function CandidateItem({ candidate, onToggle, onEdit }: CandidateItemProps) {
           pageEnd={candidate.pageEnd}
           topic={candidate.topic}
           quote={candidate.quote}
+          verified={candidate.quoteVerified}
         />
         {issues.length > 0 && (
           <ul className="flex flex-col gap-1 text-sm">
             {issues.map(({ issue, text }) => (
-              <li key={issue} className={issue === 'TOO_LONG' ? 'text-text-muted' : 'text-danger'}>
+              <li key={issue} className={isNoticeable([issue]) ? 'text-danger' : 'text-text-muted'}>
                 {text}
               </li>
             ))}
