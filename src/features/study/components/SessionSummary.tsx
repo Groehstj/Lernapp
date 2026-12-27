@@ -15,9 +15,13 @@ const texts = de.study.summary;
 export function SessionSummary({
   state,
   onContinue,
+  onUndo,
+  busy,
 }: {
   state: SessionState;
   onContinue: () => void;
+  onUndo: () => void;
+  busy: boolean;
 }) {
   const summary = useSessionSummary(state);
   if (!summary) {
@@ -73,6 +77,11 @@ export function SessionSummary({
         <div className="flex flex-col gap-2 sm:flex-row">
           {queueSize(state.queue) > 0 && <Button onClick={onContinue}>{texts.continue}</Button>}
           {toStart}
+          {state.undo && (
+            <Button variant="secondary" disabled={busy} onClick={onUndo}>
+              {texts.undoLast}
+            </Button>
+          )}
         </div>
       </section>
     </Card>

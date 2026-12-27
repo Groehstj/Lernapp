@@ -12,7 +12,9 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const RETENTION_MIN = Math.round(DESIRED_RETENTION_MIN * 100);
 const RETENTION_MAX = Math.round(DESIRED_RETENTION_MAX * 100);
 
-type NumberKey = 'newCardsPerDay' | 'reviewsPerDay' | 'maximumIntervalDays';
+const WHOLE_NUMBER = /^\d+$/;
+
+type NumberKey = 'newCardsPerDay' | 'reviewsPerDay' | 'maximumIntervalDays' | 'dailyGoal';
 
 interface NumberSettingProps {
   settings: Settings;
@@ -22,10 +24,30 @@ interface NumberSettingProps {
   min: number;
   max: number;
   invalidMessage: string;
+  /** An empty field is valid and saves null (only for nullable settings such as the daily goal). */
+  optional?: boolean;
   onSave: (patch: SettingsPatch) => Promise<boolean>;
 }
 
-/** Saved when the field is left, and only if it holds a whole number in range. */
+/** The entered value: a whole number in range, null for an allowed empty field, else invalid. */
+function parseNumber(
+  value: string,
+  min: number,
+  max: number,
+  optional: boolean,
+): { valid: true; value: number | null } | { valid: false } {
+  const text = value.trim();
+  if (text === '') {
+    return optional ? { valid: true, value: null } : { valid: false };
+  }
+  // Digits only: Number() would also accept "1e3", "0x10" or "1.0".
+  const parsed = Number(text);
+  return WHOLE_NUMBER.test(text) && parsed >= min && parsed <= max
+    ? { valid: true, value: parsed }
+    : { valid: false };
+}
+
+/** Saved when the field is left, and only if it holds a whole number in range (or is allowed empty). */
 function NumberSetting({
   settings,
   field,
@@ -34,43 +56,51 @@ function NumberSetting({
   min,
   max,
   invalidMessage,
+  optional = false,
   onSave,
 }: NumberSettingProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? String(settings[field]);
-  const parsed = Number(value);
-  const valid = value.trim() !== '' && Number.isInteger(parsed) && parsed >= min && parsed <= max;
+  const stored = settings[field];
+  const value = draft ?? (stored === null ? '' : String(stored));
+  const parsed = parseNumber(value, min, max, optional);
 
   return (
     <TextField
       label={label}
       hint={hint}
-      error={valid ? undefined : invalidMessage}
-      type="number"
+      error={parsed.valid ? undefined : invalidMessage}
+      // A text field with the numeric keyboard instead of type="number": browsers hide
+      // unparsable text there behind an empty value (and WebKit even restores an old number), so
+      // "5e" could silently clear an optional setting. Here the app always sees what was typed.
+      type="text"
       inputMode="numeric"
-      min={min}
-      max={max}
-      step={1}
+      autoComplete="off"
       value={value}
       onChange={(event) => {
         setDraft(event.target.value);
       }}
       onBlur={() => {
-        if (valid && parsed !== settings[field]) {
-          void onSave({ [field]: parsed }).then((saved) => {
-            if (saved) {
-              setDraft(null);
-            }
-          });
-        } else if (valid) {
-          setDraft(null);
+        if (!parsed.valid) {
+          return;
         }
+        if (parsed.value === stored) {
+          setDraft(null);
+          return;
+        }
+        // Only drop the draft if nothing new was typed while saving; otherwise the late
+        // confirmation would throw away the newer input.
+        const savedText = value;
+        void onSave({ [field]: parsed.value }).then((saved) => {
+          if (saved) {
+            setDraft((current) => (current === savedText ? null : current));
+          }
+        });
       }}
     />
   );
 }
 
-/** F-SET-02, F-GOAL-01/02, F-FSRS-02..04: limits, day boundary and scheduling options. */
+/** F-SET-02, F-GOAL-01..03, F-FSRS-02..04: limits, daily goal, day boundary and scheduling. */
 export function StudySettings() {
   const settings = useSettings();
   const update = useUpdateSettings();
@@ -109,6 +139,17 @@ export function StudySettings() {
         min={0}
         max={MAX_LIMIT}
         invalidMessage={texts.limitInvalid}
+        onSave={update}
+      />
+      <NumberSetting
+        settings={settings}
+        field="dailyGoal"
+        label={texts.dailyGoal}
+        hint={texts.dailyGoalHint}
+        min={1}
+        max={MAX_LIMIT}
+        invalidMessage={texts.dailyGoalInvalid}
+        optional
         onSave={update}
       />
       <Select

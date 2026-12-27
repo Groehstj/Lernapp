@@ -131,7 +131,11 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
             parseRecord(cardSchedulingSchema, previous, 'scheduling'),
           );
           if (review.sessionId) {
-            await database.studySessions.update(review.sessionId, { updatedAt: now });
+            // Undoing from the summary continues an already ended session.
+            await database.studySessions.update(review.sessionId, {
+              updatedAt: now,
+              endedAt: null,
+            });
           }
         },
       ),

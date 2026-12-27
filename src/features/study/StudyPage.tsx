@@ -184,7 +184,14 @@ export function StudyPage() {
   const { state, card } = session;
 
   if (state?.finished) {
-    return <SessionSummary state={state} onContinue={session.restart} />;
+    return (
+      <SessionSummary
+        state={state}
+        busy={session.busy}
+        onContinue={session.restart}
+        onUndo={() => void session.undo()}
+      />
+    );
   }
   if (!state || !card) {
     return <p className="text-text-muted">{texts.loading}</p>;

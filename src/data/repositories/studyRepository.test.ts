@@ -99,6 +99,20 @@ describe('studyRepository (DATABASE.md §5.3)', () => {
     expect(await study.reviewsOfSession(session.id)).toHaveLength(1);
   });
 
+  it('F-STUDY-09: undo from the summary reopens the ended session', async () => {
+    const session = await study.startSession(null, [], T0);
+    const { before, review } = await rateCard(session.id, 1, T0);
+    await study.endSession(session.id, T0 + 10);
+
+    await study.undo(review.id, before, T0 + 20);
+
+    expect(await db.studySessions.get(session.id)).toMatchObject({
+      endedAt: null,
+      updatedAt: T0 + 20,
+    });
+    expect(await study.getScheduling(card.id)).toEqual(before);
+  });
+
   it('F-STUDY-09: undo of a deleted card does not bring its learning state back', async () => {
     const session = await study.startSession(null, [], T0);
     const { before, review } = await rateCard(session.id, 3, T0);

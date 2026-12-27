@@ -247,7 +247,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 | `deckId` | UUID \| null | ✔ | **FK → Deck**; `null` = alle Decks |
 | `tagIds` | UUID[] | ✔ | Tag-Filter der Sitzung (F-TAG-04), leer = kein Filter |
 | `startedAt` | Timestamp | ✔ | |
-| `endedAt` | Timestamp \| null | ✔ | `null` = nicht ordnungsgemäß beendet |
+| `endedAt` | Timestamp \| null | ✔ | `null` = läuft noch oder nicht ordnungsgemäß beendet; wird durch Rückgängig vom Sitzungsende-Bildschirm wieder `null` |
 | `updatedAt` | Timestamp | ✔ | |
 
 - **Index:** `startedAt`
@@ -274,7 +274,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 | `schedulerVersion` | string | ✔ | Version von ts-fsrs bei der Bewertung |
 
 - **Indizes:** `flashcardId`, `sessionId`, `reviewedAt`, `[flashcardId+reviewedAt]`
-- **Nur anfügen:** Reviews werden nie geändert. Einzige Löschung: „Rückgängig“ (F-STUDY-09) innerhalb der laufenden Sitzung.
+- **Nur anfügen:** Reviews werden nie geändert. Einzige Löschung: „Rückgängig“ (F-STUDY-09) innerhalb der laufenden Sitzung bzw. vom Sitzungsende-Bildschirm.
 - **Vorzustand** wird gespeichert, damit „Rückgängig“ exakt wiederherstellen kann und eine spätere Parameteroptimierung (F-FSRS-05) möglich ist.
 - **Bewusste Ausnahme von der Referenzintegrität:** Beim Löschen einer Karte bleiben ihre Reviews erhalten, damit Streak, Heatmap und Langzeitstatistik (F-DASH-02/03) stabil bleiben. Auswertungen, die Karteninhalte brauchen, überspringen Reviews ohne Karte.
 - **Erwartete Größe:** ca. 100 000 Datensätze nach mehreren Jahren (NF-PERF-01).

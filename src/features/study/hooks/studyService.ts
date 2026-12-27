@@ -189,7 +189,10 @@ export const studyService = {
     };
   },
 
-  /** F-STUDY-09: only the last rating of the running session. */
+  /**
+   * F-STUDY-09: only the last rating of the session. Also from the summary, so a slip on the last
+   * card can still be corrected; the session then continues with that card.
+   */
   async undo(state: SessionState): Promise<SessionState> {
     if (!state.undo) {
       return state;
@@ -200,13 +203,14 @@ export const studyService = {
       queue: state.undo.queue,
       currentId: state.undo.previous.flashcardId,
       undo: null,
+      finished: false,
     };
   },
 
-  /** F-STUDY-08: ratings given so far are already saved. */
+  /** F-STUDY-08: ratings given so far are already saved; the last one stays undoable. */
   async end(state: SessionState): Promise<SessionState> {
     await studyRepository.endSession(state.sessionId, Date.now());
-    return { ...state, finished: true, undo: null };
+    return { ...state, finished: true };
   },
 
   /** Skips a card that was deleted while the session ran. */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, severeAxeViolations } from './helpers';
+import { openApp, readStoredSettings, severeAxeViolations } from './helpers';
 
 async function createDeckWithCards(page: Page, fronts: string[]): Promise<void> {
   await page.goto('./#/decks');
@@ -72,6 +72,23 @@ test('F-STUDY-01..10: studies a deck, edits a note, undoes and finishes with a s
   expect(await severeAxeViolations(page)).toEqual([]);
   await summary.getByRole('link', { name: 'Zum Start' }).click();
   await expect(page).toHaveURL(/#\/$/);
+});
+
+test('F-STUDY-09: a slip on the last card can be undone from the summary', async ({ page }) => {
+  await createDeckWithCards(page, ['Zn']);
+  await page.goto('./#/lernen');
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await page
+    .getByRole('group', { name: 'Wie gut wusstest du es?' })
+    .getByRole('button', { name: /^Einfach/ })
+    .click();
+  const summary = page.getByRole('region', { name: 'Sitzung beendet' });
+  await expect(summary).toContainText('1 Karte gelernt');
+
+  await summary.getByRole('button', { name: 'Letzte Bewertung rückgängig' }).click();
+
+  await expect(front(page)).toContainText('Zn');
+  await expect(page.getByRole('region', { name: 'Noch offen' })).toContainText('Neu 1');
 });
 
 test('F-STUDY-11: can be studied with the keyboard', async ({ page, isMobile }) => {
@@ -173,5 +190,28 @@ test('F-SET-02: study settings are accessible', async ({ page }) => {
   const group = page.getByRole('region', { name: 'Lernen' });
   await expect(group.getByLabel('Neue Karten pro Tag')).toHaveValue('20');
   await expect(group.getByRole('slider', { name: 'Gewünschte Behaltensquote' })).toHaveValue('90');
+
+  // F-GOAL-03: text that is not a whole number must not silently reset the goal.
+  const goal = group.getByLabel('Tagesziel (Karten pro Tag)');
+  await goal.fill('12');
+  await goal.blur();
+  await expect.poll(async () => (await readStoredSettings(page))?.dailyGoal).toBe(12);
+  await goal.pressSequentially('e');
+  await goal.blur();
+  await expect(group.getByText(/1 bis 9\.999 ein oder lass das Feld leer/)).toBeVisible();
+  await page.reload();
+  const goalField = () =>
+    page.getByRole('region', { name: 'Lernen' }).getByLabel('Tagesziel (Karten pro Tag)');
+  await expect(goalField()).toHaveValue('12');
+
+  // Erasing the invalid text clears the error and resets the goal to the default.
+  await goalField().pressSequentially('e');
+  await goalField().blur();
+  await goalField().fill('');
+  await goalField().blur();
+  await expect(page.getByText(/1 bis 9\.999 ein oder lass das Feld leer/)).toBeHidden();
+  await expect.poll(async () => (await readStoredSettings(page))?.dailyGoal).toBeNull();
+  await page.reload();
+  await expect(goalField()).toHaveValue('');
   expect(await severeAxeViolations(page)).toEqual([]);
 });

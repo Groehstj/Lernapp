@@ -114,7 +114,7 @@ Das Lernen basiert auf **Active Recall** (Antwort selbst abrufen, dann aufdecken
 | F-STUDY-06 | Karten mit „Again“ erscheinen in derselben Sitzung erneut, sobald ihr Kurzintervall abgelaufen ist. | Muss |
 | F-STUDY-07 | Fortschrittsanzeige in der Sitzung: verbleibende neue, lernende und fällige Karten. | Muss |
 | F-STUDY-08 | Sitzung jederzeit beenden. Bereits abgegebene Bewertungen bleiben gespeichert. | Muss |
-| F-STUDY-09 | **Letzte Bewertung rückgängig machen** (nur die jeweils letzte, innerhalb der laufenden Sitzung). | Soll |
+| F-STUDY-09 | **Letzte Bewertung rückgängig machen** (nur die jeweils letzte, innerhalb der laufenden Sitzung; auch noch vom Sitzungsende-Bildschirm aus, die Sitzung läuft dann mit dieser Karte weiter). | Soll |
 | F-STUDY-10 | Sitzungsende-Bildschirm: Anzahl gelernter Karten, Verteilung der Bewertungen, Lernzeit, Stand des Tagesziels. | Muss |
 | F-STUDY-11 | Tastaturbedienung auf dem Desktop: Leertaste/Enter = Antwort zeigen bzw. „Gut“; Tasten 1–4 = Again/Hard/Good/Easy; `N` = Notiz bearbeiten; `Strg+Z` = rückgängig. | Soll |
 | F-STUDY-12 | Karte während der Sitzung bearbeiten (öffnet Editor, Rückkehr in die Sitzung an dieselbe Stelle). | Soll |
@@ -199,7 +199,7 @@ Da alle Daten **nur lokal** existieren, ist die Datensicherung eine Kernfunktion
 | ID | Anforderung | Prio |
 |---|---|---|
 | F-SET-01 | **Darstellung:** Hell, Dunkel oder „Wie System“ (Standard). | Muss |
-| F-SET-02 | **Lernen:** Limits neue Karten / Wiederholungen, Tagesgrenze, gewünschte Behaltensquote, maximales Intervall, Fuzz an/aus. | Muss |
+| F-SET-02 | **Lernen:** Limits neue Karten / Wiederholungen, Tagesziel (leer = Standard aus F-GOAL-03), Tagesgrenze, gewünschte Behaltensquote, maximales Intervall, Fuzz an/aus. | Muss |
 | F-SET-03 | **KI-Karten:** Standardwerte für die Prompt-Vorlage (Kartendichte, Schwelle für Dublettenerkennung). | Soll |
 | F-SET-04 | **Datensicherung:** Export, Import, Erinnerungsintervall, Speicherbelegung. | Muss |
 | F-SET-05 | **Über die App:** Version, Hinweise zum Datenschutz, Link zur Anleitung, „Nach Updates suchen“. | Soll |
@@ -354,3 +354,4 @@ Diese Punkte wurden ohne ausdrückliche Vorgabe festgelegt und vom Nutzer am 202
 |---|---|
 | 2026-12-09 | Entwurf v1. |
 | 2026-12-09 | Entwurf v2: KI-Karten werden im Claude-Abo erstellt und importiert statt über die API (Entscheidung des Nutzers). §6 neu gefasst und neu nummeriert, F-SET-03, NF-OFF-01/02, NF-SEC-01/03 angepasst. |
+| 2026-12-27 | F-SET-02 um das Tagesziel ergänzt (vorher nur in F-GOAL-03 genannt); F-STUDY-09: Rückgängig auch vom Sitzungsende-Bildschirm (Entscheidung des Nutzers). |
