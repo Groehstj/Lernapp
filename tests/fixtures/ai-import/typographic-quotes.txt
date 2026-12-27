@@ -1,0 +1,8 @@
+```json
+{
+  "format": "lernapp-cards",
+  "formatVersion": 1,
+  "document": { "title": „Skript“ },
+  "cards": []
+}
+```

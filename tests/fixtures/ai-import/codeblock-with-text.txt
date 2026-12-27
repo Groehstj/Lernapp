@@ -1,0 +1,34 @@
+Gerne! Hier sind die Karteikarten zu den Seiten 31–58:
+
+```json
+{
+  "format": "lernapp-cards",
+  "formatVersion": 1,
+  "promptVersion": "1.0.0",
+  "document": {
+    "title": "Datenbanksysteme – Skript",
+    "pageRange": "31-58"
+  },
+  "complete": true,
+  "cards": [
+    {
+      "front": "Was besagt die zweite Normalform (2NF)?",
+      "back": "Eine Relation ist in 2NF, wenn sie in 1NF ist und jedes Nichtschlüsselattribut voll funktional vom gesamten Primärschlüssel abhängt.",
+      "pageStart": 37,
+      "pageEnd": 37,
+      "quote": "Eine Relation befindet sich in der zweiten Normalform, wenn sie in 1NF ist",
+      "topic": "Normalformen"
+    },
+    {
+      "front": "Warum zerlegt man Relationen bei der Normalisierung?",
+      "back": "Um Redundanz und damit Update-, Einfüge- und Löschanomalien zu vermeiden.",
+      "pageStart": 33,
+      "pageEnd": 33,
+      "quote": "Ziel der Normalisierung ist die Vermeidung von Redundanzen",
+      "topic": "Normalformen"
+    }
+  ]
+}
+```
+
+Viel Erfolg beim Lernen! Wenn du möchtest, erstelle ich auch Karten zu Kapitel 4.
