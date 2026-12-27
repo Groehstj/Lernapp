@@ -2,15 +2,18 @@ import { useMemo } from 'react';
 import { monthlyActivity, type Heatmap } from '../../../domain/stats/activity';
 import { dayKeyToDate } from '../../../domain/stats/studyDays';
 import { de } from '../../../shared/i18n/de';
-import { formatDate, formatNumber } from '../../../shared/i18n/format';
+import {
+  formatDate,
+  formatMonth,
+  formatMonthYear,
+  formatNumber,
+} from '../../../shared/i18n/format';
 
 const texts = de.statistics;
 const CELL = 11;
 const GAP = 3;
 const STEP = CELL + GAP;
 const LABEL_HEIGHT = 14;
-const MONTH_FORMAT = new Intl.DateTimeFormat('de-DE', { month: 'short' });
-const MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 /** Fill per level: none, then the accent colour in four steps (DESIGN.md §11.4 tokens). */
 const LEVEL_OPACITY = [0, 0.3, 0.5, 0.75, 1];
 
@@ -45,7 +48,16 @@ export function ActivityHeatmap({ heatmap }: { heatmap: Heatmap }) {
     <figure className="flex flex-col gap-2">
       <figcaption className="text-sm text-text-muted">{summary}</figcaption>
       {/* Scrolls on narrow phones; the newest weeks start in view. */}
-      <div className="overflow-x-auto" dir="rtl">
+      <div
+        className="overflow-x-auto"
+        dir="rtl"
+        // Keyboard users must be able to scroll it too (WCAG 2.1.1, axe scrollable-region-focusable);
+        // the name is the summary.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region
+        tabIndex={0}
+        role="group"
+        aria-label={summary}
+      >
         {/* Fills the card on wider screens; below the minimum width the grid scrolls instead of
             shrinking the days to unreadable dots. */}
         <div dir="ltr" className="min-w-[640px]">
@@ -61,7 +73,7 @@ export function ActivityHeatmap({ heatmap }: { heatmap: Heatmap }) {
                 y={10}
                 className="fill-text-muted text-[10px]"
               >
-                {MONTH_FORMAT.format(new Date(year, month - 1, 1))}
+                {formatMonth(new Date(year, month - 1, 1))}
               </text>
             ))}
             {heatmap.weeks.map((week, column) =>
@@ -116,7 +128,7 @@ export function ActivityHeatmap({ heatmap }: { heatmap: Heatmap }) {
                 className="border-t border-border"
               >
                 <th scope="row" className="px-2 py-1 text-left font-normal">
-                  {MONTH_YEAR_FORMAT.format(new Date(month.year, month.month - 1, 1))}
+                  {formatMonthYear(new Date(month.year, month.month - 1, 1))}
                 </th>
                 <td className="px-2 py-1 text-right tabular-nums">{formatNumber(month.reviews)}</td>
                 <td className="px-2 py-1 text-right tabular-nums">

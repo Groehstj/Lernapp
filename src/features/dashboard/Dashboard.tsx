@@ -39,13 +39,13 @@ function TodayCard({ data }: { data: DashboardData }) {
         {/* Without anything to study or studied there is no goal to show (empty app). */}
         {data.goalTarget > 0 && (
           <ProgressBar
-            label={texts.goal}
+            label={de.goal.title}
             value={data.studiedToday}
             max={data.goalTarget}
             valueText={
               data.studiedToday >= data.goalTarget
-                ? texts.goalReached
-                : texts.goalProgress(data.studiedToday, data.goalTarget)
+                ? de.goal.reached
+                : de.goal.progress(data.studiedToday, data.goalTarget)
             }
           />
         )}
@@ -81,7 +81,7 @@ function StreakCard({ streak }: { streak: Streak }) {
 export function Dashboard() {
   const data = useDashboard();
   if (!data) {
-    return <p className="text-text-muted">{texts.loading}</p>;
+    return <p className="text-text-muted">{de.ui.loading}</p>;
   }
   return (
     <div className="flex flex-col gap-4">
@@ -99,12 +99,12 @@ export function Dashboard() {
       <Card>
         <section aria-labelledby="rates-title" className="flex flex-col gap-2">
           <h2 id="rates-title" className="text-lg font-semibold">
-            {texts.ratesTitle}
+            {de.statistics.ratesTitle}
           </h2>
           <CorrectRatesTable
             rates={data.rates}
             periods={['today', 'week']}
-            caption={texts.ratesTitle}
+            caption={de.statistics.ratesTitle}
           />
         </section>
       </Card>

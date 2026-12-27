@@ -171,6 +171,16 @@ Die App ruft **keine KI-Schnittstelle** auf. Der Nutzer lässt Karten von Claude
 | F-DASH-08 | Statistiken filterbar nach Deck (inkl. Unterdecks). | Soll |
 | F-DASH-09 | Hinweis auf dem Dashboard, wenn das letzte Backup länger zurückliegt als eingestellt (siehe F-BAK-05). | Muss |
 
+**Festlegungen (Phase 6):**
+
+- **Zeiträume** zählen in Lerntagen ab der Tagesgrenze (F-GOAL-02): „7 Tage“ = heute und die 6 Lerntage davor.
+- **Neu / Wiederholung (F-DASH-04):** „Neu“ ist die erste Bewertung einer Karte (Zustand vorher *neu*); alle späteren Bewertungen, auch lernender Karten, zählen als Wiederholung.
+- **Lernserie (F-DASH-02):** Solange heute noch nicht gelernt wurde, zählt die Serie bis gestern weiter; sie bricht erst nach einem ganzen Lerntag ohne Bewertung ab.
+- **Prognose (F-DASH-06):** Überfällige Karten zählen für heute; neue Karten haben kein Fälligkeitsdatum und fehlen.
+- **Schwierige Karten (F-DASH-07):** mindestens 3 Fehlversuche (Lapses) oder FSRS-Schwierigkeit ≥ 8 von 10; die 50 schwierigsten, meiste Fehlversuche zuerst. **Diese Karten lernen** startet eine Sitzung genau mit diesen Karten – auch wenn sie noch nicht fällig sind und unabhängig von den Tageslimits; bewertet wird normal mit FSRS (vorgezogene Wiederholung).
+- **Deck-Filter (F-DASH-08):** Reviews zählen für das Deck, in dem die Karte **jetzt** liegt (eine verschobene Karte nimmt ihre Historie mit). Reviews gelöschter Karten zählen nur ohne Filter, weil ihr Deck unbekannt ist.
+- Die Statistikseite erreicht man über **Alle Statistiken** auf dem Dashboard (kein eigener Navigationseintrag, §11.1).
+
 ---
 
 ## 8. Datensicherung, Export und Import
@@ -355,3 +365,4 @@ Diese Punkte wurden ohne ausdrückliche Vorgabe festgelegt und vom Nutzer am 202
 | 2026-12-09 | Entwurf v1. |
 | 2026-12-09 | Entwurf v2: KI-Karten werden im Claude-Abo erstellt und importiert statt über die API (Entscheidung des Nutzers). §6 neu gefasst und neu nummeriert, F-SET-03, NF-OFF-01/02, NF-SEC-01/03 angepasst. |
 | 2026-12-27 | F-SET-02 um das Tagesziel ergänzt (vorher nur in F-GOAL-03 genannt); F-STUDY-09: Rückgängig auch vom Sitzungsende-Bildschirm (Entscheidung des Nutzers). |
+| 2026-12-27 | §7: Festlegungen zu Zeiträumen, Lernserie, Prognose, schwierigen Karten („Diese Karten lernen“) und Deck-Filter (Phase 6). |

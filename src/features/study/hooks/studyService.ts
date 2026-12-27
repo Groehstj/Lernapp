@@ -15,6 +15,7 @@ import {
 import { collectSubtreeIds } from '../../../domain/decks/deckTree';
 import {
   applyAnswer,
+  buildFocusQueue,
   buildQueue,
   countStudiedToday,
   dailyGoalTarget,
@@ -24,6 +25,7 @@ import {
   type StudyQueue,
 } from '../../../domain/queue/studyQueue';
 import { createScheduler, type SchedulerOptions } from '../../../domain/scheduling/fsrsScheduler';
+import { selectDifficultCards } from '../../../domain/stats/cardStats';
 import { getNextStudyDayStart, getStudyDayStart } from '../../../shared/lib/time';
 
 export interface UndoEntry {
@@ -32,11 +34,22 @@ export interface UndoEntry {
   previous: CardScheduling;
 }
 
+/** Which cards a session studies (F-STUDY-01, F-TAG-04, F-DASH-07). */
+export interface StudyFilter {
+  /** A deck with its subdecks, or null for all decks. */
+  deckId: string | null;
+  /** Only cards carrying all these tags; ignored for difficult cards. */
+  tagIds: readonly string[];
+  /** The difficult cards of the decks, due or not (F-DASH-07). */
+  difficult: boolean;
+}
+
 /** Everything needed to continue a session after the editor or a reload (F-STUDY-12). */
 export interface SessionState {
   sessionId: string;
   deckId: string | null;
   tagIds: string[];
+  difficult: boolean;
   studyDayStart: number;
   nextDayStart: number;
   queue: StudyQueue;
@@ -59,6 +72,8 @@ export const sessionStateSchema = z.object({
   sessionId: z.string(),
   deckId: z.string().nullable(),
   tagIds: z.array(z.string()),
+  // Sessions stored before Phase 6 had no such flag.
+  difficult: z.boolean().default(false),
   studyDayStart: z.number(),
   nextDayStart: z.number(),
   queue: queueSchema,
@@ -105,7 +120,9 @@ export interface StudyDay {
   studyDayStart: number;
   nextDayStart: number;
   queue: StudyQueue;
-  /** Distinct cards rated today, in the chosen decks or all decks. */
+  /** Learning states of the chosen cards. */
+  schedulings: CardScheduling[];
+  /** Distinct cards rated today in all decks: the daily limits and goal are global (F-GOAL-01). */
   cardsDone: number;
   goalTarget: number;
 }
@@ -148,6 +165,7 @@ export async function loadStudyDay(
     studyDayStart,
     nextDayStart,
     queue,
+    schedulings,
     cardsDone: studied.cardsDone,
     goalTarget: dailyGoalTarget(settings.dailyGoal, studied.cardsDone, queueSize(queue)),
   };
@@ -155,21 +173,27 @@ export async function loadStudyDay(
 
 /** Supplies the time and reads the repositories for the study session (UI → service → data). */
 export const studyService = {
-  /** F-STUDY-01/05, F-GOAL-01..03, F-TAG-04 */
-  async startSession(deckId: string | null, tagIds: readonly string[]): Promise<SessionState> {
+  /** F-STUDY-01/05, F-GOAL-01..03, F-TAG-04, F-DASH-07 */
+  async startSession({
+    deckId,
+    tagIds: filterTags,
+    difficult,
+  }: StudyFilter): Promise<SessionState> {
     const now = Date.now();
     const settings = await settingsRepository.ensure(now);
-    const { studyDayStart, nextDayStart, queue, goalTarget } = await loadStudyDay(
-      settings,
-      deckId,
-      tagIds,
-      now,
-    );
+    const tagIds = difficult ? [] : [...filterTags];
+    const day = await loadStudyDay(settings, deckId, tagIds, now);
+    const { studyDayStart, nextDayStart, goalTarget } = day;
+    // The same cards the statistics page lists as difficult for this deck.
+    const queue = difficult
+      ? buildFocusQueue(selectDifficultCards(day.schedulings).map((entry) => entry.flashcardId))
+      : day.queue;
     const session = await studyRepository.startSession(deckId, tagIds, now);
     return {
       sessionId: session.id,
       deckId,
-      tagIds: [...tagIds],
+      tagIds,
+      difficult,
       studyDayStart,
       nextDayStart,
       queue,

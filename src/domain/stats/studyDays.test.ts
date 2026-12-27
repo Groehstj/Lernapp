@@ -5,6 +5,7 @@ import {
   shiftDay,
   studyDayKey,
   studyDayStartBefore,
+  studyDaysBetween,
   weekdayOf,
 } from './studyDays';
 
@@ -41,6 +42,22 @@ describe('study day keys (F-GOAL-02)', () => {
   it('finds the start of earlier study days over the 23-hour DST day', () => {
     expect(studyDayStartBefore(local(2026, 3, 30, 12), 4, 2)).toBe(local(2026, 3, 28, 4));
     expect(studyDayStartBefore(local(2026, 3, 30, 12), 4, -1)).toBe(local(2026, 3, 31, 4));
+  });
+});
+
+describe('studyDaysBetween', () => {
+  it('lists whole study days up to today, including the 23-hour day in March', () => {
+    const days = studyDaysBetween(local(2026, 3, 28, 3), local(2026, 3, 30, 12), 4);
+    expect(days.map((day) => day.key)).toEqual([
+      '2026-03-27',
+      '2026-03-28',
+      '2026-03-29',
+      '2026-03-30',
+    ]);
+    // The clocks jump at 02:00 on 29 March, inside the study day that began on the 28th.
+    const switchDay = days[1];
+    expect(switchDay?.start).toBe(local(2026, 3, 28, 4));
+    expect((switchDay?.end ?? 0) - (switchDay?.start ?? 0)).toBe(23 * 60 * 60 * 1000);
   });
 });
 

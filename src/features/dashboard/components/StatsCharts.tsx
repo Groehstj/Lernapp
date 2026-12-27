@@ -33,7 +33,12 @@ export default function StatsBarChart({
   return (
     <div aria-hidden="true" className="h-56">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={[...data]} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+        <BarChart
+          data={[...data]}
+          margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+          // Recharts would make the chart focusable; the table is the accessible version.
+          accessibilityLayer={false}
+        >
           <CartesianGrid vertical={false} stroke="var(--color-border)" />
           <XAxis
             dataKey="label"

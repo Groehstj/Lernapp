@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { createNewCardScheduling } from '../../domain/scheduling/newCardScheduling';
 import { de } from '../../shared/i18n/de';
 import { createId } from '../../shared/lib/ids';
@@ -41,13 +42,15 @@ export interface StudyRepository {
   resetProgress(flashcardIds: readonly string[], now: number): Promise<void>;
   getScheduling(flashcardId: string): Promise<CardScheduling | undefined>;
   reviewsSince(timestamp: number): Promise<Review[]>;
+  /** Time of the oldest review, or undefined without any. */
+  firstReviewTime(): Promise<number | undefined>;
   /**
-   * F-DASH-02/03: every review time, oldest first. Reads only the index keys, so 100 000 reviews
-   * stay fast (NF-PERF-01).
+   * F-DASH-02/03: reviews in each [start, end) range. Index counts take about 20 ms for three years
+   * of days, where reading 100 000 index keys takes 400 ms (Phase 6 acceptance: dashboard ≤ 1 s).
    */
-  reviewTimes(): Promise<number[]>;
-  /** F-DASH-08: card and time of every review, from the index, for filtering by deck. */
-  reviewTimesByCard(): Promise<[flashcardId: string, reviewedAt: number][]>;
+  countReviewsIn(ranges: readonly { start: number; end: number }[]): Promise<number[]>;
+  /** F-DASH-08: review times of the given cards only, read from the index. */
+  reviewTimesOfCards(flashcardIds: readonly string[]): Promise<number[]>;
   reviewsOfSession(sessionId: string): Promise<Review[]>;
   /** F-HIST-02, newest first. */
   reviewsOfCard(flashcardId: string): Promise<Review[]>;
@@ -171,16 +174,29 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
     getScheduling: (flashcardId) => database.cardScheduling.get(flashcardId),
     reviewsSince: (timestamp) =>
       database.reviews.where('reviewedAt').aboveOrEqual(timestamp).toArray(),
-    reviewTimes: async () =>
-      (await database.reviews.orderBy('reviewedAt').keys()).filter(
-        (key): key is number => typeof key === 'number',
+    firstReviewTime: async () => {
+      const [first] = await database.reviews.orderBy('reviewedAt').limit(1).keys();
+      return typeof first === 'number' ? first : undefined;
+    },
+    countReviewsIn: (ranges) =>
+      Promise.all(
+        ranges.map(({ start, end }) =>
+          database.reviews.where('reviewedAt').between(start, end, true, false).count(),
+        ),
       ),
-    reviewTimesByCard: async () =>
-      (await database.reviews.orderBy('[flashcardId+reviewedAt]').keys()).flatMap((key) =>
-        Array.isArray(key) && typeof key[0] === 'string' && typeof key[1] === 'number'
-          ? [[key[0], key[1]] as [string, number]]
-          : [],
-      ),
+    reviewTimesOfCards: async (flashcardIds) => {
+      const perCard = await Promise.all(
+        flashcardIds.map((id) =>
+          database.reviews
+            .where('[flashcardId+reviewedAt]')
+            .between([id, Dexie.minKey], [id, Dexie.maxKey])
+            .keys(),
+        ),
+      );
+      return perCard.flatMap((keys) =>
+        keys.flatMap((key) => (Array.isArray(key) && typeof key[1] === 'number' ? [key[1]] : [])),
+      );
+    },
     reviewsOfSession: (sessionId) =>
       database.reviews.where('sessionId').equals(sessionId).toArray(),
     reviewsOfCard: async (flashcardId) =>

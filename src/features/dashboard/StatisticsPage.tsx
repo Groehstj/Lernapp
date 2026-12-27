@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { dayKeyToDate } from '../../domain/stats/studyDays';
 import { de } from '../../shared/i18n/de';
-import { Card } from '../../shared/ui';
+import { formatShortDate } from '../../shared/i18n/format';
+import { Card, LEARNING_STATE_COLORS } from '../../shared/ui';
 import { DeckSelect, NO_DECK } from '../decks/components/DeckSelect';
 import { useDecks } from '../decks/hooks/useDecks';
 import { ActivityHeatmap } from './components/ActivityHeatmap';
@@ -12,13 +13,7 @@ import type { StatisticsData } from './hooks/statsService';
 import { useStatistics } from './hooks/useStats';
 
 const texts = de.statistics;
-const SHORT_DATE = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
-/** Learning states in the colours of the design tokens (new, learning, review). */
-const INVENTORY_COLORS = [
-  'var(--color-text-muted)',
-  'var(--color-warning)',
-  'var(--color-success)',
-] as const;
+const INVENTORY_STATES = ['new', 'learning', 'review'] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -62,8 +57,8 @@ function StatisticsSections({ data, deckId }: { data: StatisticsData; deckId: st
           description={texts.inventoryDescription(inventory.total)}
           labelHeading={texts.state}
           valueHeading={texts.cards}
-          colors={INVENTORY_COLORS}
-          data={(['new', 'learning', 'review'] as const).map((state) => ({
+          colors={INVENTORY_STATES.map((state) => LEARNING_STATE_COLORS[state].fill)}
+          data={INVENTORY_STATES.map((state) => ({
             label: texts.inventory[state],
             value: inventory[state],
           }))}
@@ -75,7 +70,7 @@ function StatisticsSections({ data, deckId }: { data: StatisticsData; deckId: st
           labelHeading={texts.day}
           valueHeading={texts.due}
           data={forecast.map((day) => ({
-            label: SHORT_DATE.format(dayKeyToDate(day.key)),
+            label: formatShortDate(dayKeyToDate(day.key)),
             value: day.count,
           }))}
         />
@@ -110,7 +105,7 @@ export function StatisticsPage() {
       {statistics ? (
         <StatisticsSections data={statistics.data} deckId={deckId} />
       ) : (
-        <p className="text-text-muted">{de.dashboard.loading}</p>
+        <p className="text-text-muted">{de.ui.loading}</p>
       )}
     </div>
   );

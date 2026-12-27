@@ -25,6 +25,7 @@ import {
   countByDay,
   studyDayKey,
   studyDayStartBefore,
+  studyDaysBetween,
   type DayKey,
 } from '../../../domain/stats/studyDays';
 import { loadStudyDay } from '../../study/hooks/studyService';
@@ -73,8 +74,11 @@ async function readSettings(now: number): Promise<Settings> {
   return (await settingsRepository.get()) ?? createDefaultSettings('', now);
 }
 
-function activityOf(times: readonly number[], settings: Settings, now: number): Activity {
-  const counts = countByDay(times, settings.dayStartHour);
+function activityOf(
+  counts: ReadonlyMap<DayKey, number>,
+  settings: Settings,
+  now: number,
+): Activity {
   const today = studyDayKey(now, settings.dayStartHour);
   return { streak: computeStreak(counts.keys(), today), heatmap: buildHeatmap(counts, today) };
 }
@@ -92,6 +96,19 @@ function ratesOf<P extends RatePeriod>(
   return Object.fromEntries(entries) as Record<P, CorrectRates>;
 }
 
+/** Reviews per study day over the whole history, counted in the index (F-DASH-02/03). */
+async function countAllByDay(settings: Settings, now: number): Promise<Map<DayKey, number>> {
+  const first = await studyRepository.firstReviewTime();
+  if (first === undefined) {
+    return new Map();
+  }
+  const days = studyDaysBetween(first, now, settings.dayStartHour);
+  const counts = await studyRepository.countReviewsIn(days);
+  return new Map(
+    days.flatMap((day, index) => ((counts[index] ?? 0) > 0 ? [[day.key, counts[index] ?? 0]] : [])),
+  );
+}
+
 /** Reads for the dashboard and the statistics page; the UI supplies nothing but the deck. */
 export const statsService = {
   /** F-DASH-01..04, F-GOAL-03 */
@@ -99,9 +116,9 @@ export const statsService = {
     const now = Date.now();
     const settings = await readSettings(now);
     const weekStart = studyDayStartBefore(now, settings.dayStartHour, RATE_PERIODS.week - 1);
-    const [day, times, recent] = await Promise.all([
+    const [day, counts, recent] = await Promise.all([
       loadStudyDay(settings, null, [], now),
-      studyRepository.reviewTimes(),
+      countAllByDay(settings, now),
       studyRepository.reviewsSince(weekStart),
     ]);
     return {
@@ -109,7 +126,7 @@ export const statsService = {
       newCards: day.queue.news.length,
       studiedToday: day.cardsDone,
       goalTarget: day.goalTarget,
-      activity: activityOf(times, settings, now),
+      activity: activityOf(counts, settings, now),
       rates: ratesOf(recent, ['today', 'week'], settings, now),
     };
   },
@@ -128,19 +145,19 @@ export const statsService = {
     const inDeck = new Set(ids);
     // Unfiltered, reviews of deleted cards still count (DATABASE.md §4.8); a deck filter cannot
     // place them and leaves them out.
-    const times =
+    const counts =
       deckId === null
-        ? await studyRepository.reviewTimes()
-        : (await studyRepository.reviewTimesByCard())
-            .filter(([cardId]) => inDeck.has(cardId))
-            .map(([, reviewedAt]) => reviewedAt)
-            .sort((a, b) => a - b);
+        ? await countAllByDay(settings, now)
+        : countByDay(
+            (await studyRepository.reviewTimesOfCards(ids)).sort((a, b) => a - b),
+            settings.dayStartHour,
+          );
     const schedulings = (await cardSchedulingRepository.getMany(ids)).flatMap((entry) =>
       entry ? [entry] : [],
     );
     const cardsById = new Map(cards.map((card) => [card.id, card]));
     return {
-      activity: activityOf(times, settings, now),
+      activity: activityOf(counts, settings, now),
       rates: ratesOf(
         deckId === null ? recent : recent.filter((review) => inDeck.has(review.flashcardId)),
         ['today', 'week', 'month'],

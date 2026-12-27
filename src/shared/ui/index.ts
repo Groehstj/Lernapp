@@ -6,6 +6,7 @@ export { FormField } from './FormField';
 export * from './icons';
 export { Checkbox, Select, TextArea, TextField } from './inputs';
 export { Card, EmptyState, List, ListItem, ProgressBar } from './layout';
+export { LEARNING_STATE_COLORS, type LearningStateKind } from './learningStateColors';
 export { Switch } from './Switch';
 export { Tabs, type TabItem } from './Tabs';
 export { ToastProvider, useToast, type ToastOptions, type ToastTone } from './Toast';

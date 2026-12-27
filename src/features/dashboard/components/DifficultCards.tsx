@@ -1,11 +1,11 @@
 import { Link } from 'react-router';
 import { cardPath, studyPath } from '../../../app/paths';
 import { de } from '../../../shared/i18n/de';
+import { formatDecimal } from '../../../shared/i18n/format';
 import { buttonClasses, List, ListItem } from '../../../shared/ui';
 import type { DifficultCard } from '../hooks/statsService';
 
 const texts = de.statistics;
-const DIFFICULTY_FORMAT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 /** F-DASH-07: the hardest cards, each editable, and all of them as a study session. */
 export function DifficultCards({
@@ -32,7 +32,7 @@ export function DifficultCards({
               <span className="truncate font-medium">{card.front}</span>
               <span className="text-xs text-text-muted">
                 {card.deckPath} · {texts.lapses(card.lapses)} ·{' '}
-                {texts.difficulty(DIFFICULTY_FORMAT.format(card.difficulty))}
+                {texts.difficulty(formatDecimal(card.difficulty))}
               </span>
             </div>
             <Link

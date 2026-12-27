@@ -54,6 +54,25 @@ export function studyDayStartBefore(now: number, dayStartHour: number, days: num
   ).getTime();
 }
 
+export interface StudyDayRange {
+  key: DayKey;
+  /** First millisecond of the study day. */
+  start: number;
+  /** First millisecond of the next study day. */
+  end: number;
+}
+
+/** Every study day from the one containing `from` to the one containing `now`, oldest first. */
+export function studyDaysBetween(from: number, now: number, dayStartHour: number): StudyDayRange[] {
+  const days: StudyDayRange[] = [];
+  for (let start = getStudyDayStart(from, dayStartHour); start <= now;) {
+    const end = studyDayStartBefore(start, dayStartHour, -1);
+    days.push({ key: keyOfLocalDate(new Date(start)), start, end });
+    start = end;
+  }
+  return days;
+}
+
 /**
  * Reviews per study day. Sorted input (as an index delivers it) is counted in one pass: the day
  * boundaries are only recomputed when a timestamp leaves the current day, which keeps 100 000

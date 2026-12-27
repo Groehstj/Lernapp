@@ -43,7 +43,7 @@ Vollständige Anforderungen: [DESIGN.md](DESIGN.md).
 
 ## Verwendete Technologien
 
-React · TypeScript · Vite · Dexie (IndexedDB) · Tailwind CSS · Radix UI · ts-fsrs · react-markdown + KaTeX · pdf.js · Zod · fflate · vite-plugin-pwa · Vitest · Playwright · GitHub Actions · GitHub Pages
+React · TypeScript · Vite · Dexie (IndexedDB) · Tailwind CSS · Radix UI · Recharts · ts-fsrs · react-markdown + KaTeX · pdf.js · Zod · fflate · vite-plugin-pwa · Vitest · Playwright · GitHub Actions · GitHub Pages
 
 Begründungen und Alternativen: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -185,7 +185,7 @@ Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datens
 
 ✅ verfügbar (Phase 5)
 
-**Lernsitzung starten:** In einem Deck tippst du auf **Lernen** (inklusive Unterdecks), auf der Startseite auf **Alle Decks lernen**. **Nach Tags lernen** beschränkt die Sitzung auf Karten, die alle gewählten Tags tragen.
+**Lernsitzung starten:** In einem Deck tippst du auf **Lernen** (inklusive Unterdecks), auf der Startseite auf **Jetzt lernen** (alle Decks). **Nach Tags lernen** beschränkt die Sitzung auf Karten, die alle gewählten Tags tragen.
 
 **Ablauf:** Die Vorderseite erscheint; **Antwort zeigen** deckt Rückseite und Notiz auf. Dann bewertest du mit **Nochmal**, **Schwer**, **Gut** oder **Einfach**; unter jedem Knopf steht, wann die Karte wiederkommt. „Nochmal“ holt die Karte nach wenigen Minuten in derselben Sitzung zurück. Oben siehst du, wie viele neue, lernende und fällige Karten noch offen sind. Die Reihenfolge: lernende Karten, deren Kurzintervall abgelaufen ist, zuerst; danach fällige Wiederholungen (älteste zuerst), neue Karten gleichmäßig dazwischen.
 
@@ -198,6 +198,18 @@ Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datens
 **Einstellungen → Lernen:** neue Karten und Wiederholungen pro Tag (Standard 20 und 200), Tagesziel (leer = alle fälligen Karten plus Limit neuer Karten), Beginn des Lerntags (Standard 04:00 Uhr – bis dahin zählt alles zum Vortag), gewünschte Behaltensquote (70–97 %, Standard 90 %), maximales Intervall und leichtes Streuen der Intervalle. Änderungen gelten ab der nächsten Lernsitzung.
 
 Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Version, bis du die Lernseite verlässt.
+
+---
+
+## Startseite und Statistiken
+
+✅ verfügbar (Phase 6)
+
+**Startseite:** zeigt für heute die fälligen und die noch verfügbaren neuen Karten, wie viele du schon gelernt hast, den Fortschritt beim Tagesziel und **Jetzt lernen**. Darunter stehen deine **Lernserie** (Lerntage in Folge, dazu die längste Serie), die **Lernaktivität** der letzten 12 Monate als Kalender (je dunkler, desto mehr Bewertungen) und der Anteil richtiger Antworten für heute und 7 Tage. Ist ein Backup fällig, steht der Hinweis ganz oben.
+
+**Statistiken** (über **Alle Statistiken**): zusätzlich die 30-Tage-Werte, der **Kartenbestand** nach Lernstand, die **Prognose** fälliger Karten für die nächsten 30 Tage und die **schwierigen Karten** (mindestens dreimal vergessen oder sehr schwer). Jede Karte lässt sich von dort bearbeiten; **Diese Karten lernen** übt sie sofort, auch wenn sie noch nicht fällig sind. Oben wählst du ein Deck (mit Unterdecks) oder alle Decks. Jedes Diagramm hat **Als Tabelle anzeigen**.
+
+„Nochmal“ zählt als falsch, alle anderen Bewertungen als richtig. Ein Lerntag beginnt zur eingestellten Uhrzeit (Standard 04:00 Uhr).
 
 ---
 

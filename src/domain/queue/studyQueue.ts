@@ -79,6 +79,14 @@ export function buildQueue(
   return { learning, reviews, news, newShown: 0, reviewShown: 0 };
 }
 
+/**
+ * F-DASH-07: a session over chosen cards in the given order, whether they are due or not and
+ * beyond the daily limits; FSRS then treats the ratings as early reviews.
+ */
+export function buildFocusQueue(ids: readonly string[]): StudyQueue {
+  return { learning: [], reviews: [...ids], news: [], newShown: 0, reviewShown: 0 };
+}
+
 export function queueCounts(queue: StudyQueue): Record<QueueKind, number> {
   return { learning: queue.learning.length, review: queue.reviews.length, new: queue.news.length };
 }
