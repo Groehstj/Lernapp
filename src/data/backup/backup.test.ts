@@ -13,7 +13,12 @@ import { createDocumentRepository } from '../repositories/documentRepository';
 import { createFlashcardRepository } from '../repositories/flashcardRepository';
 import { createSettingsRepository } from '../repositories/settingsRepository';
 import { packBackup, unpackBackup } from './backupArchive';
-import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupManifest } from './backupFormat';
+import {
+  BACKUP_FORMAT,
+  BACKUP_FORMAT_VERSION,
+  EMPTY_DATASET,
+  type BackupManifest,
+} from './backupFormat';
 
 const T0 = 1_765_000_000_000;
 
@@ -133,6 +138,33 @@ describe('F-BAK-01/02: backup round trip (TESTING.md §4.4)', () => {
 
     expect(await target.documents.get(document.id)).toMatchObject({ title: 'Skript', file: null });
     expect(await target.documentPages.count()).toBe(0);
+  });
+
+  it('keeps the page texts and PDF files of documents that exist after a merge or replace', async () => {
+    const documents = createDocumentRepository(target);
+    const local = await documents.create(
+      {
+        fileName: 'a.pdf',
+        title: 'A',
+        sizeBytes: 4,
+        sha256: 'a'.repeat(64),
+        file: new ArrayBuffer(4),
+      },
+      [{ pageNumber: 1, pageLabel: null, text: 'Seitentext', hasTextLayer: true }],
+      T0,
+    );
+    const backup = unpackBackup(packBackup(await targetBackup.readAll(), manifest())).dataset;
+
+    await targetBackup.restore(EMPTY_DATASET, 'merge', T0 + 1);
+    expect(await documents.hasTexts(local.id)).toBe(true);
+    expect(await documents.hasFile(local.id)).toBe(true);
+
+    await targetBackup.restore(backup, 'replace', T0 + 2);
+    expect(await documents.hasTexts(local.id)).toBe(true);
+
+    await targetBackup.restore(EMPTY_DATASET, 'replace', T0 + 3);
+    expect(await target.documentPages.count()).toBe(0);
+    expect(await target.documentFiles.count()).toBe(0);
   });
 
   it('merge keeps local data and adds the backup content', async () => {

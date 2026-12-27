@@ -3,9 +3,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Dexie } from 'dexie';
 import { LernappDatabase } from '../db';
-import { migrationHistorySchema } from '../schemas';
+import { documentFileSchema, migrationHistorySchema } from '../schemas';
 import { createId } from '../../shared/lib/ids';
-import { IDS, sampleDeck } from '../testRecords';
+import { IDS, sampleDeck, sampleDocument } from '../testRecords';
 import { MIGRATIONS, type RegisteredMigration } from './index';
 
 const SCRIPT_PATTERN = /^V\d{3}__[a-z0-9_]+$/;
@@ -61,6 +61,38 @@ describe('migration registry (DATABASE.md §7 rule 2)', () => {
     expect(files.filter((file) => !file.endsWith('.test')).sort()).toEqual(
       MIGRATIONS.map((migration) => migration.script),
     );
+  });
+});
+
+describe('V002__add_document_files (DATABASE.md §4.9a)', () => {
+  it('moves stored PDF bytes into documentFiles and keeps every document', async () => {
+    const name = `lernapp-test-${createId()}`;
+    const before = openTestDatabase(name, MIGRATIONS.slice(0, 1));
+    const documents = before.table<Record<string, unknown>, string>('documents');
+    await documents.bulkAdd([
+      { ...sampleDocument(), file: new Uint8Array([37, 80, 68, 70]).buffer },
+      { ...sampleDocument(), id: createId(), sha256: 'b'.repeat(64) },
+    ]);
+    before.close();
+
+    const after = openTestDatabase(name, MIGRATIONS);
+    await after.open();
+
+    expect(await after.documents.count()).toBe(2);
+    expect((await after.documents.toArray()).map((document) => document.file)).toEqual([
+      null,
+      null,
+    ]);
+    const files = await after.documentFiles.toArray();
+    expect(files.map((file) => [file.documentId, [...new Uint8Array(file.data)]])).toEqual([
+      [IDS.document, [37, 80, 68, 70]],
+    ]);
+    expect(documentFileSchema.safeParse(files[0]).success).toBe(true);
+    const history = await after.migrationHistory.orderBy('version').toArray();
+    expect(history.map((entry) => [entry.script, entry.kind])).toEqual([
+      ['V001__initial_schema', 'install'],
+      ['V002__add_document_files', 'upgrade'],
+    ]);
   });
 });
 

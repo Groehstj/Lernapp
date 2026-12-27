@@ -88,9 +88,16 @@ export function PdfPicker({ onAdded }: PdfPickerProps) {
           }}
         />
       </div>
+      {/* Announced once; the per-page count below updates silently (a 300-page PDF would
+          otherwise be read out 300 times). */}
       <p role="status" className="text-sm text-text-muted">
-        {progress}
+        {busy ? texts.analyzingStart : ''}
       </p>
+      {progress && progress !== texts.analyzingStart && (
+        <p aria-hidden="true" className="text-sm text-text-muted">
+          {progress}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

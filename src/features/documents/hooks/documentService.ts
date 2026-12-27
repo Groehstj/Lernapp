@@ -56,8 +56,8 @@ export const documentService = {
     const data = await file.arrayBuffer();
     const sha256 = await sha256Of(data);
     const known = await documentRepository.getBySha256(sha256);
-    const hasTexts = known ? (await documentRepository.sourceText(known.id)) !== null : false;
-    if (known?.file && hasTexts) {
+    const hasTexts = known ? await documentRepository.hasTexts(known.id) : false;
+    if (known && hasTexts && (await documentRepository.hasFile(known.id))) {
       return { ok: true, document: known, reused: true };
     }
     let content: PdfContent | null = null;

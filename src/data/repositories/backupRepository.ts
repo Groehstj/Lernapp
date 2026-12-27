@@ -47,12 +47,7 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
       cardScheduling: await database.cardScheduling.toArray(),
       studySessions: await database.studySessions.toArray(),
       reviews: await database.reviews.toArray(),
-      // PDF files are not part of the backup yet (optional in Phase 9); the page texts are not
-      // either (DATABASE.md §4.10), so a restored document is analysed again when chosen.
-      documents: (await database.documents.toArray()).map((document) => ({
-        ...document,
-        file: null,
-      })),
+      documents: await database.documents.toArray(),
       sourceReferences: await database.sourceReferences.toArray(),
       aiGenerations: await database.aiGenerations.toArray(),
       deletions: await database.deletions.toArray(),
@@ -64,8 +59,19 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
     for (const table of backedUpTables()) {
       await table.clear();
     }
-    // Pages belong to the documents that were just removed.
-    await database.documentPages.clear();
+  }
+
+  /**
+   * Page texts and PDF files are device-local and not in the backup: those of documents that
+   * still exist after the restore stay, so quotes can still be checked (DATABASE.md §8.4).
+   */
+  async function pruneDocumentData(documents: readonly { id: string }[]): Promise<void> {
+    const kept = new Set(documents.map((document) => document.id));
+    await database.documentPages.filter((page) => !kept.has(page.documentId)).delete();
+    await database.documentFiles
+      .toCollection()
+      .primaryKeys()
+      .then((ids) => database.documentFiles.bulkDelete(ids.filter((id) => !kept.has(id))));
   }
 
   async function writeAll(dataset: BackupDataset, settings: Settings): Promise<void> {
@@ -93,12 +99,17 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
 
   function restore(dataset: BackupDataset, mode: ImportMode, now: number): Promise<void> {
     return withStorageErrors(`backup restore (${mode})`, () =>
-      database.transaction('rw', [...backedUpTables(), database.documentPages], async () => {
-        const local = await readAllInTransaction();
-        const result = mode === 'replace' ? dataset : mergeDatasets(local, dataset, now);
-        await clearAll();
-        await writeAll(result, settingsFor(result.settings, local.settings, now));
-      }),
+      database.transaction(
+        'rw',
+        [...backedUpTables(), database.documentPages, database.documentFiles],
+        async () => {
+          const local = await readAllInTransaction();
+          const result = mode === 'replace' ? dataset : mergeDatasets(local, dataset, now);
+          await clearAll();
+          await writeAll(result, settingsFor(result.settings, local.settings, now));
+          await pruneDocumentData(result.documents);
+        },
+      ),
     );
   }
 
@@ -106,10 +117,17 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
     return withStorageErrors('delete all data', () =>
       database.transaction(
         'rw',
-        [...backedUpTables(), database.documentPages, database.aiCardCandidates],
+        [
+          ...backedUpTables(),
+          database.documentPages,
+          database.documentFiles,
+          database.aiCardCandidates,
+        ],
         async () => {
           const current = (await database.settings.get(SETTINGS_ID)) ?? null;
           await clearAll();
+          await database.documentPages.clear();
+          await database.documentFiles.clear();
           await database.aiCardCandidates.clear();
           // Onboarding was already seen; only the data goes.
           await database.settings.put({

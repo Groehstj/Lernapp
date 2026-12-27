@@ -9,12 +9,26 @@ export function useDocuments(): SourceDocument[] | undefined {
   return useLiveQuery(() => documentRepository.list());
 }
 
-/** The document, null if it does not exist; undefined while loading. */
-export function useDocument(id: string | null): SourceDocument | null | undefined {
-  return useLiveQuery(
-    async () => (id === null ? null : ((await documentRepository.get(id)) ?? null)),
-    [id],
-  );
+export interface DocumentState {
+  document: SourceDocument;
+  hasFile: boolean;
+  /** False after a restore from a backup: quotes cannot be checked until the PDF is chosen. */
+  hasTexts: boolean;
+}
+
+/** The document with its device-local state, null if it does not exist; undefined while loading. */
+export function useDocumentState(id: string | null): DocumentState | null | undefined {
+  return useLiveQuery(async () => {
+    const document = id === null ? undefined : await documentRepository.get(id);
+    if (!document) {
+      return null;
+    }
+    return {
+      document,
+      hasFile: await documentRepository.hasFile(document.id),
+      hasTexts: await documentRepository.hasTexts(document.id),
+    };
+  }, [id]);
 }
 
 /** F-AI-12: cards whose source is this PDF, in the order they were created. */

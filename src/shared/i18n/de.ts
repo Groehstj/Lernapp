@@ -779,6 +779,8 @@ export const de = {
     verifiedSummary: (verified: number, quotes: number) =>
       `${formatNumber(verified)} von ${formatNumber(quotes)} Zitaten im PDF gefunden.`,
     detach: 'PDF nicht mehr verwenden',
+    textsMissing:
+      'Die Seitentexte dieses PDFs fehlen auf diesem Gerät (z. B. nach einer Wiederherstellung). Wähle das PDF erneut, damit die Zitate geprüft werden.',
     listTitle: 'Hinterlegte Quell-PDFs',
     listEmpty: 'Noch keine PDFs hinterlegt. Du kannst beim Prüfen der Vorschläge ein PDF wählen.',
     open: 'Öffnen',

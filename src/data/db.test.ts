@@ -44,9 +44,9 @@ function defined<T>(value: T | undefined): T {
   return value;
 }
 
-describe('LernappDatabase schema v1', () => {
+describe('LernappDatabase schema', () => {
   it('creates exactly the tables of DATABASE.md §6', () => {
-    expect(db.verno).toBe(1);
+    expect(db.verno).toBe(2);
     expect(db.tables.map((table) => table.name).sort()).toEqual(
       [
         'aiCardCandidates',
@@ -54,6 +54,7 @@ describe('LernappDatabase schema v1', () => {
         'cardScheduling',
         'decks',
         'deletions',
+        'documentFiles',
         'documentPages',
         'documents',
         'flashcardNotes',
@@ -103,13 +104,14 @@ describe('LernappDatabase schema v1', () => {
     expect(storedMediaFields).toEqual(mediaFields);
     expect([...new Uint8Array(storedMediaData)]).toEqual([1, 2, 3]);
 
-    const { file, ...documentFields } = sampleDocument();
-    await db.documents.add({ ...documentFields, file });
-    const { file: storedFile, ...storedDocumentFields } = defined(
-      await db.documents.get(IDS.document),
-    );
-    expect(storedDocumentFields).toEqual(documentFields);
-    expect([...new Uint8Array(defined(storedFile ?? undefined))]).toEqual([37, 80, 68, 70]);
+    await db.documents.add(sampleDocument());
+    expect(await db.documents.get(IDS.document)).toEqual(sampleDocument());
+    await db.documentFiles.add({
+      documentId: IDS.document,
+      data: new Uint8Array([37, 80, 68, 70]).buffer,
+    });
+    const storedPdf = defined(await db.documentFiles.get(IDS.document));
+    expect([...new Uint8Array(storedPdf.data)]).toEqual([37, 80, 68, 70]);
 
     const logId = await db.logs.add(sampleLog());
     expect(typeof logId).toBe('number');

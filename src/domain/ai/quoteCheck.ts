@@ -72,6 +72,7 @@ export function checkQuote(
   if (containsQuote(text, comparableText(quote))) {
     return 'verified';
   }
+  // Only the cited pages: a scan next to them must not hide an invented quote (AI.md §13).
   const scanned = pagesBetween(pageStart, end).some(
     (page) => source.pages.get(page)?.hasTextLayer === false,
   );

@@ -5,8 +5,10 @@ import { createId } from '../../shared/lib/ids';
 import { db as defaultDb, type LernappDatabase } from '../db';
 import {
   createDocumentPageId,
+  documentFileSchema,
   documentPageSchema,
   documentSchema,
+  type DocumentFile,
   type DocumentPage,
   type SourceDocument,
 } from '../schemas';
@@ -26,7 +28,14 @@ export interface DocumentRepository {
   getBySha256(sha256: string): Promise<SourceDocument | undefined>;
   /** F-AI-12: newest first. */
   list(): Promise<SourceDocument[]>;
-  /** Stores the analysed PDF with all page texts in one transaction. */
+  /** Whether the PDF file is stored, without loading its bytes. */
+  hasFile(id: string): Promise<boolean>;
+  /** Whether the page texts exist; they are missing after a restore from a backup. */
+  hasTexts(id: string): Promise<boolean>;
+  /**
+   * Stores the analysed PDF with its file and all page texts in one transaction. A document
+   * with the same checksum stored meanwhile (another tab) is returned instead of a duplicate.
+   */
   create(
     input: DocumentInput,
     pages: readonly AnalyzedPage[],
@@ -59,6 +68,10 @@ function pageCounts(analyzed: readonly AnalyzedPage[]) {
   };
 }
 
+function fileRecord(documentId: string, data: ArrayBuffer): DocumentFile {
+  return parseRecord(documentFileSchema, { documentId, data }, 'document file');
+}
+
 function pageRecords(documentId: string, analyzed: readonly AnalyzedPage[]): DocumentPage[] {
   return analyzed.map((page) =>
     parseRecord(
@@ -72,6 +85,7 @@ function pageRecords(documentId: string, analyzed: readonly AnalyzedPage[]): Doc
 export function createDocumentRepository(database: LernappDatabase): DocumentRepository {
   const documents = database.documents;
   const pages = database.documentPages;
+  const files = database.documentFiles;
 
   async function save(document: SourceDocument, changes: Partial<SourceDocument>, now: number) {
     const record = parseRecord(
@@ -98,14 +112,23 @@ export function createDocumentRepository(database: LernappDatabase): DocumentRep
 
     list: async () => (await documents.orderBy('createdAt').toArray()).reverse(),
 
-    create: (input, analyzed, now) =>
+    hasFile: async (id) => (await files.where('documentId').equals(id).count()) > 0,
+
+    hasTexts: async (id) => (await pages.where('documentId').equals(id).count()) > 0,
+
+    create: ({ file, ...input }, analyzed, now) =>
       withStorageErrors('document create', () =>
-        database.transaction('rw', [documents, pages], async () => {
+        database.transaction('rw', [documents, pages, files], async () => {
+          const existing = await documents.where('sha256').equals(input.sha256).first();
+          if (existing) {
+            return existing;
+          }
           const document = parseRecord(
             documentSchema,
             {
               id: createId(),
               ...input,
+              file: null,
               ...pageCounts(analyzed),
               status: 'ready',
               createdAt: now,
@@ -114,6 +137,7 @@ export function createDocumentRepository(database: LernappDatabase): DocumentRep
             'document',
           );
           await documents.add(document);
+          await files.put(fileRecord(document.id, file));
           await pages.bulkAdd(pageRecords(document.id, analyzed));
           return document;
         }),
@@ -121,20 +145,22 @@ export function createDocumentRepository(database: LernappDatabase): DocumentRep
 
     restoreFile: (id, file, analyzed, now) =>
       withStorageErrors('document restore file', () =>
-        database.transaction('rw', [documents, pages], async () => {
+        database.transaction('rw', [documents, pages, files], async () => {
           const document = await require(id);
+          await files.put(fileRecord(id, file));
           if (!analyzed) {
-            return save(document, { file }, now);
+            return document;
           }
           await pages.bulkPut(pageRecords(id, analyzed));
-          return save(document, { file, ...pageCounts(analyzed) }, now);
+          return save(document, pageCounts(analyzed), now);
         }),
       ),
 
     deleteFile: (id, now) =>
       withStorageErrors('document delete file', () =>
-        database.transaction('rw', documents, async () => {
-          await save(await require(id), { file: null }, now);
+        database.transaction('rw', [documents, files], async () => {
+          await save(await require(id), {}, now);
+          await files.delete(id);
         }),
       ),
 

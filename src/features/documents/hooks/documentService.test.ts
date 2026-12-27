@@ -57,18 +57,19 @@ describe('documentService (F-AI-11/12, AI.md §7)', () => {
     const id = outcome.ok ? outcome.document.id : '';
 
     await documentService.deleteFile(id, NOW + 1);
-    expect((await documentRepository.get(id))?.file).toBeNull();
+    expect(await documentRepository.hasFile(id)).toBe(false);
     expect((await documentRepository.sourceText(id))?.pages.size).toBe(2);
 
     const again = await add(pdfFile('text.pdf'), NOW + 2);
-    expect(again.ok && again.document.file).toBeInstanceOf(ArrayBuffer);
+    expect(again).toMatchObject({ ok: true, reused: true });
+    expect(await documentRepository.hasFile(id)).toBe(true);
   });
 
   it('a document restored from a backup (no file, no page texts) is analysed again', async () => {
     const outcome = await add(pdfFile('mixed.pdf'));
     const id = outcome.ok ? outcome.document.id : '';
     await db.documentPages.clear();
-    await db.documents.update(id, { file: null });
+    await db.documentFiles.clear();
     expect(await documentRepository.sourceText(id)).toBeNull();
 
     const again = await add(pdfFile('mixed.pdf'), NOW + 1);
@@ -76,6 +77,13 @@ describe('documentService (F-AI-11/12, AI.md §7)', () => {
     expect(again).toMatchObject({ ok: true, reused: true });
     expect((await documentRepository.sourceText(id))?.pages.size).toBe(3);
     expect((await documentRepository.get(id))?.scannedPageCount).toBe(1);
+  });
+
+  it('two analyses of the same PDF at once store it only once', async () => {
+    const [first, second] = await Promise.all([add(pdfFile('text.pdf')), add(pdfFile('text.pdf'))]);
+
+    expect(first.ok && second.ok && first.document.id === second.document.id).toBe(true);
+    expect(await db.documents.count()).toBe(1);
   });
 
   it('rejects password protection, broken files and files over 50 MB with a message', async () => {

@@ -1,21 +1,35 @@
-import type { AIGeneration, SourceDocument } from '../../../data/schemas';
+import type { AIGeneration } from '../../../data/schemas';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
 import { Button, Card, Select } from '../../../shared/ui';
 import { PdfPicker } from '../../documents/components/PdfPicker';
-import { useDocument, useDocuments } from '../../documents/hooks/useDocuments';
+import {
+  useDocuments,
+  useDocumentState,
+  type DocumentState,
+} from '../../documents/hooks/useDocuments';
 import { aiImportService } from '../hooks/aiImportService';
 import { useCandidates } from '../hooks/useAiImport';
 
 const texts = de.documents;
 
+function useAttach(generation: AIGeneration) {
+  const runAction = useRunAction();
+  return async (documentId: string, message?: string) => {
+    await runAction(() => aiImportService.setDocument(generation.id, documentId, Date.now()), {
+      ...(message !== undefined && { successMessage: message }),
+    });
+  };
+}
+
 function AttachedDocument({
   generation,
-  document,
+  state: { document, hasTexts },
 }: {
   generation: AIGeneration;
-  document: SourceDocument;
+  state: DocumentState;
 }) {
+  const attach = useAttach(generation);
   const runAction = useRunAction();
   const candidates = useCandidates(generation.id) ?? [];
   const quotes = candidates.filter((candidate) => candidate.quote !== null);
@@ -28,9 +42,17 @@ function AttachedDocument({
       {document.scannedPageCount > 0 && (
         <p className="text-sm text-text-muted">{texts.scannedPages(document.scannedPageCount)}</p>
       )}
-      <p aria-live="polite" className="text-sm">
-        {texts.verifiedSummary(verified, quotes.length)}
-      </p>
+      {hasTexts ? (
+        <p aria-live="polite" className="text-sm">
+          {texts.verifiedSummary(verified, quotes.length)}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-warning">{texts.textsMissing}</p>
+          {/* Choosing the same PDF analyses it again and re-runs the checks. */}
+          <PdfPicker onAdded={(added) => attach(added.id, texts.added)} />
+        </>
+      )}
       <div>
         <Button
           variant="secondary"
@@ -46,14 +68,8 @@ function AttachedDocument({
 }
 
 function ChooseDocument({ generation }: { generation: AIGeneration }) {
-  const runAction = useRunAction();
+  const attach = useAttach(generation);
   const documents = useDocuments() ?? [];
-
-  async function attach(documentId: string, message?: string) {
-    await runAction(() => aiImportService.setDocument(generation.id, documentId, Date.now()), {
-      ...(message !== undefined && { successMessage: message }),
-    });
-  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -84,7 +100,7 @@ function ChooseDocument({ generation }: { generation: AIGeneration }) {
 
 /** Step 4 (DESIGN.md §8): the optional source PDF that quotes and pages are checked against. */
 export function SourcePdfStep({ generation }: { generation: AIGeneration }) {
-  const document = useDocument(generation.documentId);
+  const state = useDocumentState(generation.documentId);
   return (
     <Card>
       <section aria-labelledby="ai-step4" className="flex flex-col gap-3">
@@ -92,10 +108,10 @@ export function SourcePdfStep({ generation }: { generation: AIGeneration }) {
           {texts.stepTitle}
         </h2>
         <p className="text-sm text-text-muted">{texts.stepIntro}</p>
-        {document ? (
-          <AttachedDocument generation={generation} document={document} />
+        {state ? (
+          <AttachedDocument generation={generation} state={state} />
         ) : (
-          document === null && <ChooseDocument generation={generation} />
+          state === null && <ChooseDocument generation={generation} />
         )}
       </section>
     </Card>

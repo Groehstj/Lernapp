@@ -8,6 +8,7 @@ import type {
   CardScheduling,
   Deck,
   Deletion,
+  DocumentFile,
   DocumentPage,
   Flashcard,
   FlashcardNote,
@@ -55,6 +56,7 @@ export class LernappDatabase extends Dexie {
   reviews!: Table<Review, string>;
   documents!: Table<SourceDocument, string>;
   documentPages!: Table<DocumentPage, string>;
+  documentFiles!: Table<DocumentFile, string>;
   sourceReferences!: Table<SourceReference, string>;
   aiGenerations!: Table<AIGeneration, string>;
   aiCardCandidates!: Table<AICardCandidate, string>;

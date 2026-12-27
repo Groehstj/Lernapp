@@ -14,18 +14,18 @@ import {
   usePageTitleOverride,
 } from '../../shared/ui';
 import { documentService } from './hooks/documentService';
-import { useDocument, useDocumentCards } from './hooks/useDocuments';
+import { useDocumentCards, useDocumentState, type DocumentState } from './hooks/useDocuments';
 
 const texts = de.documents;
 
-function Details({ document }: { document: SourceDocument }) {
+function Details({ document, hasFile }: DocumentState) {
   const rows: [string, string][] = [
     [texts.fileName, document.fileName],
     [texts.pageCount, formatNumber(document.pageCount)],
     [texts.scanned, formatNumber(document.scannedPageCount)],
     [texts.size, formatBytes(document.sizeBytes)],
     [texts.addedAt, formatDate(document.createdAt)],
-    [texts.fileState, document.file ? texts.fileStored : texts.fileDeleted],
+    [texts.fileState, hasFile ? texts.fileStored : texts.fileDeleted],
   ];
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -103,13 +103,13 @@ function DocumentCards({ documentId }: { documentId: string }) {
 /** F-AI-12: one source PDF, the cards created from it, and deleting its file. */
 export function DocumentPage() {
   const { documentId = '' } = useParams();
-  const document = useDocument(documentId);
-  usePageTitleOverride(document?.title);
+  const state = useDocumentState(documentId);
+  usePageTitleOverride(state?.document.title);
 
-  if (document === undefined) {
+  if (state === undefined) {
     return <p className="text-text-muted">{de.ui.loading}</p>;
   }
-  if (document === null) {
+  if (state === null) {
     return (
       <EmptyState
         title={texts.notFoundTitle}
@@ -125,14 +125,14 @@ export function DocumentPage() {
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3">
-        <Details document={document} />
-        {document.file && (
+        <Details {...state} />
+        {state.hasFile && (
           <div>
-            <DeleteFileButton document={document} />
+            <DeleteFileButton document={state.document} />
           </div>
         )}
       </Card>
-      <DocumentCards documentId={document.id} />
+      <DocumentCards documentId={state.document.id} />
     </div>
   );
 }
