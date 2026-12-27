@@ -58,6 +58,15 @@ function rankedTrigrams(texts: readonly string[]): number[][] {
 }
 
 /**
+ * ⌈threshold · size⌉: how many trigrams a set of this size must share to reach the threshold.
+ * Floating point makes 0.56 · 25 = 14.000000000000002; without the tolerance the prefix would be
+ * one too short and an exact boundary pair would be missed.
+ */
+export function minSharedTrigrams(threshold: number, size: number): number {
+  return Math.ceil(threshold * size - 1e-9);
+}
+
+/**
  * For each candidate: is its front at least `threshold` similar (trigram Jaccard, AI.md §8) to
  * an existing card or to an earlier candidate? Only the later of two similar candidates is
  * marked, so one of them stays preselected.
@@ -73,7 +82,7 @@ export function findDuplicates(
   threshold: number,
 ): boolean[] {
   const sets = rankedTrigrams([...existing, ...candidates]);
-  const prefixLength = (size: number) => size - Math.ceil(threshold * size) + 1;
+  const prefixLength = (size: number) => size - minSharedTrigrams(threshold, size) + 1;
   const index = new Map<number, number[]>();
   const add = (id: number) => {
     const set = sets[id] ?? [];
@@ -92,7 +101,10 @@ export function findDuplicates(
 
   const isSimilar = (a: readonly number[], b: readonly number[]) => {
     // Jaccard ≥ t is impossible when one set is much larger than the other.
-    if (b.length < threshold * a.length || a.length < threshold * b.length) {
+    if (
+      b.length < minSharedTrigrams(threshold, a.length) ||
+      a.length < minSharedTrigrams(threshold, b.length)
+    ) {
       return false;
     }
     const shared = sharedCount(a, b);

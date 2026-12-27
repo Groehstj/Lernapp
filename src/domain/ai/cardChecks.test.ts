@@ -3,7 +3,7 @@ import { checkQuality, isNoticeable, prepareCard, type CardContent } from './car
 import { nextPageRange } from './pageRange';
 import { parseResponse } from './parseResponse';
 import { sanitizeCardText } from './sanitize';
-import { findDuplicates, trigrams } from './similarity';
+import { findDuplicates, minSharedTrigrams, trigrams } from './similarity';
 
 function cardsOf(fixture: string): unknown[] {
   const result = parseResponse(aiFixture(fixture));
@@ -123,6 +123,13 @@ describe('findDuplicates', () => {
     expect(findDuplicates(candidates, existing, 0.85)).toEqual(expected);
     expect(expected).toContain(true);
     expect(expected).toContain(false);
+  });
+
+  it('needs exactly ⌈t · size⌉ shared trigrams, despite floating point', () => {
+    expect(minSharedTrigrams(0.56, 25)).toBe(14);
+    expect(minSharedTrigrams(0.55, 100)).toBe(55);
+    expect(minSharedTrigrams(0.85, 20)).toBe(17);
+    expect(minSharedTrigrams(0.85, 21)).toBe(18);
   });
 
   it('ignores case, accents and punctuation', () => {
