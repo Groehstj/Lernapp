@@ -1,13 +1,12 @@
 import { fsrs, Rating as FsrsRating, State, type Card, type Grade } from 'ts-fsrs';
 import type { CardScheduling, Rating, Review } from '../../data/schemas';
+import { DAY_MS } from '../../shared/lib/time';
 
 /**
  * The only place that knows ts-fsrs (ADR-05). Everything else works with CardScheduling and
  * plain timestamps, so a library update or replacement stays inside this module.
  */
 export const SCHEDULER_VERSION = 'ts-fsrs-5.4.2';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const RATINGS: readonly Rating[] = [1, 2, 3, 4];
 

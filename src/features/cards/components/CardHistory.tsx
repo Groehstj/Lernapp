@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { de } from '../../../shared/i18n/de';
 import { formatDateTime, formatInterval } from '../../../shared/i18n/format';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
+import { DAY_MS } from '../../../shared/lib/time';
 import { Button, ConfirmDialog } from '../../../shared/ui';
 import { cardHistoryService } from '../hooks/cardHistoryService';
 
 const texts = de.history;
-const DAY_MS = 86_400_000;
 
 /** F-HIST-02 and F-CARD-13: the card's reviews, newest first, and resetting its progress. */
 export function CardHistory({ cardId }: { cardId: string }) {

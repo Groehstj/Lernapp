@@ -1,8 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { cardPath, STUDY_DECK_PARAM, STUDY_TAGS_PARAM } from '../../app/paths';
-import { studyRepository } from '../../data/repositories/studyRepository';
 import type { Flashcard, Rating } from '../../data/schemas';
 import { queueCounts } from '../../domain/queue/studyQueue';
 import { RATINGS } from '../../domain/scheduling/fsrsScheduler';
@@ -13,28 +11,12 @@ import { Button, buttonClasses, Card, cn } from '../../shared/ui';
 import { useMediaUrls } from '../cards/hooks/useCardAttachments';
 import { SessionSummary } from './components/SessionSummary';
 import { StudyNote } from './components/StudyNote';
-import { studyService, type SessionState } from './hooks/studyService';
+import type { SessionState } from './hooks/studyService';
+import { useRatingIntervals } from './hooks/useRatingIntervals';
 import { useStudySession, type StudySession } from './hooks/useStudySession';
 
 const texts = de.study;
 const NO_PENDING_IMAGES: never[] = [];
-
-/** Intervals for the four buttons (F-STUDY-04); recomputed when the card's state changes. */
-function useRatingIntervals(cardId: string): Record<Rating, number> | undefined {
-  return useLiveQuery(async () => {
-    const scheduling = await studyRepository.getScheduling(cardId);
-    if (!scheduling) {
-      return undefined;
-    }
-    const preview = await studyService.preview(scheduling);
-    return {
-      1: preview[1].intervalMs,
-      2: preview[2].intervalMs,
-      3: preview[3].intervalMs,
-      4: preview[4].intervalMs,
-    };
-  }, [cardId]);
-}
 
 function Progress({ state }: { state: SessionState }) {
   const counts = queueCounts(state.queue);
@@ -95,7 +77,8 @@ function isTyping(target: EventTarget | null): boolean {
 function useStudyKeys(session: StudySession, onEditNote: () => void, noteEditing: boolean) {
   useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (noteEditing || event.altKey || event.metaKey) {
+      // A held key repeats: one press must never reveal and then rate card after card.
+      if (event.repeat || noteEditing || event.altKey || event.metaKey) {
         return;
       }
       if (event.ctrlKey) {

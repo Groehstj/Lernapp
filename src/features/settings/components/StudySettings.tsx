@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SettingsPatch } from '../../../data/repositories/settingsRepository';
-import type { Settings } from '../../../data/schemas';
+import { DESIRED_RETENTION_MAX, DESIRED_RETENTION_MIN, type Settings } from '../../../data/schemas';
 import { de } from '../../../shared/i18n/de';
 import { Select, Switch, TextField } from '../../../shared/ui';
 import { useSettings, useUpdateSettings } from '../hooks/useSettings';
@@ -9,8 +9,8 @@ const texts = de.settings.study;
 const MAX_LIMIT = 9_999;
 const MAX_INTERVAL_DAYS = 36_500;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-const RETENTION_MIN = 70;
-const RETENTION_MAX = 97;
+const RETENTION_MIN = Math.round(DESIRED_RETENTION_MIN * 100);
+const RETENTION_MAX = Math.round(DESIRED_RETENTION_MAX * 100);
 
 type NumberKey = 'newCardsPerDay' | 'reviewsPerDay' | 'maximumIntervalDays';
 
@@ -81,8 +81,10 @@ export function StudySettings() {
   const retentionPercent = retention ?? Math.round(settings.desiredRetention * 100);
   const saveRetention = () => {
     if (retention !== null) {
-      void update({ desiredRetention: retention / 100 }).then(() => {
-        setRetention(null);
+      void update({ desiredRetention: retention / 100 }).then((saved) => {
+        if (saved) {
+          setRetention(null);
+        }
       });
     }
   };

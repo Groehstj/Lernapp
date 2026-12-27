@@ -80,8 +80,20 @@ test('F-STUDY-11: can be studied with the keyboard', async ({ page, isMobile }) 
   await page.goto('./#/lernen');
 
   await expect(front(page)).toContainText('Fe');
-  await page.keyboard.press('Space');
+  // Holding the key repeats it; that must only reveal, never rate as well.
+  await page.keyboard.down('Space');
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
   await expect(page.getByRole('region', { name: 'Rückseite' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Noch offen' })).toContainText('Neu 1');
+
+  // Nothing to undo yet: the answer stays open and no success message appears.
+  await page.keyboard.press('Control+z');
+  await expect(page.getByRole('region', { name: 'Rückseite' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /Notifications/ }).getByText(/rückgängig gemacht/),
+  ).toHaveCount(0);
+
   await page.keyboard.press('1');
   await expect(page.getByRole('region', { name: 'Noch offen' })).toContainText('Lernend 1');
   await page.keyboard.press('Control+z');
