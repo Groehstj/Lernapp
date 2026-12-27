@@ -7,7 +7,6 @@ import { settingsRepository } from '../../../data/repositories/settingsRepositor
 import { studyRepository } from '../../../data/repositories/studyRepository';
 import {
   cardSchedulingSchema,
-  createDefaultSettings,
   type CardScheduling,
   type Rating,
   type Settings,
@@ -211,9 +210,8 @@ export const studyService = {
       return undefined;
     }
     const now = Date.now();
-    // Runs inside a live query, which may only read: ensure() would open a write transaction.
-    // The session start has already created the settings; defaults only guard a race.
-    const settings = (await settingsRepository.get()) ?? createDefaultSettings('', now);
+    // Runs inside a live query; the session start has already created the settings.
+    const settings = await settingsRepository.read(now);
     return createScheduler(schedulerOptionsOf(settings)).preview(scheduling, now);
   },
 

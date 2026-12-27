@@ -10,7 +10,7 @@ import { TagsPage } from '../features/tags/TagsPage';
 import { de } from '../shared/i18n/de';
 import { Layout, type RouteHandle } from './Layout';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { AiCardsPage } from '../features/ai-import/AiCardsPage';
 import { StartPage } from './pages/StartPage';
 import { PATHS } from './paths';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
@@ -64,7 +64,7 @@ export const routes: RouteObject[] = [
       areaRoute('tags', de.pages.tags.title, { path: PATHS.tags, element: <TagsPage /> }),
       areaRoute('aiCards', de.pages.aiCards.title, {
         path: PATHS.aiCards,
-        element: <PlaceholderPage texts={de.pages.aiCards} />,
+        element: <AiCardsPage />,
       }),
       areaRoute('search', de.pages.search.title, {
         path: PATHS.search,

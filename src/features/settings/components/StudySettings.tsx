@@ -4,13 +4,12 @@ import { DESIRED_RETENTION_MAX, DESIRED_RETENTION_MIN, type Settings } from '../
 import { de } from '../../../shared/i18n/de';
 import { Select, Switch, TextField } from '../../../shared/ui';
 import { useSettings, useUpdateSettings } from '../hooks/useSettings';
+import { PercentSlider } from './PercentSlider';
 
 const texts = de.settings.study;
 const MAX_LIMIT = 9_999;
 const MAX_INTERVAL_DAYS = 36_500;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-const RETENTION_MIN = Math.round(DESIRED_RETENTION_MIN * 100);
-const RETENTION_MAX = Math.round(DESIRED_RETENTION_MAX * 100);
 
 const WHOLE_NUMBER = /^\d+$/;
 
@@ -104,20 +103,9 @@ function NumberSetting({
 export function StudySettings() {
   const settings = useSettings();
   const update = useUpdateSettings();
-  const [retention, setRetention] = useState<number | null>(null);
   if (!settings) {
     return <p className="text-text-muted">{de.ui.loading}</p>;
   }
-  const retentionPercent = retention ?? Math.round(settings.desiredRetention * 100);
-  const saveRetention = () => {
-    if (retention !== null) {
-      void update({ desiredRetention: retention / 100 }).then((saved) => {
-        if (saved) {
-          setRetention(null);
-        }
-      });
-    }
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -163,34 +151,14 @@ export function StudySettings() {
           </option>
         ))}
       </Select>
-      <div className="flex flex-col gap-1">
-        <div className="flex justify-between">
-          <label htmlFor="desired-retention" className="font-medium">
-            {texts.desiredRetention}
-          </label>
-          <output htmlFor="desired-retention">{texts.retentionValue(retentionPercent)}</output>
-        </div>
-        <input
-          id="desired-retention"
-          type="range"
-          min={RETENTION_MIN}
-          max={RETENTION_MAX}
-          step={1}
-          value={retentionPercent}
-          aria-describedby="desired-retention-hint"
-          aria-valuetext={texts.retentionValue(retentionPercent)}
-          className="min-h-11 accent-accent"
-          onChange={(event) => {
-            setRetention(Number(event.target.value));
-          }}
-          onPointerUp={saveRetention}
-          onKeyUp={saveRetention}
-          onBlur={saveRetention}
-        />
-        <p id="desired-retention-hint" className="text-sm text-text-muted">
-          {texts.retentionHint}
-        </p>
-      </div>
+      <PercentSlider
+        label={texts.desiredRetention}
+        hint={texts.retentionHint}
+        value={settings.desiredRetention}
+        min={DESIRED_RETENTION_MIN}
+        max={DESIRED_RETENTION_MAX}
+        onSave={(desiredRetention) => update({ desiredRetention })}
+      />
       <NumberSetting
         settings={settings}
         field="maximumIntervalDays"

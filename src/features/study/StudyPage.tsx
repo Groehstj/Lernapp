@@ -15,6 +15,7 @@ import { MarkdownView } from '../../shared/markdown/MarkdownView';
 import { Button, buttonClasses, Card, cn, LEARNING_STATE_COLORS } from '../../shared/ui';
 import { useMediaUrls } from '../cards/hooks/useCardAttachments';
 import { SessionSummary } from './components/SessionSummary';
+import { CardSources } from '../ai-import/components/CardSources';
 import { StudyNote } from './components/StudyNote';
 import type { SessionState } from './hooks/studyService';
 import { useRatingIntervals } from './hooks/useRatingIntervals';
@@ -152,6 +153,7 @@ function StudyView({ session, card }: { session: StudySession; card: Flashcard }
                 <MarkdownView markdown={card.back} mediaUrls={mediaUrls} />
               </section>
               <StudyNote cardId={card.id} editing={noteEditing} onEditingChange={setNoteEditing} />
+              <CardSources cardId={card.id} />
             </>
           )}
         </div>

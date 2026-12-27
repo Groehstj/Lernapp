@@ -1,6 +1,6 @@
 import { CARD_LIMITS, LONG_BACK_LENGTH, rawCardSchema } from './importFormat';
 import { sanitizeCardText } from './sanitize';
-import { comparableText } from './similarity';
+import { comparableText, findDuplicates } from './similarity';
 
 /** AI.md §8, in the order they are shown. */
 export const QUALITY_ISSUES = [
@@ -41,7 +41,8 @@ export interface PreparedCard {
 }
 
 export interface QualityContext {
-  validationErrors: readonly CardField[];
+  /** Field names; stored candidates keep them as plain strings. */
+  validationErrors: readonly string[];
   sanitized: boolean;
   duplicate: boolean;
   /** Page count of the source PDF; null without one (Phase 8). */
@@ -71,6 +72,9 @@ export function validateContent(content: CardContent): CardField[] {
   const errors: CardField[] = [];
   if (outside(content.front, CARD_LIMITS.front)) errors.push('front');
   if (outside(content.back, CARD_LIMITS.back)) errors.push('back');
+  // Typed pages are whole numbers, but a page below 1 cannot exist.
+  if (content.pageStart !== null && content.pageStart < 1) errors.push('pageStart');
+  if (content.pageEnd !== null && content.pageEnd < 1) errors.push('pageEnd');
   if (
     content.pageStart !== null &&
     content.pageEnd !== null &&
@@ -80,7 +84,7 @@ export function validateContent(content: CardContent): CardField[] {
   }
   if (content.quote !== null && outside(content.quote, CARD_LIMITS.quote)) errors.push('quote');
   if (content.topic !== null && outside(content.topic, CARD_LIMITS.topic)) errors.push('topic');
-  return errors;
+  return [...new Set(errors)];
 }
 
 /**
@@ -135,4 +139,36 @@ export function checkQuality(content: CardContent, context: QualityContext): Qua
   if (context.sanitized) issues.add('CONTENT_SANITIZED');
   if (content.back.length > LONG_BACK_LENGTH) issues.add('TOO_LONG');
   return QUALITY_ISSUES.filter((issue) => issues.has(issue));
+}
+
+/** A card as the checks see it: content, its validation result and whether it was cleaned. */
+export interface AssessedCard {
+  content: CardContent;
+  validationErrors: readonly string[];
+  sanitized: boolean;
+}
+
+/**
+ * Quality issues of all cards of one import together, because duplicates depend on the other
+ * cards and on the target deck (AI.md §8). Runs again when the deck changes or a card is edited.
+ */
+export function assessCards(
+  cards: readonly AssessedCard[],
+  existingFronts: readonly string[],
+  threshold: number,
+  pageCount: number | null,
+): QualityIssue[][] {
+  const duplicates = findDuplicates(
+    cards.map((card) => card.content.front),
+    existingFronts,
+    threshold,
+  );
+  return cards.map((card, index) =>
+    checkQuality(card.content, {
+      validationErrors: card.validationErrors,
+      sanitized: card.sanitized,
+      duplicate: duplicates[index] ?? false,
+      pageCount,
+    }),
+  );
 }
