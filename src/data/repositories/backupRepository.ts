@@ -1,4 +1,4 @@
-import { attachRoots, copyAsNew } from '../../domain/backup/deckExchange';
+import { attachRoots, copyAsNew, prepareDeckMerge } from '../../domain/backup/deckExchange';
 import { mergeDatasets } from '../../domain/merge/mergeDatasets';
 import { createId } from '../../shared/lib/ids';
 import { db as defaultDb, type LernappDatabase } from '../db';
@@ -189,9 +189,10 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
       `deck import (${mode})`,
       (local) => {
         const attached = attachRoots(dataset, rootDeckIds, new Set(local.decks.map((d) => d.id)));
-        const incoming =
+        const copied =
           mode === 'asNew' ? copyAsNew(attached, rootDeckIds, local.decks, createId) : attached;
-        return mergeDatasets(local, incoming, now);
+        const prepared = prepareDeckMerge(local, copied);
+        return mergeDatasets(prepared.local, prepared.incoming, now);
       },
       [],
       now,

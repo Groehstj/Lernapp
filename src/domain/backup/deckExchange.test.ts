@@ -18,7 +18,14 @@ import {
 } from '../../data/testRecords';
 import { createId } from '../../shared/lib/ids';
 import { mediaMarkdown } from '../cards/mediaReferences';
-import { attachRoots, copyAsNew, deckFileName, selectDeck, uniqueDeckName } from './deckExchange';
+import {
+  attachRoots,
+  copyAsNew,
+  deckFileName,
+  prepareDeckMerge,
+  selectDeck,
+  uniqueDeckName,
+} from './deckExchange';
 
 const SUB = '0c6f6c1e-3c1a-4c6e-9a43-2f1d3c4b5a62';
 const OTHER = '0d6f6c1e-3c1a-4c6e-9a43-2f1d3c4b5a63';
@@ -161,5 +168,30 @@ describe('uniqueDeckName and deckFileName', () => {
       'lernapp-deck-grosse-masse-u1-2026-12-27.zip',
     );
     expect(deckFileName('???', Date.UTC(2026, 0, 5, 12))).toBe('lernapp-deck-deck-2026-01-05.zip');
+  });
+});
+
+describe('prepareDeckMerge (DATABASE.md §8.4)', () => {
+  it('drops local tombstones of the imported records and keeps local shared records', () => {
+    const local: BackupDataset = {
+      ...EMPTY_DATASET,
+      tags: [{ ...sampleTag(), name: 'Lokal', updatedAt: 1 }],
+      documents: [{ ...sampleDocument(), title: 'Lokal' }],
+      deletions: [
+        { id: `deck:${IDS.deck}`, entityType: 'deck', entityId: IDS.deck, deletedAt: 9e12 },
+        { id: `deck:${OTHER}`, entityType: 'deck', entityId: OTHER, deletedAt: 9e12 },
+      ],
+    };
+    const incoming = selectDeck(library(), IDS.deck, false);
+    const newTag = { ...sampleTag(), id: createId(), name: 'Neu', nameNormalized: 'neu' };
+
+    const prepared = prepareDeckMerge(local, {
+      ...incoming,
+      tags: [{ ...sampleTag(), name: 'Fremd', updatedAt: 9e12 }, newTag],
+    });
+
+    expect(prepared.local.deletions.map((entry) => entry.entityId)).toEqual([OTHER]);
+    expect(prepared.incoming.tags).toEqual([newTag]);
+    expect(prepared.incoming.documents).toEqual([]);
   });
 });

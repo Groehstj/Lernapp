@@ -18,7 +18,10 @@ import type { DocumentFile } from '../../../data/schemas';
 import { deckFileName, selectDeck } from '../../../domain/backup/deckExchange';
 import { backupFileName } from '../../../domain/backup/backupReminder';
 import { APP_VERSION } from '../../../shared/lib/appVersion';
+import { de } from '../../../shared/i18n/de';
+import { ValidationError } from '../../../shared/lib/errors';
 import { readFileBytes } from '../../../shared/lib/fileShare';
+import { sha256Hex } from '../../../shared/lib/sha256';
 import { logger } from '../../../shared/lib/logger';
 import { documentService } from '../../documents/hooks/documentService';
 
@@ -31,7 +34,7 @@ async function pack(
   options: ManifestOptions,
   documentFiles: readonly DocumentFile[],
   now: number,
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
   const settings = await settingsRepository.ensure(now);
   return packBackup(
     dataset,
@@ -50,8 +53,33 @@ async function pack(
   );
 }
 
-function zipFile(bytes: Uint8Array, name: string): File {
-  return new File([bytes.slice()], name, { type: 'application/zip' });
+function zipFile(bytes: Uint8Array<ArrayBuffer>, name: string): File {
+  return new File([bytes], name, { type: 'application/zip' });
+}
+
+/** A deck file must never replace all data, nor a full backup be imported as a deck. */
+function requireScope(backup: UnpackedBackup, scope: BackupManifest['scope']): void {
+  if (backup.manifest.scope !== scope) {
+    throw new ValidationError({
+      detail: `expected a ${scope} backup, got ${backup.manifest.scope}`,
+      userMessage: de.backup.errors.wrongScope,
+    });
+  }
+}
+
+/** Included PDFs must be the documents' files, not just files of the same size. */
+async function checkPdfChecksums(backup: UnpackedBackup): Promise<void> {
+  const expected = new Map(
+    backup.dataset.documents.map((document) => [document.id, document.sha256]),
+  );
+  for (const file of backup.documentFiles) {
+    if ((await sha256Hex(file.data)) !== expected.get(file.documentId)) {
+      throw new ValidationError({
+        detail: `pdf ${file.documentId} has a different checksum`,
+        userMessage: de.backup.errors.badDocument,
+      });
+    }
+  }
 }
 
 /** Restored PDFs get their page texts in the background, so the import itself stays quick. */
@@ -104,10 +132,13 @@ export const backupService = {
 
   /** Validation steps 1–4; nothing is written (F-BAK-04). */
   async readBackupFile(file: Blob): Promise<UnpackedBackup> {
-    return unpackBackup(await readFileBytes(file));
+    const backup = unpackBackup(await readFileBytes(file));
+    await checkPdfChecksums(backup);
+    return backup;
   },
 
   async restore(backup: UnpackedBackup, mode: ImportMode): Promise<void> {
+    requireScope(backup, 'full');
     await backupRepository.restore(backup.dataset, mode, Date.now(), backup.documentFiles);
     if (backup.documentFiles.length > 0) {
       analyzeRestoredPdfs();
@@ -115,8 +146,9 @@ export const backupService = {
   },
 
   /** F-BAK-07 */
-  importDeck(backup: UnpackedBackup, mode: DeckImportMode): Promise<void> {
-    return backupRepository.importDeck(
+  async importDeck(backup: UnpackedBackup, mode: DeckImportMode): Promise<void> {
+    requireScope(backup, 'deck');
+    await backupRepository.importDeck(
       backup.dataset,
       backup.manifest.rootDeckIds,
       mode,

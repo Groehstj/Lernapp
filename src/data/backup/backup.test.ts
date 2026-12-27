@@ -389,3 +389,31 @@ describe('F-BAK-01: backup with source PDFs', () => {
     expectRejected(packBackup(dataset, manifest(), files), de.backup.errors.badDocument);
   });
 });
+
+describe('F-BAK-07: a deck import only adds', () => {
+  it('brings back a deck deleted here and leaves a local tag of the same id as it is', async () => {
+    await fillSource();
+    const [deck] = await source.decks.toArray();
+    const backup = await deckBackup(deck?.id ?? '', true);
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 1);
+    const [tag] = await target.tags.toArray();
+    if (!tag) {
+      throw new Error('the import brought no tag');
+    }
+    // An older local rename: a newer tag in the file must still not overwrite it.
+    await target.tags.put({
+      ...tag,
+      name: 'Klausur',
+      nameNormalized: 'klausur',
+      updatedAt: T0 - 1,
+    });
+    await createDeckRepository(target).remove(deck?.id ?? '', T0 + 2);
+    expect(await target.flashcards.count()).toBe(0);
+
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 3);
+
+    expect(await target.decks.count()).toBe(1);
+    expect(await target.flashcards.count()).toBe(1);
+    expect((await target.tags.toArray()).map((entry) => entry.name)).toEqual(['Klausur']);
+  });
+});

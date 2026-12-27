@@ -611,6 +611,8 @@ export const de = {
       newerVersion:
         'Das Backup stammt aus einer neueren App-Version. Bitte aktualisiere die App und versuche es erneut.',
       badDocument: 'Eine PDF-Datei im Backup passt zu keinem Dokument. Es wurde nichts verändert.',
+      wrongScope:
+        'Diese Datei passt nicht zu dieser Art des Imports. Bitte wähle die Datei erneut.',
       invalidData: (file: string) =>
         `Das Backup ist beschädigt: Die Daten in „${file}“ sind ungültig. Es wurde nichts verändert.`,
       missingMedia: 'Im Backup fehlt mindestens ein Bild. Es wurde nichts verändert.',

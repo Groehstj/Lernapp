@@ -73,6 +73,42 @@ export function attachRoots(
   };
 }
 
+/**
+ * A deck import only adds to what is here (DATABASE.md §8.4): importing a deck on purpose
+ * restores it even if it was deleted here, so local tombstones of its records are dropped; tags
+ * and documents shared with other local cards keep their local version and are only added when
+ * missing.
+ */
+export function prepareDeckMerge(
+  local: BackupDataset,
+  incoming: BackupDataset,
+): { local: BackupDataset; incoming: BackupDataset } {
+  const incomingIds = new Set(
+    [
+      ...incoming.decks,
+      ...incoming.flashcards,
+      ...incoming.flashcardNotes,
+      ...incoming.media,
+      ...incoming.sourceReferences,
+    ]
+      .map((record) => record.id)
+      .concat(incoming.cardScheduling.map((entry) => entry.flashcardId)),
+  );
+  const localTagIds = new Set(local.tags.map((tag) => tag.id));
+  const localDocumentIds = new Set(local.documents.map((document) => document.id));
+  return {
+    local: {
+      ...local,
+      deletions: local.deletions.filter((deletion) => !incomingIds.has(deletion.entityId)),
+    },
+    incoming: {
+      ...incoming,
+      tags: incoming.tags.filter((tag) => !localTagIds.has(tag.id)),
+      documents: incoming.documents.filter((document) => !localDocumentIds.has(document.id)),
+    },
+  };
+}
+
 /** "Biologie" → "Biologie (2)", "Biologie (3)" … until the name is free among the siblings. */
 export function uniqueDeckName(name: string, takenNormalized: ReadonlySet<string>): string {
   if (!takenNormalized.has(normalizeName(name))) {

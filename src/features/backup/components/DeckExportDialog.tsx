@@ -25,7 +25,8 @@ export function DeckExportDialog({ deck, onClose }: { deck: Deck; onClose: () =>
         open={readyFile === null}
         presentation="sheet"
         onOpenChange={(open) => {
-          if (!open) {
+          // While packing, closing would drop the finished file.
+          if (!open && !busy) {
             onClose();
           }
         }}
@@ -33,7 +34,7 @@ export function DeckExportDialog({ deck, onClose }: { deck: Deck; onClose: () =>
         description={texts.description}
         footer={
           <>
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" disabled={busy} onClick={onClose}>
               {texts.cancel}
             </Button>
             <Button disabled={busy} onClick={() => void confirm()}>
@@ -53,9 +54,11 @@ export function DeckExportDialog({ deck, onClose }: { deck: Deck; onClose: () =>
         backupExport={{
           ...deckExport,
           // Sharing or cancelling ends the export.
+          // The share sheet opens within this tap; the export sheet must not reappear meanwhile.
           shareReadyFile: async () => {
-            await deckExport.shareReadyFile();
+            const sharing = deckExport.shareReadyFile();
             onClose();
+            await sharing;
           },
           dismissReadyFile: () => {
             deckExport.dismissReadyFile();

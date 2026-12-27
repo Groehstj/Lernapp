@@ -34,7 +34,7 @@ export function packBackup(
   dataset: BackupDataset,
   manifest: BackupManifest,
   documentFiles: readonly DocumentFile[] = [],
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   const files: Zippable = { [MANIFEST_FILE]: json(manifest) };
   for (const name of Object.keys(TABLE_SCHEMAS) as (keyof typeof TABLE_SCHEMAS)[]) {
     files[dataFile(name)] = json(dataset[name]);
@@ -129,6 +129,16 @@ function parseTable<T>(files: Record<string, Uint8Array>, path: string, schema: 
   return result.data;
 }
 
+/**
+ * fflate's unzipSync already copies every entry into its own buffer; copying again would hold
+ * large PDFs twice. Only a view on a larger buffer is copied.
+ */
+function ownBuffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+    ? (bytes.buffer as ArrayBuffer)
+    : bytes.slice().buffer;
+}
+
 function readDataset(files: Record<string, Uint8Array>): BackupDataset {
   const dataset: BackupDataset = { ...EMPTY_DATASET };
   for (const name of Object.keys(TABLE_SCHEMAS) as (keyof typeof TABLE_SCHEMAS)[]) {
@@ -156,8 +166,7 @@ function readDataset(files: Record<string, Uint8Array>): BackupDataset {
     if (bytes.byteLength !== metadata.sizeBytes) {
       throw reject(`media file for ${metadata.id} has wrong size`, de.backup.errors.missingMedia);
     }
-    // Copy into a fresh ArrayBuffer: fflate may return views on a shared buffer.
-    return { ...metadata, data: bytes.slice().buffer };
+    return { ...metadata, data: ownBuffer(bytes) };
   });
   return dataset;
 }
@@ -202,8 +211,7 @@ function readDocumentFiles(
       if (documents.get(documentId)?.sizeBytes !== bytes.byteLength) {
         throw reject(`pdf ${documentId} does not match a document`, de.backup.errors.badDocument);
       }
-      // Copy into a fresh ArrayBuffer: fflate may return views on a shared buffer.
-      return { documentId, data: bytes.slice().buffer };
+      return { documentId, data: ownBuffer(bytes) };
     });
 }
 

@@ -3,6 +3,7 @@ import type { SourceDocument } from '../../../data/schemas';
 import { analyzePages, MAX_PDF_BYTES } from '../../../domain/documents/pageText';
 import { de } from '../../../shared/i18n/de';
 import { logger } from '../../../shared/lib/logger';
+import { sha256Hex } from '../../../shared/lib/sha256';
 import {
   PdfReadError,
   readPdf as browserReadPdf,
@@ -16,11 +17,6 @@ export type AddPdfOutcome =
 export type AnalysisProgress = (pagesRead: number, pageCount: number) => void;
 
 const texts = de.documents.errors;
-
-async function sha256Of(data: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
 
 function titleOf(fileName: string, metadataTitle: string | null): string {
   return metadataTitle ?? (fileName.replace(/\.pdf$/i, '').trim() || fileName);
@@ -54,7 +50,7 @@ export const documentService = {
       return { ok: false, message: texts.tooLarge };
     }
     const data = await file.arrayBuffer();
-    const sha256 = await sha256Of(data);
+    const sha256 = await sha256Hex(data);
     const known = await documentRepository.getBySha256(sha256);
     const hasTexts = known ? await documentRepository.hasTexts(known.id) : false;
     if (known && hasTexts && (await documentRepository.hasFile(known.id))) {
