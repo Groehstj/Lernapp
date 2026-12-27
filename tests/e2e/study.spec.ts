@@ -190,5 +190,17 @@ test('F-SET-02: study settings are accessible', async ({ page }) => {
   const group = page.getByRole('region', { name: 'Lernen' });
   await expect(group.getByLabel('Neue Karten pro Tag')).toHaveValue('20');
   await expect(group.getByRole('slider', { name: 'Gewünschte Behaltensquote' })).toHaveValue('90');
+
+  // F-GOAL-03: text the number field cannot parse must not silently reset the goal.
+  const goal = group.getByLabel('Tagesziel (Karten pro Tag)');
+  await goal.fill('12');
+  await goal.blur();
+  await goal.pressSequentially('e');
+  await goal.blur();
+  await expect(group.getByText(/1 bis 9\.999 ein oder lass das Feld leer/)).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole('region', { name: 'Lernen' }).getByLabel('Tagesziel (Karten pro Tag)'),
+  ).toHaveValue('12');
   expect(await severeAxeViolations(page)).toEqual([]);
 });

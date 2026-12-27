@@ -56,9 +56,12 @@ function NumberSetting({
   onSave,
 }: NumberSettingProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  // A number input reports text it cannot parse (e.g. "5e") as an empty value; for an optional
+  // field that would silently mean "no value", so the browser's badInput flag counts as invalid.
+  const [badInput, setBadInput] = useState(false);
   const stored = settings[field];
   const value = draft ?? (stored === null ? '' : String(stored));
-  const parsed = parseNumber(value, min, max, optional);
+  const parsed = badInput ? { valid: false as const } : parseNumber(value, min, max, optional);
 
   return (
     <TextField
@@ -73,6 +76,7 @@ function NumberSetting({
       value={value}
       onChange={(event) => {
         setDraft(event.target.value);
+        setBadInput(event.target.validity.badInput);
       }}
       onBlur={() => {
         if (!parsed.valid) {
