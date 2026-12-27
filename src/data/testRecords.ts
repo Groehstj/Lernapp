@@ -153,7 +153,7 @@ export function sampleDocument(): SourceDocument {
     pageCount: 12,
     sizeBytes: 4,
     sha256: 'a'.repeat(64),
-    file: new Blob([new Uint8Array([37, 80, 68, 70])], { type: 'application/pdf' }),
+    file: new Uint8Array([37, 80, 68, 70]).buffer,
     scannedPageCount: 1,
     status: 'ready',
     createdAt: T0,

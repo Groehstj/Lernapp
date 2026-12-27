@@ -11,7 +11,9 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['eslint.config.js'] },
+        projectService: {
+          allowDefaultProject: ['eslint.config.js', 'tests/fixtures/pdf/generate.mjs'],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -21,8 +23,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['eslint.config.js'],
+    files: ['eslint.config.js', 'tests/fixtures/pdf/generate.mjs'],
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    // Writes the fixture PDFs (TESTING.md §4.6); a plain Node script outside the app.
+    files: ['tests/fixtures/pdf/generate.mjs'],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

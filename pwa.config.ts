@@ -28,7 +28,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     ],
   },
   workbox: {
-    globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+    // mjs: the pdf.js worker (Phase 8), so source PDFs can be analysed offline too.
+    globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff2}'],
     // Hash routing: every navigation is index.html, so the fallback covers offline reloads.
     navigateFallback: 'index.html',
     cleanupOutdatedCaches: true,

@@ -104,7 +104,7 @@ Befehle (geplant, siehe [README.md](README.md)):
 
 ### 4.6 Quell-PDF-Analyse
 
-Fixture-PDFs in `tests/fixtures/pdf/` (selbst erstellt, keine urheberrechtlich geschützten Skripte):
+Fixture-PDFs in `tests/fixtures/pdf/` (selbst erstellt, keine urheberrechtlich geschützten Skripte; erzeugt von `tests/fixtures/pdf/generate.mjs` ohne zusätzliche Abhängigkeit). Die Analyse wird mit dem Node-Build von pdf.js getestet, der Ablauf im Browser per E2E (`tests/e2e/sourcePdf.spec.ts`):
 
 | Fixture | Zweck |
 |---|---|

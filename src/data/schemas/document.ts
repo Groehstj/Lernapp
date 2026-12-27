@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { blobSchema, idSchema, nonNegativeIntSchema, timestampSchema } from './common';
+import { binarySchema, idSchema, nonNegativeIntSchema, timestampSchema } from './common';
 
 export const documentStatusSchema = z.enum(['analyzing', 'ready', 'error']);
 
@@ -11,8 +11,9 @@ export const documentSchema = z
     pageCount: nonNegativeIntSchema,
     sizeBytes: nonNegativeIntSchema,
     sha256: z.string().regex(/^[0-9a-f]{64}$/, 'sha256 must be 64 lowercase hex characters'),
-    // null after the user deleted only the PDF file (F-AI-12).
-    file: blobSchema.nullable(),
+    // The PDF's bytes as ArrayBuffer like media (DATABASE.md §4.9); null after the user deleted
+    // only the PDF file (F-AI-12).
+    file: binarySchema.nullable(),
     scannedPageCount: nonNegativeIntSchema,
     status: documentStatusSchema,
     createdAt: timestampSchema,

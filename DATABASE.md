@@ -3,7 +3,7 @@
 > **Zweck:** Diese Datei dokumentiert die gesamte Datenhaltung: Entitäten, Beziehungen, Indizes, Konsistenzregeln, Migrationen und das Backup-Format.
 > Grundlage sind die Entscheidungen in [ARCHITECTURE.md](ARCHITECTURE.md) (IndexedDB mit Dexie – ADR-03, UUIDs und Zeitstempel – ADR-15, Backup-Format – ADR-11).
 >
-> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-09
+> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-27 (Phase 8: `Document.file` als ArrayBuffer, §4.9)
 
 ---
 
@@ -289,12 +289,14 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 | `pageCount` | number | ✔ | |
 | `sizeBytes` | number | ✔ | |
 | `sha256` | string | ✔ | Prüfsumme, erkennt erneuten Upload derselben Datei |
-| `file` | Blob \| null | ✔ | Original-PDF; `null`, wenn vom Nutzer gelöscht (F-AI-12) |
+| `file` | ArrayBuffer \| null | ✔ | Original-PDF (Bytes); `null`, wenn vom Nutzer gelöscht (F-AI-12) oder aus einem Backup ohne PDFs wiederhergestellt |
 | `scannedPageCount` | number | ✔ | Seiten ohne Textebene |
 | `status` | string | ✔ | `"analyzing"` \| `"ready"` \| `"error"` |
 | `createdAt` / `updatedAt` | Timestamp | ✔ | |
 
 - **Indizes:** `createdAt`, `sha256`
+- **Entscheidung (2026-12-27, Phase 8):** `file` wird wie `Media.data` (§4.5) als `ArrayBuffer` gespeichert, weil die WebKit-Builds von Playwright keine Blobs in IndexedDB speichern können (in den E2E-Tests mit Safari/iPhone nachgewiesen: `UnknownError` beim Anlegen). Keine Migration nötig, da vor Phase 8 keine Dokumente gespeichert wurden; die Indizes sind unverändert.
+- `status`: Die Analyse läuft vollständig, bevor gespeichert wird; angelegte Dokumente haben deshalb immer `"ready"`. `"analyzing"` und `"error"` bleiben im Schema für eine spätere Hintergrundanalyse.
 
 ### 4.10 DocumentPage (`documentPages`)
 
@@ -309,6 +311,7 @@ Kennzeichnung: **PK** = Primärschlüssel, **FK** = Referenz auf andere Entität
 
 - **Index:** `documentId`
 - **Wird nicht exportiert** (aus dem PDF neu erzeugbar; spart Platz). Ist die PDF-Datei gelöscht, bleiben die Seitentexte für die Quellenprüfung erhalten.
+- Fehlen die Seitentexte (Dokument aus einem Backup wiederhergestellt), prüft die App keine Zitate gegen dieses Dokument; wählt der Nutzer das PDF erneut (gleiche Prüfsumme), wird es neu analysiert.
 
 ### 4.11 *entfallen* (DocumentSection – Kapitelerkennung erfolgt in claude.ai, ADR-16)
 
@@ -581,7 +584,7 @@ documents/                     # nur wenn „PDFs einschließen“ gewählt
 }
 ```
 
-`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. Bis Phase 8 enthält das Backup keine PDF-Dateien (`Document.file` ist im Export `null`; beim Zusammenführen bleibt eine lokal vorhandene Datei erhalten).
+`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. Bis Phase 9 (PDFs optional einschließen) enthält das Backup keine PDF-Dateien (`Document.file` ist im Export `null`; beim Zusammenführen bleibt eine lokal vorhandene Datei erhalten).
 
 `scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `migrationHistory`, `documentPages`, `aiCardCandidates` (offene Importe sind gerätelokal).
 

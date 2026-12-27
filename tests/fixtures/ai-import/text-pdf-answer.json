@@ -1,0 +1,33 @@
+{
+  "format": "lernapp-cards",
+  "formatVersion": 1,
+  "promptVersion": "1.0.0",
+  "document": { "title": "Datenbanksysteme – Skript", "pageRange": "1-2" },
+  "complete": true,
+  "cards": [
+    {
+      "front": "Wann ist eine Relation in der ersten Normalform?",
+      "back": "Wenn alle Attributwerte atomar sind.",
+      "pageStart": 1,
+      "pageEnd": 1,
+      "quote": "Eine Relation ist in der ersten Normalform, wenn alle Attributwerte atomar sind.",
+      "topic": "Normalformen"
+    },
+    {
+      "front": "Was beseitigt die dritte Normalform?",
+      "back": "Transitive Abhängigkeiten.",
+      "pageStart": 2,
+      "pageEnd": 2,
+      "quote": "Die dritte Normalform beseitigt transitive Abhängigkeiten.",
+      "topic": "Normalformen"
+    },
+    {
+      "front": "Was sagt das Skript auf Seite 5?",
+      "back": "Etwas über Indizes.",
+      "pageStart": 5,
+      "pageEnd": 5,
+      "quote": "Ein Index beschleunigt den Zugriff auf Zeilen.",
+      "topic": "Indizes"
+    }
+  ]
+}

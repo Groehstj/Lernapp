@@ -3,6 +3,7 @@ import { de } from '../../shared/i18n/de';
 import { createId } from '../../shared/lib/ids';
 import { db as defaultDb, type LernappDatabase } from '../db';
 import {
+  createDocumentPageId,
   aiCardCandidateSchema,
   aiGenerationSchema,
   flashcardSchema,
@@ -40,6 +41,7 @@ export interface CandidateDraft {
   content: CardContent;
   validationErrors: readonly string[];
   qualityIssues: readonly string[];
+  quoteVerified: boolean;
   selected: boolean;
 }
 
@@ -49,8 +51,12 @@ export interface CandidateUpdate {
   content?: CardContent;
   validationErrors?: readonly string[];
   qualityIssues?: readonly string[];
+  quoteVerified?: boolean;
   selected?: boolean;
 }
+
+/** What a reassessment may change on the import itself (AI.md §2 steps 4–5). */
+export type GenerationChanges = Partial<Pick<AIGeneration, 'targetDeckId' | 'documentId'>>;
 
 export const OPEN_GENERATION_STATUSES: readonly AIGenerationStatus[] = [
   'awaiting_response',
@@ -80,14 +86,14 @@ export interface AIImportRepository {
   ): Promise<void>;
   updateCandidates(updates: readonly CandidateUpdate[], now: number): Promise<void>;
   /**
-   * Re-checks the open candidates: optionally sets the target deck, hands the import and its open
-   * candidates to `assess` and writes the result, all in one transaction. A selection the user
-   * makes meanwhile is therefore never overwritten with an older state. `assess` may read the
-   * flashcards and settings tables only.
+   * Re-checks the open candidates: optionally changes target deck or source PDF, hands the import
+   * and its open candidates to `assess` and writes the result, all in one transaction. A selection
+   * the user makes meanwhile is therefore never overwritten with an older state. `assess` may
+   * read the flashcards, settings, documents and documentPages tables only.
    */
   reassess(
     generationId: string,
-    targetDeck: { deckId: string | null } | null,
+    changes: GenerationChanges | null,
     assess: ReassessFunction,
     now: number,
   ): Promise<void>;
@@ -142,6 +148,7 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
               validationErrors: [...update.validationErrors],
             }),
             ...(update.qualityIssues && { qualityIssues: [...update.qualityIssues] }),
+            ...(update.quoteVerified !== undefined && { quoteVerified: update.quoteVerified }),
             ...(update.selected !== undefined && {
               status: update.selected ? 'selected' : 'pending',
             }),
@@ -168,7 +175,7 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
         generationId,
         position,
         ...draft.content,
-        quoteVerified: false,
+        quoteVerified: draft.quoteVerified,
         qualityIssues: [...draft.qualityIssues],
         validationErrors: [...draft.validationErrors],
         status: draft.selected ? 'selected' : 'pending',
@@ -181,11 +188,31 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
     );
   }
 
+  /** Printed labels of the first pages of the chosen cards, for the source line (F-AI-09). */
+  async function pageLabelsOf(
+    documentId: string | null,
+    chosen: readonly AICardCandidate[],
+  ): Promise<Map<number, string>> {
+    const numbers = unique(chosen.flatMap((candidate) => candidate.pageStart ?? []));
+    if (documentId === null || numbers.length === 0) {
+      return new Map();
+    }
+    const pages = await database.documentPages.bulkGet(
+      numbers.map((number) => createDocumentPageId(documentId, number)),
+    );
+    return new Map(
+      pages.flatMap((page) =>
+        page?.pageLabel ? [[page.pageNumber, page.pageLabel] as const] : [],
+      ),
+    );
+  }
+
   function cardsFor(
     generation: AIGeneration,
     deckId: string,
     tagIds: string[],
     chosen: AICardCandidate[],
+    labels: ReadonlyMap<number, string>,
     now: number,
   ) {
     return chosen.map((candidate) => {
@@ -215,7 +242,8 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
           topic: candidate.topic,
           pageStart: candidate.pageStart,
           pageEnd: candidate.pageEnd,
-          pageLabel: null,
+          pageLabel:
+            candidate.pageStart === null ? null : (labels.get(candidate.pageStart) ?? null),
           quote: candidate.quote,
           verified: candidate.quoteVerified,
           createdAt: now,
@@ -295,15 +323,22 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
         database.transaction('rw', candidates, () => applyUpdates(updates, now)),
       ),
 
-    reassess: (generationId, targetDeck, assess, now) =>
+    reassess: (generationId, changes, assess, now) =>
       withStorageErrors('ai candidates reassess', () =>
         database.transaction(
           'rw',
-          [generations, candidates, database.flashcards, database.settings],
+          [
+            generations,
+            candidates,
+            database.flashcards,
+            database.settings,
+            database.documents,
+            database.documentPages,
+          ],
           async () => {
             let generation = await requireOpen(generationId);
-            if (targetDeck) {
-              generation = { ...generation, targetDeckId: targetDeck.deckId, updatedAt: now };
+            if (changes) {
+              generation = { ...generation, ...changes, updatedAt: now };
               await saveGeneration(generation, {});
             }
             const all = await candidates
@@ -328,6 +363,7 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
             database.flashcards,
             database.cardScheduling,
             database.sourceReferences,
+            database.documentPages,
           ],
           async () => {
             const generation = await requireOpen(generationId);
@@ -353,7 +389,8 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
             }
             const tags = await ensureTagsInTransaction(database, tagNames, now);
             const tagIds = unique(tags.map((tag) => tag.id));
-            const created = cardsFor(generation, deckId, tagIds, chosen, now);
+            const labels = await pageLabelsOf(generation.documentId, chosen);
+            const created = cardsFor(generation, deckId, tagIds, chosen, labels, now);
             await database.flashcards.bulkAdd(created.map(({ card }) => card));
             await addNewCardSchedulings(
               database,

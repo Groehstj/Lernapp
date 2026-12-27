@@ -47,7 +47,12 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
       cardScheduling: await database.cardScheduling.toArray(),
       studySessions: await database.studySessions.toArray(),
       reviews: await database.reviews.toArray(),
-      documents: await database.documents.toArray(),
+      // PDF files are not part of the backup yet (optional in Phase 9); the page texts are not
+      // either (DATABASE.md §4.10), so a restored document is analysed again when chosen.
+      documents: (await database.documents.toArray()).map((document) => ({
+        ...document,
+        file: null,
+      })),
       sourceReferences: await database.sourceReferences.toArray(),
       aiGenerations: await database.aiGenerations.toArray(),
       deletions: await database.deletions.toArray(),

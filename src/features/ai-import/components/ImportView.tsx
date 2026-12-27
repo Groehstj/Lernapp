@@ -12,6 +12,7 @@ import { aiImportService, nextSectionOf, promptOf } from '../hooks/aiImportServi
 import { useGeneration } from '../hooks/useAiImport';
 import type { PromptParameters } from '../prompts/generate-cards/v1.0.0';
 import { CandidatePreview } from './CandidatePreview';
+import { SourcePdfStep } from './SourcePdfStep';
 
 const texts = de.aiImport;
 
@@ -257,6 +258,7 @@ function ImportSteps({ generation }: { generation: AIGeneration }) {
           <ResponseStep generation={generation} />
         </div>
       </details>
+      <SourcePdfStep generation={generation} />
       <CandidatePreview generation={generation} />
     </>
   );

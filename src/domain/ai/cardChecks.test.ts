@@ -1,5 +1,11 @@
 import { aiFixture } from './aiFixtures';
-import { checkQuality, isNoticeable, prepareCard, type CardContent } from './cardChecks';
+import {
+  checkQuality,
+  isNoticeable,
+  prepareCard,
+  type CardContent,
+  type QualityContext,
+} from './cardChecks';
 import { nextPageRange } from './pageRange';
 import { parseResponse } from './parseResponse';
 import { sanitizeCardText } from './sanitize';
@@ -13,7 +19,13 @@ function cardsOf(fixture: string): unknown[] {
   return result.value.cards;
 }
 
-const CLEAN = { validationErrors: [], sanitized: false, duplicate: false, pageCount: null };
+const CLEAN: QualityContext = {
+  validationErrors: [],
+  sanitized: false,
+  duplicate: false,
+  pageCount: null,
+  quote: 'notChecked',
+};
 
 function content(overrides: Partial<CardContent> = {}): CardContent {
   return {

@@ -1,6 +1,7 @@
 import { db } from '../../../data/db';
 import { aiImportRepository } from '../../../data/repositories/aiImportRepository';
 import { createDeckRepository } from '../../../data/repositories/deckRepository';
+import { documentRepository } from '../../../data/repositories/documentRepository';
 import { createFlashcardRepository } from '../../../data/repositories/flashcardRepository';
 import { aiFixture } from '../../../domain/ai/aiFixtures';
 import { aiImportService, nextSectionOf, promptOf } from './aiImportService';
@@ -158,5 +159,113 @@ describe('aiImportService', () => {
     const generation = await started();
 
     expect(nextSectionOf(generation)).toEqual({ ...PARAMETERS, pageRange: '59-86' });
+  });
+
+  it('F-AI-11: the source PDF checks quotes and pages; the accepted source keeps the result', async () => {
+    const text = (sentence: string) =>
+      `${sentence} ${'Weiterer Text auf dieser Seite. '.repeat(3)}`;
+    const document = await documentRepository.create(
+      {
+        fileName: 'skript.pdf',
+        title: 'Skript',
+        sizeBytes: 10,
+        sha256: 'a'.repeat(64),
+        file: new ArrayBuffer(1),
+      },
+      [
+        { pageNumber: 1, pageLabel: 'i', text: text('Vorwort.'), hasTextLayer: true },
+        {
+          pageNumber: 2,
+          pageLabel: '1',
+          text: text('Die zweite Normalform verlangt volle funktionale Abhängigkeit.'),
+          hasTextLayer: true,
+        },
+        { pageNumber: 3, pageLabel: '2', text: '', hasTextLayer: false },
+        { pageNumber: 4, pageLabel: '3', text: text('Schluss.'), hasTextLayer: true },
+      ],
+      NOW,
+    );
+    const card = (front: string, page: number, quote: string) => ({
+      front,
+      back: 'Antwort',
+      pageStart: page,
+      pageEnd: page,
+      quote,
+    });
+    const answer = JSON.stringify({
+      format: 'lernapp-cards',
+      formatVersion: 1,
+      document: { title: 'Skript' },
+      cards: [
+        card(
+          'Was verlangt die zweite Normalform?',
+          2,
+          'Die zweite Normalform verlangt volle funktionale Abhängigkeit.',
+        ),
+        card(
+          'Was ist die dritte Normalform?',
+          2,
+          'Die dritte Normalform beseitigt transitive Abhängigkeiten.',
+        ),
+        card('Was steht auf Seite neun?', 9, 'Ein Zitat von einer Seite, die es nicht gibt.'),
+        card('Was steht auf dem Scan?', 3, 'Ein Zitat auf der gescannten Seite.'),
+      ],
+    });
+    const deck = await createDeckRepository(db).create({ name: 'Datenbanken' }, null, NOW);
+    const generation = await started();
+    await aiImportService.importResponse(generation.id, answer, NOW);
+    await aiImportService.setTargetDeck(generation.id, deck.id, NOW);
+
+    await aiImportService.setDocument(generation.id, document.id, NOW);
+
+    expect(
+      (await candidates(generation.id)).map((c) => [c.status, c.qualityIssues, c.quoteVerified]),
+    ).toEqual([
+      ['selected', [], true],
+      ['pending', ['SOURCE_NOT_FOUND'], false],
+      ['pending', ['PAGE_OUT_OF_RANGE'], false],
+      ['selected', ['SCAN_PAGE'], false],
+    ]);
+
+    await aiImportService.accept(generation.id, [], NOW);
+    const sources = await db.sourceReferences.toArray();
+    expect(
+      sources
+        .map((source) => [source.pageStart, source.documentId, source.verified, source.pageLabel])
+        .sort(),
+    ).toEqual([
+      [2, document.id, true, '1'],
+      [3, document.id, false, '2'],
+    ]);
+  });
+
+  it('F-AI-11: without the PDF the quote checks are gone again', async () => {
+    const document = await documentRepository.create(
+      {
+        fileName: 'leer.pdf',
+        title: 'Leer',
+        sizeBytes: 1,
+        sha256: 'b'.repeat(64),
+        file: new ArrayBuffer(1),
+      },
+      [
+        {
+          pageNumber: 1,
+          pageLabel: null,
+          text: 'Ganz anderer Text auf der einzigen Seite des Dokuments.',
+          hasTextLayer: true,
+        },
+      ],
+      NOW,
+    );
+    const generation = await started();
+    await aiImportService.importResponse(generation.id, aiFixture('valid.json'), NOW);
+    await aiImportService.setDocument(generation.id, document.id, NOW);
+    expect((await candidates(generation.id)).every((c) => c.status === 'pending')).toBe(true);
+
+    await aiImportService.setDocument(generation.id, null, NOW);
+
+    expect((await candidates(generation.id)).map((c) => c.qualityIssues)).toEqual([[], [], []]);
+    expect((await aiImportRepository.getGeneration(generation.id))?.documentId).toBeNull();
   });
 });

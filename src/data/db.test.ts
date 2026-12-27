@@ -44,10 +44,6 @@ function defined<T>(value: T | undefined): T {
   return value;
 }
 
-async function blobBytes(blob: Blob): Promise<number[]> {
-  return Array.from(new Uint8Array(await blob.arrayBuffer()));
-}
-
 describe('LernappDatabase schema v1', () => {
   it('creates exactly the tables of DATABASE.md §6', () => {
     expect(db.verno).toBe(1);
@@ -113,7 +109,7 @@ describe('LernappDatabase schema v1', () => {
       await db.documents.get(IDS.document),
     );
     expect(storedDocumentFields).toEqual(documentFields);
-    expect(await blobBytes(defined(storedFile ?? undefined))).toEqual([37, 80, 68, 70]);
+    expect([...new Uint8Array(defined(storedFile ?? undefined))]).toEqual([37, 80, 68, 70]);
 
     const logId = await db.logs.add(sampleLog());
     expect(typeof logId).toBe('number');

@@ -29,7 +29,14 @@ function draft(front: string, overrides: Partial<CandidateDraft> = {}): Candidat
     pageEnd: 4,
     quote: 'ein wörtliches Zitat',
   };
-  return { content, validationErrors: [], qualityIssues: [], selected: true, ...overrides };
+  return {
+    content,
+    validationErrors: [],
+    qualityIssues: [],
+    quoteVerified: false,
+    selected: true,
+    ...overrides,
+  };
 }
 
 async function reviewing(drafts: CandidateDraft[]) {
@@ -40,7 +47,12 @@ async function reviewing(drafts: CandidateDraft[]) {
 
 async function withDeck(generationId: string) {
   const deck = await createDeckRepository(db).create({ name: 'Datenbanken' }, null, T0);
-  await repository.reassess(generationId, { deckId: deck.id }, () => Promise.resolve([]), T0 + 2);
+  await repository.reassess(
+    generationId,
+    { targetDeckId: deck.id },
+    () => Promise.resolve([]),
+    T0 + 2,
+  );
   return deck.id;
 }
 
@@ -158,7 +170,7 @@ describe('aiImportRepository', () => {
     const click = repository.updateCandidates([{ id: second?.id ?? '', selected: true }], T0 + 4);
     await repository.reassess(
       id,
-      { deckId: deck.id },
+      { targetDeckId: deck.id },
       (generation, open) => {
         expect(generation.targetDeckId).toBe(deck.id);
         return Promise.resolve(

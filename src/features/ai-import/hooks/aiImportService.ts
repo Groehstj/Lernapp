@@ -4,6 +4,7 @@ import {
   type CandidateUpdate,
   type ReassessFunction,
 } from '../../../data/repositories/aiImportRepository';
+import { documentRepository } from '../../../data/repositories/documentRepository';
 import { flashcardRepository } from '../../../data/repositories/flashcardRepository';
 import { settingsRepository } from '../../../data/repositories/settingsRepository';
 import type { AICardCandidate, AIGeneration } from '../../../data/schemas';
@@ -13,6 +14,7 @@ import {
   prepareCard,
   validateContent,
   type AssessedCard,
+  type AssessmentContext,
   type CardContent,
 } from '../../../domain/ai/cardChecks';
 import { nextPageRange } from '../../../domain/ai/pageRange';
@@ -27,9 +29,6 @@ import {
 } from '../prompts/generate-cards/v1.0.0';
 
 export type ImportOutcome = { ok: true; count: number } | { ok: false; message: string };
-
-/** Phase 7 has no source PDF yet, so pages cannot be checked against a page count. */
-const NO_PAGE_COUNT = null;
 
 function nullable(value: string): string | null {
   const trimmed = value.trim();
@@ -84,6 +83,17 @@ async function frontsOfDeck(deckId: string | null): Promise<string[]> {
   return (await flashcardRepository.getByDeck(deckId)).map((card) => card.front);
 }
 
+/** Everything the checks compare with: the deck's cards, the threshold and the source PDF. */
+async function contextOf(generation: AIGeneration | null, now: number): Promise<AssessmentContext> {
+  const documentId = generation?.documentId ?? null;
+  const [existingFronts, settings, source] = await Promise.all([
+    frontsOfDeck(generation?.targetDeckId ?? null),
+    settingsRepository.read(now),
+    documentId === null ? null : documentRepository.sourceText(documentId),
+  ]);
+  return { existingFronts, duplicateThreshold: settings.aiDuplicateThreshold, source };
+}
+
 function contentOf(candidate: AICardCandidate): CardContent {
   return {
     front: candidate.front,
@@ -123,16 +133,10 @@ function assessmentOf(
         sanitized: false,
       };
     });
-    const settings = await settingsRepository.read(now);
-    const issues = assessCards(
-      cards,
-      await frontsOfDeck(generation.targetDeckId),
-      settings.aiDuplicateThreshold,
-      NO_PAGE_COUNT,
-    );
+    const assessments = assessCards(cards, await contextOf(generation, now));
     const updates = open.map((candidate, index): CandidateUpdate => {
       const card = cards[index] ?? assessedOf(candidate);
-      const qualityIssues = issues[index] ?? [];
+      const qualityIssues = assessments[index]?.issues ?? [];
       const noticeable = isNoticeable(qualityIssues);
       const isEdited = edited?.id === candidate.id;
       const selected = isEdited
@@ -144,6 +148,7 @@ function assessmentOf(
         ...(isEdited && { content: card.content }),
         validationErrors: card.validationErrors,
         qualityIssues,
+        quoteVerified: assessments[index]?.quoteVerified ?? false,
         selected: selected && card.validationErrors.length === 0,
       };
     });
@@ -179,19 +184,17 @@ export const aiImportService = {
     }
     const generation = await aiImportRepository.getGeneration(generationId);
     const prepared = result.value.cards.map(prepareCard);
-    const settings = await settingsRepository.read(now);
-    const issues = assessCards(
-      prepared,
-      await frontsOfDeck(generation?.targetDeckId ?? null),
-      settings.aiDuplicateThreshold,
-      NO_PAGE_COUNT,
-    );
-    const drafts = prepared.map((card, index): CandidateDraft => ({
-      content: card.content,
-      validationErrors: card.validationErrors,
-      qualityIssues: issues[index] ?? [],
-      selected: !isNoticeable(issues[index] ?? []),
-    }));
+    const assessments = assessCards(prepared, await contextOf(generation ?? null, now));
+    const drafts = prepared.map((card, index): CandidateDraft => {
+      const issues = assessments[index]?.issues ?? [];
+      return {
+        content: card.content,
+        validationErrors: card.validationErrors,
+        qualityIssues: issues,
+        quoteVerified: assessments[index]?.quoteVerified ?? false,
+        selected: !isNoticeable(issues),
+      };
+    });
     await aiImportRepository.saveResponse(
       generationId,
       {
@@ -217,7 +220,17 @@ export const aiImportService = {
 
   /** F-AI-06/08: duplicates are also checked against the cards of the chosen deck. */
   async setTargetDeck(generationId: string, deckId: string | null, now: number) {
-    await aiImportRepository.reassess(generationId, { deckId }, assessmentOf(null, now), now);
+    await aiImportRepository.reassess(
+      generationId,
+      { targetDeckId: deckId },
+      assessmentOf(null, now),
+      now,
+    );
+  },
+
+  /** F-AI-11: quotes and pages are checked against the attached source PDF (AI.md §7). */
+  async setDocument(generationId: string, documentId: string | null, now: number) {
+    await aiImportRepository.reassess(generationId, { documentId }, assessmentOf(null, now), now);
   },
 
   setSelected(ids: readonly string[], selected: boolean, now: number) {
