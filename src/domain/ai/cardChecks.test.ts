@@ -3,7 +3,7 @@ import { checkQuality, isNoticeable, prepareCard, type CardContent } from './car
 import { nextPageRange } from './pageRange';
 import { parseResponse } from './parseResponse';
 import { sanitizeCardText } from './sanitize';
-import { findDuplicates } from './similarity';
+import { findDuplicates, trigrams } from './similarity';
 
 function cardsOf(fixture: string): unknown[] {
   const result = parseResponse(aiFixture(fixture));
@@ -72,11 +72,15 @@ describe('sanitizeCardText', () => {
     expect(code?.sanitized).toBe(false);
   });
 
-  it('leaves math with < and > alone', () => {
-    expect(sanitizeCardText('Es gilt $a<b$ und $c>d$.')).toEqual({
-      text: 'Es gilt $a<b$ und $c>d$.',
-      changed: false,
-    });
+  it('leaves formulas with < and > alone and keeps "data:" in sentences', () => {
+    for (const text of [
+      'Es gilt $a<b$ und $c>d$.',
+      'Menge: $\\{x \\mid 0<x \\land x>5\\}$',
+      '$$\\{x \\mid 0<x \\land x>5\\}$$',
+      'Big data: große Datenmengen',
+    ]) {
+      expect(sanitizeCardText(text)).toEqual({ text, changed: false });
+    }
   });
 });
 
@@ -92,6 +96,33 @@ describe('findDuplicates', () => {
         0.85,
       ),
     ).toEqual([true]);
+  });
+
+  it('finds exactly what comparing every pair finds', () => {
+    const words = ['Index', 'Relation', 'Schlüssel', 'Normalform', 'Sicht', 'Tabelle'];
+    const texts = Array.from({ length: 120 }, (_, i) => {
+      const a = words[i % words.length] ?? '';
+      const b = words[(i * 5) % words.length] ?? '';
+      // Every 5th text repeats a short question (duplicates), the rest differ in a number.
+      return i % 5 === 0
+        ? `Was ist ein ${a}?`
+        : `Wie hängen ${a} und ${b} in Beispiel ${String(i * 7919)} zusammen?`;
+    });
+    const existing = texts.slice(0, 60);
+    const candidates = texts.slice(60);
+    const similar = (x: string, y: string) => {
+      const a = trigrams(x);
+      const b = trigrams(y);
+      const shared = [...a].filter((gram) => b.has(gram)).length;
+      return shared / (a.size + b.size - shared) >= 0.85;
+    };
+    const expected = candidates.map((text, i) =>
+      [...existing, ...candidates.slice(0, i)].some((other) => similar(text, other)),
+    );
+
+    expect(findDuplicates(candidates, existing, 0.85)).toEqual(expected);
+    expect(expected).toContain(true);
+    expect(expected).toContain(false);
   });
 
   it('ignores case, accents and punctuation', () => {

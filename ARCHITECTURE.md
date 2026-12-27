@@ -311,7 +311,8 @@ Vollständiger Ablauf in [AI.md](AI.md) §2. Architekturrelevant:
 - Prompt-Erzeugung, Einlesen, Validierung, Bereinigung und Qualitätsprüfung sind **reine Funktionen** (`domain/` bzw. `features/ai-import/services`) und damit vollständig testbar.
 - Nach dem Einlesen werden alle Karten sofort als Vorschläge (`AICardCandidate`) gespeichert (F-AI-10) – der Nutzer kann zwischen App und claude.ai wechseln oder die App schließen, ohne etwas zu verlieren. Das ist besonders auf Smartphones wichtig, die Seiten im Hintergrund beenden.
 - Die Übernahme ausgewählter Vorschläge ist eine einzige Transaktion (Flashcard + CardScheduling + SourceReference je Karte).
-- Kopieren nutzt die Clipboard API (`navigator.clipboard.writeText`); Einfügen erfolgt über ein normales Textfeld, damit keine Leseberechtigung für die Zwischenablage nötig ist.
+- Kopieren nutzt die Clipboard API (`navigator.clipboard.writeText`); Einfügen erfolgt über ein normales Textfeld, damit keine Leseberechtigung für die Zwischenablage nötig ist. Adapter: `src/shared/lib/clipboard.ts` (meldet `false`, wenn der Browser das Kopieren verweigert; dann kopiert der Nutzer von Hand aus dem Prompt-Feld).
+- Umsetzung (Phase 7): reine Funktionen in `src/domain/ai/` (Format, Einlesen, Bereinigung, Prüfungen, Dubletten), Prompt-Vorlagen in `src/features/ai-import/prompts/`, Repository `aiImportRepository`. Der offene Import steht in der URL (`#/ki-karten?import=<id>`), damit Neuladen und App-Wechsel ihn nicht verlieren; derselbe URL-Zustand hält den Update-Hinweis zurück (§7.2).
 
 ---
 

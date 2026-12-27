@@ -40,7 +40,7 @@ async function reviewing(drafts: CandidateDraft[]) {
 
 async function withDeck(generationId: string) {
   const deck = await createDeckRepository(db).create({ name: 'Datenbanken' }, null, T0);
-  await repository.setTargetDeck(generationId, deck.id, T0 + 2);
+  await repository.reassess(generationId, { deckId: deck.id }, () => Promise.resolve([]), T0 + 2);
   return deck.id;
 }
 
@@ -147,6 +147,37 @@ describe('aiImportRepository', () => {
       edited: true,
       qualityIssues: ['NO_SOURCE'],
     });
+  });
+
+  it('reassessing sets the deck and writes the checks in one step; a selection made meanwhile survives', async () => {
+    const id = await reviewing([draft('Frage eins?'), draft('Frage zwei?', { selected: false })]);
+    const deck = await createDeckRepository(db).create({ name: 'Datenbanken' }, null, T0);
+    const [first, second] = await repository.candidatesOf(id);
+
+    // The click on the second card arrives while the reassessment is running.
+    const click = repository.updateCandidates([{ id: second?.id ?? '', selected: true }], T0 + 4);
+    await repository.reassess(
+      id,
+      { deckId: deck.id },
+      (generation, open) => {
+        expect(generation.targetDeckId).toBe(deck.id);
+        return Promise.resolve(
+          open.map((candidate) => ({
+            id: candidate.id,
+            qualityIssues: candidate.id === first?.id ? (['DUPLICATE'] as const) : [],
+            selected: candidate.status === 'selected' && candidate.id !== first?.id,
+          })),
+        );
+      },
+      T0 + 5,
+    );
+    await click;
+
+    expect((await repository.candidatesOf(id)).map((c) => [c.status, c.qualityIssues])).toEqual([
+      ['pending', ['DUPLICATE']],
+      ['selected', []],
+    ]);
+    expect((await repository.getGeneration(id))?.targetDeckId).toBe(deck.id);
   });
 
   it('reading the answer again replaces the candidates', async () => {

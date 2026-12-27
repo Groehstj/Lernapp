@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MAIN_AREAS, openApp, severeAxeViolations } from './helpers';
-
-const ALLOWED_HOSTNAME = 'localhost';
+import { MAIN_AREAS, openApp, recordForeignRequests, severeAxeViolations } from './helpers';
 
 test.describe('app shell', () => {
   test('start page renders and the navigation reaches every main area', async ({ page }) => {
@@ -31,15 +29,7 @@ test.describe('app shell', () => {
   });
 
   test('NF-SEC-02: no requests to hosts other than localhost', async ({ page }) => {
-    const foreignRequests: string[] = [];
-    page.on('request', (request) => {
-      const url = new URL(request.url());
-      const isLocal = url.hostname === ALLOWED_HOSTNAME;
-      const isInlineData = url.protocol === 'data:' || url.protocol === 'blob:';
-      if (!isLocal && !isInlineData) {
-        foreignRequests.push(request.url());
-      }
-    });
+    const foreignRequests = recordForeignRequests(page);
 
     await openApp(page);
     for (const link of MAIN_AREAS) {

@@ -60,6 +60,11 @@ export const OPEN_GENERATION_STATUSES: readonly AIGenerationStatus[] = [
 /** DATABASE.md §4.14: accepted candidates are kept this long after the import ends. */
 export const FINISHED_CANDIDATE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
+export type ReassessFunction = (
+  generation: AIGeneration,
+  open: readonly AICardCandidate[],
+) => Promise<CandidateUpdate[]>;
+
 export interface AIImportRepository {
   createGeneration(input: GenerationInput, now: number): Promise<AIGeneration>;
   getGeneration(id: string): Promise<AIGeneration | undefined>;
@@ -74,7 +79,18 @@ export interface AIImportRepository {
     now: number,
   ): Promise<void>;
   updateCandidates(updates: readonly CandidateUpdate[], now: number): Promise<void>;
-  setTargetDeck(generationId: string, deckId: string | null, now: number): Promise<void>;
+  /**
+   * Re-checks the open candidates: optionally sets the target deck, hands the import and its open
+   * candidates to `assess` and writes the result, all in one transaction. A selection the user
+   * makes meanwhile is therefore never overwritten with an older state. `assess` may read the
+   * flashcards and settings tables only.
+   */
+  reassess(
+    generationId: string,
+    targetDeck: { deckId: string | null } | null,
+    assess: ReassessFunction,
+    now: number,
+  ): Promise<void>;
   /**
    * F-AI-08: turns the selected valid candidates into cards with learning state and source in one
    * transaction; the import is then finished. Returns the number of cards created.
@@ -106,6 +122,37 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
     await generations.put(
       parseRecord(aiGenerationSchema, { ...generation, ...changes }, 'ai generation'),
     );
+  }
+
+  /** Within a transaction over candidates; accepted candidates are never changed. */
+  async function applyUpdates(updates: readonly CandidateUpdate[], now: number) {
+    const current = await candidates.bulkGet(updates.map((update) => update.id));
+    const records = updates.flatMap((update, index) => {
+      const candidate = current[index];
+      if (!candidate || candidate.status === 'accepted') {
+        return [];
+      }
+      return [
+        parseRecord(
+          aiCardCandidateSchema,
+          {
+            ...candidate,
+            ...update.content,
+            ...(update.validationErrors && {
+              validationErrors: [...update.validationErrors],
+            }),
+            ...(update.qualityIssues && { qualityIssues: [...update.qualityIssues] }),
+            ...(update.selected !== undefined && {
+              status: update.selected ? 'selected' : 'pending',
+            }),
+            edited: candidate.edited || update.content !== undefined,
+            updatedAt: now,
+          },
+          'ai candidate',
+        ),
+      ];
+    });
+    await candidates.bulkPut(records);
   }
 
   function candidateRecord(
@@ -245,43 +292,28 @@ export function createAIImportRepository(database: LernappDatabase): AIImportRep
 
     updateCandidates: (updates, now) =>
       withStorageErrors('ai candidates update', () =>
-        database.transaction('rw', candidates, async () => {
-          const current = await candidates.bulkGet(updates.map((update) => update.id));
-          const records = updates.flatMap((update, index) => {
-            const candidate = current[index];
-            if (!candidate || candidate.status === 'accepted') {
-              return [];
-            }
-            return [
-              parseRecord(
-                aiCardCandidateSchema,
-                {
-                  ...candidate,
-                  ...update.content,
-                  ...(update.validationErrors && {
-                    validationErrors: [...update.validationErrors],
-                  }),
-                  ...(update.qualityIssues && { qualityIssues: [...update.qualityIssues] }),
-                  ...(update.selected !== undefined && {
-                    status: update.selected ? 'selected' : 'pending',
-                  }),
-                  edited: candidate.edited || update.content !== undefined,
-                  updatedAt: now,
-                },
-                'ai candidate',
-              ),
-            ];
-          });
-          await candidates.bulkPut(records);
-        }),
+        database.transaction('rw', candidates, () => applyUpdates(updates, now)),
       ),
 
-    setTargetDeck: (generationId, deckId, now) =>
-      withStorageErrors('ai target deck', () =>
-        database.transaction('rw', generations, async () => {
-          const generation = await requireOpen(generationId);
-          await saveGeneration(generation, { targetDeckId: deckId, updatedAt: now });
-        }),
+    reassess: (generationId, targetDeck, assess, now) =>
+      withStorageErrors('ai candidates reassess', () =>
+        database.transaction(
+          'rw',
+          [generations, candidates, database.flashcards, database.settings],
+          async () => {
+            let generation = await requireOpen(generationId);
+            if (targetDeck) {
+              generation = { ...generation, targetDeckId: targetDeck.deckId, updatedAt: now };
+              await saveGeneration(generation, {});
+            }
+            const all = await candidates
+              .where('generationId')
+              .equals(generationId)
+              .sortBy('position');
+            const open = all.filter((candidate) => candidate.status !== 'accepted');
+            await applyUpdates(await assess(generation, open), now);
+          },
+        ),
       ),
 
     accept: (generationId, tagNames, now) =>

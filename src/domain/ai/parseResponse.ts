@@ -22,7 +22,7 @@ export interface ParsedResponse {
   promptVersion: string | null;
   documentTitle: string;
   pageRange: string | null;
-  /** false as soon as one part says so; null when no part says anything. */
+  /** What the last part that says anything says; null when no part does. */
   complete: boolean | null;
   notes: string | null;
   cards: unknown[];
@@ -38,8 +38,11 @@ interface Block {
 }
 
 const TYPOGRAPHIC_QUOTES = new Set(['„', '“', '”', '‚', '‘', '’', '«', '»']);
-/** Only `{` followed by a key or `}` starts an object; prose like "{x}" is skipped. */
-const OBJECT_START = /^\{\s*["}]/;
+/**
+ * Only `{` followed by a key or `}` starts an object; prose like "{x}" is skipped. A key in
+ * typographic quotes counts too, so a fully "smartened" answer gets the quotes hint, not "no JSON".
+ */
+const OBJECT_START = /^\{\s*["}„“”‚‘’«»]/;
 
 /**
  * Finds the balanced `{…}` blocks in a chat answer, so code fences and text around the JSON
@@ -166,7 +169,8 @@ function merge(parts: readonly AIResponse[]): ParsedResponse {
     promptVersion: first.promptVersion ?? null,
     documentTitle: first.document.title.trim(),
     pageRange: first.document.pageRange?.trim() || null,
-    complete: completeness.length === 0 ? null : completeness.every(Boolean),
+    // In a multi-part answer the earlier parts say "more follows"; the last one is decisive.
+    complete: completeness.at(-1) ?? null,
     notes: notes.length === 0 ? null : notes.join('\n\n'),
     cards: parts.flatMap((part) => part.cards),
   };

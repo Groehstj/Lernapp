@@ -1,10 +1,10 @@
 /**
  * Cleaning of imported card sides (AI.md §6 stage 3, §9). Rendering is already safe (no raw
  * HTML, ADR-06); this removes what the prompt forbids so the card stays readable and loads
- * nothing: HTML, images, links and script URLs. Code is left untouched, because a card about
- * HTML may quote tags on purpose.
+ * nothing: HTML, images, links and script URLs. Code and formulas are left untouched: a card
+ * about HTML may quote tags on purpose, and "$0<x \land x>5$" is no tag.
  */
-const CODE = /(```[\s\S]*?```|`[^`\n]*`)/;
+const PROTECTED = /(```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$)/;
 const RULES: readonly (readonly [RegExp, string])[] = [
   [/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ''],
   [/<!--[\s\S]*?-->/g, ''],
@@ -15,7 +15,8 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   // A full stop or comma right after a URL belongs to the sentence.
   [/\b(?:https?|ftp):\/\/[^\s)>\]]*[^\s)>\].,;:!?]/gi, ''],
   [/\bwww\.[^\s)>\]]*[^\s)>\].,;:!?]/gi, ''],
-  [/\b(?:javascript|vbscript|data):[^\s)]*/gi, ''],
+  // Only as a URL scheme: "Big data: …" in a sentence stays.
+  [/\b(?:javascript|vbscript|data):(?!\s)[^\s)]*/gi, ''],
 ];
 
 /** Removed words leave double spaces and spaces before punctuation; tidied only then. */
@@ -39,7 +40,7 @@ export interface SanitizedText {
 export function sanitizeCardText(value: string): SanitizedText {
   const original = value.normalize('NFC').trim();
   const text = original
-    .split(CODE)
+    .split(PROTECTED)
     .map((part, index) => (index % 2 === 1 ? part : cleanProse(part)))
     .join('')
     .trim();

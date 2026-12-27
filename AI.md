@@ -3,7 +3,7 @@
 > **Zweck:** Diese Datei beschreibt ausschließlich die KI-Funktionen: wie Karten mit Claude erstellt und in die App importiert werden, die Prompt-Vorlage, das Importformat, die Validierung und die Qualitätsprüfung.
 > Anforderungen: [DESIGN.md](DESIGN.md) §6 (F-AI-xx) · Architekturentscheidung: [ARCHITECTURE.md](ARCHITECTURE.md) ADR-16 · gespeicherte Daten: [DATABASE.md](DATABASE.md) §4.9–4.13.
 >
-> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-09
+> **Status:** Freigegeben (v2, 2026-12-09) · **Stand:** 2026-12-27 (Umsetzung Phase 7, §12)
 
 ---
 
@@ -111,7 +111,7 @@ Seiten ohne lernrelevanten Inhalt (Titelblatt, Literaturverzeichnis, reine Übun
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 1.0.0 | – | Erste Version |
+| 1.0.0 | 2026-12-27 | Erste Version (`src/features/ai-import/prompts/generate-cards/v1.0.0.ts`); Prüfung mit dem Evaluationssatz steht aus (ROADMAP.md Phase 7, Aufgabe 7). |
 
 ---
 
@@ -246,3 +246,17 @@ Importierte Inhalte stammen aus einer KI-Antwort und damit indirekt aus einem fr
 - **Ausgabelänge:** Sehr viele Karten passen nicht in eine Antwort → `"complete": false` und neuer Abschnitt.
 - **Seitenzahlen:** Claude kann sich bei Seitenangaben irren; mit Quell-PDF fällt das bei der Zitatprüfung auf.
 - **Medienbruch:** Auf dem Smartphone ist das Wechseln zwischen Claude-App und Lernapp umständlicher als am PC; der Ablauf ist für beide Geräte beschrieben, empfohlen wird der PC.
+
+---
+
+## 12. Festlegungen der Umsetzung (Phase 7)
+
+- **Einlesen (§5):** Als JSON-Block gilt nur ein `{`, auf das ein Schlüssel (`"`) oder `}` folgt; Klammern in Begleittext wie „{x}“ zählen nicht. Kann ein Block nicht gelesen werden, wird die **ganze** Antwort abgelehnt, damit bei Antworten in Teilen keine Karten unbemerkt fehlen. Typografische Anführungszeichen außerhalb von Zeichenketten werden in der Meldung genannt (mit Zeile/Spalte, soweit der Browser die Fehlerstelle meldet); das gilt auch, wenn beim Kopieren **alle** Anführungszeichen ersetzt wurden. Bei einer Antwort in Teilen entscheidet der letzte Teil mit `complete`, ob sie vollständig ist (frühere Teile melden „es folgt mehr“). Dateien über 2 MB werden gar nicht erst gelesen.
+- **Bereinigung (§6 Stufe 3):** betrifft Vorder- und Rückseite; **Code** (`…` und ```…```) und **Formeln** (`$…$`, `$$…$$`) bleiben unverändert, damit Karten über HTML ihre Beispiele behalten und `$0<x \land x>5$` nicht als Tag gilt. `data:` wird nur als URL-Schema entfernt, nicht in „Big data: …“. Zitat und Thema werden nicht bereinigt: Sie werden nur als reiner Text angezeigt, und das Zitat muss für die Zitatprüfung (Phase 8) wörtlich bleiben.
+- **Seiten:** Ist nur `pageStart` oder nur `pageEnd` angegeben, gilt diese eine Seite.
+- **Dubletten (§8):** Von zwei ähnlichen Vorschlägen wird nur der spätere markiert, damit einer vorausgewählt bleibt. Vergleich mit dem Zieldeck: nur dessen eigene Karten (ohne Unterdecks); bei Deckwechsel laufen die Prüfungen neu. Schwelle aus den Einstellungen (F-SET-03). Für große Decks wird nur über die seltensten Trigramme jeder Vorderseite gesucht (Präfixfilter) und dann exakt verglichen; 500 Vorschläge gegen 10 000 Karten dauern so deutlich unter einer Sekunde.
+- **„Antwort steht in der Frage“:** Die Antwort muss als ganze Wörter in der Frage vorkommen und mindestens 3 Zeichen lang sein (sonst Fehlalarme bei „ja“, „4“).
+- **Auswahl:** Beim Einlesen sind unauffällige Vorschläge ausgewählt. Wird ein Vorschlag durch Deckwechsel auffällig, wird er abgewählt; sonst bleibt die Auswahl des Nutzers. Nach einer Bearbeitung ist der Vorschlag ausgewählt, wenn er unauffällig ist. `CONTENT_SANITIZED` bleibt bis zur ersten Bearbeitung stehen. Die Neubewertung (Deckwechsel, Bearbeiten) liest und schreibt in einer Transaktion, damit ein gleichzeitig gesetzter Haken nicht verloren geht.
+- **Übernehmen:** beendet den Import (`completed`); nicht ausgewählte Vorschläge werden dabei gelöscht. Tags der Vorschau werden erst beim Übernehmen angelegt und nicht vorher gespeichert; wer einen Import später fortsetzt, gibt sie erneut ein (das Zieldeck bleibt dagegen gespeichert).
+- **Antwort erneut einlesen:** ersetzt alle noch nicht übernommenen Vorschläge des Imports (z. B. nach einer korrigierten Antwort).
+- Der Hinweis auf eine neue App-Version wartet, solange ein Import geöffnet ist (ARCHITECTURE.md §7.2).

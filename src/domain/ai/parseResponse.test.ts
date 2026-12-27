@@ -27,11 +27,11 @@ describe('parseResponse', () => {
     expect(result.ok && result.value.cards).toHaveLength(2);
   });
 
-  it('F-AI-03: joins an answer given in two parts', () => {
+  it('F-AI-03: joins an answer given in two parts; the last part says whether it is complete', () => {
     const result = parseResponse(aiFixture('two-parts.txt'));
 
     expect(result.ok && result.value).toMatchObject({
-      complete: false,
+      complete: true,
       notes: 'Fortsetzung von Teil 1.',
     });
     expect(result.ok && result.value.cards).toHaveLength(3);
@@ -50,6 +50,13 @@ describe('parseResponse', () => {
     const error = failure(parseResponse(aiFixture('typographic-quotes.txt')));
 
     expect(error).toMatchObject({ kind: 'invalidJson', typographicQuotes: true, line: 5 });
+  });
+
+  it('F-AI-04: a fully typographic answer gets the quotes hint, not "no JSON"', () => {
+    expect(failure(parseResponse(aiFixture('all-typographic.txt')))).toMatchObject({
+      kind: 'invalidJson',
+      typographicQuotes: true,
+    });
   });
 
   it('F-AI-04: rejects a wrong format and a newer format version', () => {

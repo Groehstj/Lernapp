@@ -215,13 +215,18 @@ Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Versio
 
 ## Karten mit Claude erstellen (im Abo)
 
-🕓 geplant (ab Phase 7). Nutzt dein claude.ai-Abo – keine API, kein Schlüssel, keine Zusatzkosten. Empfohlen am PC.
+✅ verfügbar (Phase 7, ohne Quell-PDF – das folgt in Phase 8). Nutzt dein claude.ai-Abo – keine API, kein Schlüssel, keine Zusatzkosten. Empfohlen am PC.
 
-1. In der Lernapp: **KI-Karten → Neu** → Titel, Seitenbereich (max. ca. 30 Seiten) und Kartendichte angeben → **Prompt kopieren**.
-2. In **claude.ai** einen neuen Chat öffnen, das PDF anhängen, den Prompt einfügen und senden.
-3. Claudes Antwort (JSON-Block) mit dem Kopieren-Knopf kopieren.
-4. In der Lernapp **Antwort einfügen** → optional das Quell-PDF wählen (prüft Zitate und Seiten) → Vorschau prüfen, bearbeiten, auswählen → **Übernehmen**.
-5. Für den nächsten Abschnitt: **Nächsten Abschnitt erstellen**.
+1. In der Lernapp: **KI-Karten** → Dokumenttitel, Seiten oder Kapitel (höchstens ca. 30 Seiten), optional einen Schwerpunkt und die Kartendichte angeben → **Prompt erstellen** → **Prompt kopieren**.
+2. **claude.ai öffnen**, einen neuen Chat starten, das PDF anhängen, den Prompt einfügen und senden.
+3. Claudes Antwort mit dem Kopieren-Knopf kopieren (oder als Datei herunterladen).
+4. In der Lernapp die Antwort einfügen (oder **Datei wählen**) → **Antwort einlesen**. Begleittext und Codeblock-Markierungen stören nicht.
+5. Vorschau prüfen: Auffällige Vorschläge (fehlende Quelle, Dublette, Antwort steht in der Frage, entfernte Inhalte) sind rot markiert und nicht ausgewählt; ungültige lassen sich erst nach **Bearbeiten** übernehmen. **Zieldeck** und optional **Tags** wählen → **X Karten übernehmen** → bestätigen.
+6. Für den nächsten Abschnitt: **Nächsten Abschnitt erstellen** (Titel und Folgeseiten sind vorausgefüllt).
+
+Ein angefangener Import bleibt unter **Offene Importe** erhalten, auch wenn die App zwischendurch geschlossen wird – praktisch am Smartphone beim Wechsel zur Claude-App. **Verwerfen** löscht die nicht übernommenen Vorschläge. Übernommene Karten zeigen beim Lernen unter der Antwort „KI-erstellt“ mit Dokument, Seite und Belegzitat.
+
+**Einstellungen → KI-Karten:** Standard-Kartendichte und die Schwelle, ab der ähnliche Vorderseiten als Dublette gelten (Standard 85 %).
 
 Hinweise:
 - Die App selbst sendet nichts ins Internet; das PDF lädst du selbst in claude.ai hoch.

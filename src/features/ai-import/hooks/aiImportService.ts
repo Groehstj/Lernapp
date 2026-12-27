@@ -2,6 +2,7 @@ import {
   aiImportRepository,
   type CandidateDraft,
   type CandidateUpdate,
+  type ReassessFunction,
 } from '../../../data/repositories/aiImportRepository';
 import { flashcardRepository } from '../../../data/repositories/flashcardRepository';
 import { settingsRepository } from '../../../data/repositories/settingsRepository';
@@ -107,52 +108,47 @@ function assessedOf(candidate: AICardCandidate): AssessedCard {
  * Re-runs the checks of all open candidates. A card that becomes noticeable is deselected;
  * nothing is selected behind the user's back, except a card the user has just edited.
  */
-async function reassess(
-  generationId: string,
+function assessmentOf(
   edited: { id: string; content: CardContent } | null,
   now: number,
-): Promise<void> {
-  const generation = await aiImportRepository.getGeneration(generationId);
-  if (!generation) {
-    return;
-  }
-  const open = (await aiImportRepository.candidatesOf(generationId)).filter(
-    (candidate) => candidate.status !== 'accepted',
-  );
-  const cards = open.map((candidate): AssessedCard => {
-    if (edited?.id !== candidate.id) {
-      return assessedOf(candidate);
-    }
-    return {
-      content: edited.content,
-      validationErrors: validateContent(edited.content),
-      sanitized: false,
-    };
-  });
-  const settings = await settingsRepository.read(now);
-  const issues = assessCards(
-    cards,
-    await frontsOfDeck(generation.targetDeckId),
-    settings.aiDuplicateThreshold,
-    NO_PAGE_COUNT,
-  );
-  const updates = open.map((candidate, index): CandidateUpdate => {
-    const card = cards[index] ?? assessedOf(candidate);
-    const qualityIssues = issues[index] ?? [];
-    const noticeable = isNoticeable(qualityIssues);
-    const isEdited = edited?.id === candidate.id;
-    const selected = isEdited
-      ? !noticeable
-      : candidate.status === 'selected' && !(noticeable && !isNoticeable(candidate.qualityIssues));
-    return {
-      id: candidate.id,
-      ...(isEdited && { content: card.content }),
-      validationErrors: card.validationErrors,
-      qualityIssues,
-      selected: selected && card.validationErrors.length === 0,
-    };
-  });
-  await aiImportRepository.updateCandidates(updates, now);
+): ReassessFunction {
+  return async (generation, open) => {
+    const cards = open.map((candidate): AssessedCard => {
+      if (edited?.id !== candidate.id) {
+        return assessedOf(candidate);
+      }
+      return {
+        content: edited.content,
+        validationErrors: validateContent(edited.content),
+        sanitized: false,
+      };
+    });
+    const settings = await settingsRepository.read(now);
+    const issues = assessCards(
+      cards,
+      await frontsOfDeck(generation.targetDeckId),
+      settings.aiDuplicateThreshold,
+      NO_PAGE_COUNT,
+    );
+    const updates = open.map((candidate, index): CandidateUpdate => {
+      const card = cards[index] ?? assessedOf(candidate);
+      const qualityIssues = issues[index] ?? [];
+      const noticeable = isNoticeable(qualityIssues);
+      const isEdited = edited?.id === candidate.id;
+      const selected = isEdited
+        ? !noticeable
+        : candidate.status === 'selected' &&
+          !(noticeable && !isNoticeable(candidate.qualityIssues));
+      return {
+        id: candidate.id,
+        ...(isEdited && { content: card.content }),
+        validationErrors: card.validationErrors,
+        qualityIssues,
+        selected: selected && card.validationErrors.length === 0,
+      };
+    });
+    return updates;
+  };
 }
 
 export const aiImportService = {
@@ -211,13 +207,17 @@ export const aiImportService = {
 
   /** F-AI-07: an edit runs all checks again. */
   async editCandidate(candidate: AICardCandidate, content: CardContent, now: number) {
-    await reassess(candidate.generationId, { id: candidate.id, content }, now);
+    await aiImportRepository.reassess(
+      candidate.generationId,
+      null,
+      assessmentOf({ id: candidate.id, content }, now),
+      now,
+    );
   },
 
   /** F-AI-06/08: duplicates are also checked against the cards of the chosen deck. */
   async setTargetDeck(generationId: string, deckId: string | null, now: number) {
-    await aiImportRepository.setTargetDeck(generationId, deckId, now);
-    await reassess(generationId, null, now);
+    await aiImportRepository.reassess(generationId, { deckId }, assessmentOf(null, now), now);
   },
 
   setSelected(ids: readonly string[], selected: boolean, now: number) {

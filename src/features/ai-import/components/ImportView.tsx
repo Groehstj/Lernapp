@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { deckPath, PATHS } from '../../../app/paths';
 import type { AIGeneration } from '../../../data/schemas';
+import { MAX_RESPONSE_BYTES } from '../../../domain/ai/importFormat';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
 import { copyText } from '../../../shared/lib/clipboard';
@@ -109,6 +110,11 @@ function ResponseStep({ generation }: { generation: AIGeneration }) {
 
   async function readFile(file: File | undefined) {
     if (!file) {
+      return;
+    }
+    // Checked before reading: a large file picked by mistake would otherwise freeze the page.
+    if (file.size > MAX_RESPONSE_BYTES) {
+      setError(texts.parse.tooLarge);
       return;
     }
     try {
