@@ -56,6 +56,34 @@ describe('StudySettings (F-SET-02)', () => {
     expect((await saved()).reviewsPerDay).toBe(200);
   });
 
+  it('F-GOAL-03: sets an own daily goal and clears it back to the default', async () => {
+    renderSettings();
+    const field = await screen.findByLabelText(texts.dailyGoal);
+    expect(field).toHaveValue(null);
+
+    await userEvent.type(field, '30');
+    await userEvent.tab();
+    await waitFor(async () => {
+      expect((await saved()).dailyGoal).toBe(30);
+    });
+
+    await userEvent.clear(field);
+    await userEvent.tab();
+    await waitFor(async () => {
+      expect((await saved()).dailyGoal).toBeNull();
+    });
+  });
+
+  it('F-GOAL-03: rejects a daily goal of 0', async () => {
+    renderSettings();
+    const field = await screen.findByLabelText(texts.dailyGoal);
+    await userEvent.type(field, '0');
+    await userEvent.tab();
+
+    expect(await screen.findByText(texts.dailyGoalInvalid)).toBeVisible();
+    expect((await saved()).dailyGoal).toBeNull();
+  });
+
   it('F-GOAL-02: changes the day boundary', async () => {
     renderSettings();
     await userEvent.selectOptions(await screen.findByLabelText(texts.dayStartHour), '6');

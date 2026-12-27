@@ -206,11 +206,11 @@ flowchart LR
   4. **Rückgängig** nach einer Bewertung → dieselbe Karte erscheint wieder, Zähler stimmen.
   5. **Karte bearbeiten** → Text ändern, speichern → zurück in der Sitzung bei derselben Karte mit neuem Text.
   6. Seite während der Sitzung neu laden → Sitzung läuft an derselben Stelle weiter. Nach vollständigem Schließen der App beginnt eine neue Sitzung; bereits Bewertetes ist gespeichert und zählt für die Tageslimits.
-  7. Sitzung zu Ende lernen oder **Sitzung beenden** → Übersicht mit Anzahl, Bewertungen, Lernzeit, Tagesziel; **Weiterlernen** (falls noch Karten offen) und **Zum Start**.
+  7. Sitzung zu Ende lernen oder **Sitzung beenden** → Übersicht mit Anzahl, Bewertungen, Lernzeit, Tagesziel; **Weiterlernen** (falls noch Karten offen) und **Zum Start**. Bei der letzten Karte absichtlich falsch bewerten → in der Übersicht **Letzte Bewertung rückgängig** → dieselbe Karte erscheint wieder.
   8. Startseite → **Alle Decks lernen**; **Nach Tags lernen** mit einem Tag → nur passende Karten.
   9. Windows: Lernen nur mit Tastatur (Leertaste, 1–4, N, Strg+Z).
   10. Karte im Editor öffnen → **Lernhistorie** listet die Bewertungen; **Lernfortschritt zurücksetzen** → Karte zählt wieder als neu, Historie bleibt.
-  11. Einstellungen → **Lernen**: Limit neue Karten auf 1 setzen → nächste Sitzung bietet höchstens 1 neue Karte (abzüglich heute schon gelernter). Behaltensquote verschieben → bleibt nach Neuladen erhalten.
+  11. Einstellungen → **Lernen**: Limit neue Karten auf 1 setzen → nächste Sitzung bietet höchstens 1 neue Karte (abzüglich heute schon gelernter). Behaltensquote verschieben → bleibt nach Neuladen erhalten. Tagesziel auf 5 setzen → die Übersicht am Sitzungsende zeigt „… von 5 Karten“; Feld leeren → wieder der Standard.
   12. Mehrere Tage lernen (Abnahmekriterium): fällige Karten erscheinen am richtigen Tag, nach 04:00 Uhr beginnt ein neuer Lerntag.
 
 ---
@@ -330,3 +330,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-15 | Fehler aus der Abnahme behoben: In der installierten App auf Android schlug „Backup erstellen“ fehl, weil der Teilen-Dialog erst nach dem Packen der Datei aufgerufen wurde und Android den Tipp dann nicht mehr als gültig ansieht. Jetzt zweistufig („Backup ist bereit“ → **Teilen**); lehnt das Gerät das Teilen ab, wird heruntergeladen. |
 | 2026-12-15 | Phase 4 abgeschlossen: vom Nutzer abgenommen. |
 | 2026-12-16 | Phase 5 umgesetzt, wartet auf Abnahme. Festlegungen/Abweichungen: `ts-fsrs` 5.4.2 statt 6.x (Entscheidung des Nutzers, ADR-05 ergänzt); das maximale Intervall wird zusätzlich in `domain/scheduling` erzwungen. Lernseite `#/lernen?deck=…&tags=…` ohne untere Navigation; der laufende Sitzungsstand liegt in `sessionStorage` (Rückkehr aus dem Editor, Neuladen), die Daten selbst in IndexedDB. Einstieg „Alle Decks lernen“ vorläufig auf der Startseite, bis das Dashboard (Phase 6) kommt. Tagesziel nutzt den Standard (fällige + Limit neue); eine Einstellung dafür gehört nicht zu F-SET-02. Einstellungsänderungen wirken ab der nächsten Sitzung. Fehler behoben: der leere Toast-Bereich über der unteren Navigation blockierte Tipps auf den Inhalt darunter. axe misst Kontraste jetzt ohne CSS-Übergänge (vorher Zwischenfarben auf langsamen Runnern). In Firefox (Playwright, CI) entfällt der axe-Scan des Editors mit Lernhistorie, weil die Seite dabei abstürzt – wie schon beim Willkommensdialog; Chromium und WebKit prüfen ihn. |
+| 2026-12-27 | Phase 5 nach Code-Prüfung korrigiert (PR #12). Auf Wunsch des Nutzers ergänzt: Rückgängig auch vom Sitzungsende-Bildschirm (öffnet die Sitzung wieder) und einstellbares Tagesziel unter Einstellungen → Lernen (DESIGN.md F-SET-02 ergänzt). |

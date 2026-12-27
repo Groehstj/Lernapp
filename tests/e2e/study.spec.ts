@@ -74,6 +74,23 @@ test('F-STUDY-01..10: studies a deck, edits a note, undoes and finishes with a s
   await expect(page).toHaveURL(/#\/$/);
 });
 
+test('F-STUDY-09: a slip on the last card can be undone from the summary', async ({ page }) => {
+  await createDeckWithCards(page, ['Zn']);
+  await page.goto('./#/lernen');
+  await page.getByRole('button', { name: 'Antwort zeigen' }).click();
+  await page
+    .getByRole('group', { name: 'Wie gut wusstest du es?' })
+    .getByRole('button', { name: /^Einfach/ })
+    .click();
+  const summary = page.getByRole('region', { name: 'Sitzung beendet' });
+  await expect(summary).toContainText('1 Karte gelernt');
+
+  await summary.getByRole('button', { name: 'Letzte Bewertung rückgängig' }).click();
+
+  await expect(front(page)).toContainText('Zn');
+  await expect(page.getByRole('region', { name: 'Noch offen' })).toContainText('Neu 1');
+});
+
 test('F-STUDY-11: can be studied with the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'keyboard control is a desktop feature');
   await createDeckWithCards(page, ['Fe']);

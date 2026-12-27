@@ -127,7 +127,7 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
   useEffect(() => {
     if (state && !state.finished && state.currentId === null && !busy) {
       void runAction(() => studyService.end(state)).then((result) => {
-        setState(result.ok ? result.value : { ...state, finished: true, undo: null });
+        setState(result.ok ? result.value : { ...state, finished: true });
       });
     }
   }, [state, busy, runAction]);
