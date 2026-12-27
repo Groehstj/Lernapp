@@ -93,3 +93,17 @@ export async function createDeckWithCards(page: Page, fronts: string[]): Promise
     );
   }
 }
+
+/**
+ * axe scan for pages where Playwright's Firefox crashes the page during the scan (CI since
+ * 2026-12-15: open dialogs, the editor with its history, the dashboard). Chromium and WebKit
+ * scan them, so Firefox still covers the behaviour of the test, just not the scan.
+ */
+export async function expectNoSevereAxeViolationsExceptFirefox(
+  page: Page,
+  browserName: string,
+): Promise<void> {
+  if (browserName !== 'firefox') {
+    expect(await severeAxeViolations(page)).toEqual([]);
+  }
+}

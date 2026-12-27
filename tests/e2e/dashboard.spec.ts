@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createDeckWithCards, openApp, severeAxeViolations } from './helpers';
+import { createDeckWithCards, expectNoSevereAxeViolationsExceptFirefox, openApp } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -48,7 +48,10 @@ async function makeCardsDifficult(page: Page): Promise<void> {
   );
 }
 
-test('F-DASH-01/02: the dashboard counts today and starts a session', async ({ page }) => {
+test('F-DASH-01/02: the dashboard counts today and starts a session', async ({
+  page,
+  browserName,
+}) => {
   test.slow();
   await createDeckWithCards(page, ['H2O', 'NaCl']);
   await page.goto('./#/');
@@ -72,7 +75,7 @@ test('F-DASH-01/02: the dashboard counts today and starts a session', async ({ p
   await expect(page.getByRole('region', { name: 'Lernaktivität' })).toContainText(
     '1 Bewertung an 1 Lerntag',
   );
-  expect(await severeAxeViolations(page)).toEqual([]);
+  await expectNoSevereAxeViolationsExceptFirefox(page, browserName);
 });
 
 test('F-DASH-03..08: the statistics page has charts with tables and a deck filter', async ({
@@ -95,10 +98,7 @@ test('F-DASH-03..08: the statistics page has charts with tables and a deck filte
   await expect(page.getByRole('region', { name: 'Schwierige Karten' })).toContainText(
     'Keine schwierigen Karten',
   );
-  // Same Firefox page crash during axe as in the card editor (TESTING.md, Phase 2 note).
-  if (browserName !== 'firefox') {
-    expect(await severeAxeViolations(page)).toEqual([]);
-  }
+  await expectNoSevereAxeViolationsExceptFirefox(page, browserName);
 });
 
 test('F-DASH-07: difficult cards can be studied before they are due', async ({ page }) => {

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createDeckWithCards, openApp, readStoredSettings, severeAxeViolations } from './helpers';
+import {
+  createDeckWithCards,
+  expectNoSevereAxeViolationsExceptFirefox,
+  openApp,
+  readStoredSettings,
+  severeAxeViolations,
+} from './helpers';
 
 const front = (page: Page) => page.getByRole('region', { name: 'Vorderseite' });
 
@@ -143,11 +149,7 @@ test('F-HIST-02, F-CARD-13: shows the history and resets the progress', async ({
   const history = page.getByRole('region', { name: 'Lernhistorie' });
   await expect(history.getByRole('row')).toHaveCount(2);
   await expect(history.getByRole('cell', { name: 'Einfach' })).toBeVisible();
-  // Playwright's Firefox crashes the page while axe scans the editor with its history (CI,
-  // 2026-12-16), like the dialog scan in designSystem.spec.ts; Chromium and WebKit scan it.
-  if (browserName !== 'firefox') {
-    expect(await severeAxeViolations(page)).toEqual([]);
-  }
+  await expectNoSevereAxeViolationsExceptFirefox(page, browserName);
 
   await history.getByRole('button', { name: 'Lernfortschritt zurücksetzen' }).click();
   await page
