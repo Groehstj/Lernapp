@@ -69,10 +69,10 @@ export function SessionSummary({
           <span className="font-medium">{texts.time}:</span> {formatInterval(totalMs)}
         </p>
         <ProgressBar
-          label={texts.goal}
+          label={de.goal.title}
           value={done}
           max={target}
-          valueText={done >= target ? texts.goalReached : texts.goalProgress(done, target)}
+          valueText={done >= target ? de.goal.reached : de.goal.progress(done, target)}
         />
         <div className="flex flex-col gap-2 sm:flex-row">
           {queueSize(state.queue) > 0 && <Button onClick={onContinue}>{texts.continue}</Button>}

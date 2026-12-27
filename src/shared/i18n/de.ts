@@ -1,3 +1,5 @@
+import { formatNumber } from './format';
+
 /**
  * All German UI texts in one place (CLAUDE.md: no hard-coded strings in components).
  * `as const` keeps the literal types so typos in keys fail the type check.
@@ -5,7 +7,7 @@
 
 /** "Karte" or "3 Karten" for messages about one or several cards. */
 function cardCount(count: number): string {
-  return count === 1 ? 'Karte' : `${String(count)} Karten`;
+  return count === 1 ? 'Karte' : `${formatNumber(count)} Karten`;
 }
 
 export const de = {
@@ -31,7 +33,9 @@ export const de = {
   pages: {
     start: {
       title: 'Start',
-      placeholder: 'Hier entsteht die Startseite mit deinen fälligen Karten.',
+    },
+    statistics: {
+      title: 'Statistiken',
     },
     decks: {
       title: 'Decks',
@@ -171,7 +175,7 @@ export const de = {
       'Decks sind Karteikartensätze, zum Beispiel eines pro Fach. Unterdecks gliedern sie weiter.',
     createFirst: 'Erstes Deck anlegen',
     counts: (due: number, fresh: number, total: number) =>
-      `${String(due)} fällig · ${String(fresh)} neu · ${String(total)} gesamt`,
+      `${formatNumber(due)} fällig · ${formatNumber(fresh)} neu · ${formatNumber(total)} gesamt`,
     expand: (name: string) => `Unterdecks von ${name} einblenden`,
     collapse: (name: string) => `Unterdecks von ${name} ausblenden`,
     actionsFor: (name: string) => `Aktionen für ${name}`,
@@ -207,7 +211,7 @@ export const de = {
     remove: {
       title: (name: string) => `„${name}“ löschen?`,
       description: (subdecks: number, cards: number) =>
-        `Das Deck wird mit ${String(subdecks)} ${subdecks === 1 ? 'Unterdeck' : 'Unterdecks'} und ${String(cards)} ${cards === 1 ? 'Karte' : 'Karten'} endgültig gelöscht. Das kann nicht rückgängig gemacht werden.`,
+        `Das Deck wird mit ${formatNumber(subdecks)} ${subdecks === 1 ? 'Unterdeck' : 'Unterdecks'} und ${formatNumber(cards)} ${cards === 1 ? 'Karte' : 'Karten'} endgültig gelöscht. Das kann nicht rückgängig gemacht werden.`,
       confirm: 'Endgültig löschen',
       done: 'Deck gelöscht.',
     },
@@ -234,7 +238,7 @@ export const de = {
       },
       selectAll: 'Alle auswählen',
       select: (front: string) => `Auswählen: ${front}`,
-      selectedCount: (count: number) => `${String(count)} ausgewählt`,
+      selectedCount: (count: number) => `${formatNumber(count)} ausgewählt`,
       selectionActions: 'Aktionen für die Auswahl',
       move: 'Verschieben',
       duplicate: 'Duplizieren',
@@ -259,7 +263,7 @@ export const de = {
     },
     duplicate: {
       done: (count: number) =>
-        `${count === 1 ? 'Kopie' : `${String(count)} Kopien`} angelegt (ohne Lernfortschritt).`,
+        `${count === 1 ? 'Kopie' : `${formatNumber(count)} Kopien`} angelegt (ohne Lernfortschritt).`,
     },
     remove: {
       title: (count: number) => `${cardCount(count)} löschen?`,
@@ -317,7 +321,7 @@ export const de = {
       emptyTitle: 'Noch keine Tags',
       emptyDescription:
         'Tags sind deckübergreifende Schlagwörter. Du vergibst sie im Karteneditor.',
-      usage: (count: number) => `${String(count)} ${count === 1 ? 'Karte' : 'Karten'}`,
+      usage: (count: number) => `${formatNumber(count)} ${count === 1 ? 'Karte' : 'Karten'}`,
       actionsFor: (name: string) => `Aktionen für Tag ${name}`,
       rename: 'Umbenennen',
       merge: 'Zusammenführen',
@@ -334,7 +338,7 @@ export const de = {
       merged: 'Tags zusammengeführt.',
       deleteTitle: (name: string) => `Tag „${name}“ löschen?`,
       deleteDescription: (count: number) =>
-        `Der Tag wird von ${String(count)} ${count === 1 ? 'Karte' : 'Karten'} entfernt. Die Karten selbst bleiben erhalten.`,
+        `Der Tag wird von ${formatNumber(count)} ${count === 1 ? 'Karte' : 'Karten'} entfernt. Die Karten selbst bleiben erhalten.`,
       deleteConfirm: 'Tag löschen',
       deleted: 'Tag gelöscht.',
     },
@@ -355,7 +359,7 @@ export const de = {
       import: 'Import',
     },
     resetFilters: 'Filter zurücksetzen',
-    resultCount: (count: number) => `${String(count)} Treffer`,
+    resultCount: (count: number) => `${formatNumber(count)} Treffer`,
     results: 'Suchergebnisse',
     hintTitle: 'Karten durchsuchen',
     hintDescription:
@@ -372,7 +376,6 @@ export const de = {
   },
   study: {
     pageTitle: 'Lernen',
-    startAll: 'Alle Decks lernen',
     startDeck: 'Lernen',
     tagFilterLabel: 'Nur Karten mit allen diesen Tags',
     tagFilterTitle: 'Nach Tags lernen',
@@ -409,17 +412,79 @@ export const de = {
     summary: {
       title: 'Sitzung beendet',
       cards: (count: number) =>
-        count === 1 ? '1 Karte gelernt' : `${String(count)} Karten gelernt`,
+        count === 1 ? '1 Karte gelernt' : `${formatNumber(count)} Karten gelernt`,
       ratingsTitle: 'Bewertungen',
       time: 'Lernzeit',
-      goal: 'Tagesziel',
-      goalProgress: (done: number, target: number) =>
-        `${String(done)} von ${String(target)} Karten`,
-      goalReached: 'Tagesziel erreicht!',
       continue: 'Weiterlernen',
       undoLast: 'Letzte Bewertung rückgängig',
       toStart: 'Zum Start',
     },
+  },
+  dashboard: {
+    todayTitle: 'Heute',
+    due: 'Fällig',
+    newCards: 'Neu',
+    studied: 'Gelernt',
+    studyNow: 'Jetzt lernen',
+    nothingDue: 'Für heute ist alles gelernt. Neue Karten legst du in einem Deck an.',
+    streakTitle: 'Lernserie',
+    streakCurrent: (count: number) =>
+      count === 1 ? '1 Tag in Folge' : `${formatNumber(count)} Tage in Folge`,
+    streakLongest: (count: number) =>
+      count === 1 ? 'Längste Serie: 1 Tag' : `Längste Serie: ${formatNumber(count)} Tage`,
+    streakHint: 'Ein Lerntag zählt, sobald du mindestens eine Karte bewertet hast.',
+    allStatistics: 'Alle Statistiken',
+  },
+  statistics: {
+    deckFilter: 'Deck',
+    allDecks: 'Alle Decks',
+    activityTitle: 'Lernaktivität',
+    activitySummary: (reviews: number, days: number) =>
+      `${reviews === 1 ? '1 Bewertung' : `${formatNumber(reviews)} Bewertungen`} an ${days === 1 ? '1 Lerntag' : `${formatNumber(days)} Lerntagen`} in den letzten 12 Monaten`,
+    activityDay: (date: string, count: number) =>
+      count === 1 ? `${date}: 1 Bewertung` : `${date}: ${formatNumber(count)} Bewertungen`,
+    activityLegendLess: 'Weniger',
+    activityLegendMore: 'Mehr',
+    asTable: 'Als Tabelle anzeigen',
+    month: 'Monat',
+    reviews: 'Bewertungen',
+    activeDays: 'Lerntage',
+    ratesTitle: 'Richtige Antworten',
+    ratesHint: '„Nochmal“ zählt als falsch, alle anderen Bewertungen als richtig.',
+    period: { today: 'Heute', week: '7 Tage', month: '30 Tage' },
+    kind: { new: 'Neue Karten', review: 'Wiederholungen', all: 'Gesamt' },
+    rateCount: (correct: number, total: number) =>
+      `${formatNumber(correct)} von ${formatNumber(total)}`,
+    noRate: '–',
+    inventoryTitle: 'Kartenbestand',
+    inventoryDescription: (total: number) =>
+      total === 1 ? '1 Karte nach Lernstand' : `${formatNumber(total)} Karten nach Lernstand`,
+    inventory: { new: 'Neu', learning: 'Lernend', review: 'Wiederholung' },
+    state: 'Lernstand',
+    cards: 'Karten',
+    forecastTitle: 'Prognose',
+    forecastDescription: (total: number) =>
+      `${formatNumber(total)} fällige Karten in den nächsten 30 Tagen (überfällige zählen für heute)`,
+    day: 'Tag',
+    due: 'Fällig',
+    difficultTitle: 'Schwierige Karten',
+    difficultHint: 'Mindestens dreimal vergessen oder von FSRS als sehr schwer eingestuft.',
+    difficultEmpty: 'Keine schwierigen Karten – weiter so!',
+    lapses: (count: number) =>
+      count === 1 ? '1-mal vergessen' : `${formatNumber(count)}-mal vergessen`,
+    difficulty: (value: string) => `Schwierigkeit ${value} von 10`,
+    studyDifficult: 'Diese Karten lernen',
+    edit: 'Bearbeiten',
+    /** Starts with the visible button text, as WCAG 2.5.3 asks. */
+    editCard: (front: string) => `Bearbeiten: ${front}`,
+    chartsLoading: 'Diagramm wird geladen …',
+  },
+  /** F-GOAL-03, shown on the dashboard and at the end of a session. */
+  goal: {
+    title: 'Tagesziel',
+    progress: (done: number, target: number) =>
+      `${formatNumber(done)} von ${formatNumber(target)} Karten`,
+    reached: 'Tagesziel erreicht!',
   },
   history: {
     title: 'Lernhistorie',
@@ -464,7 +529,7 @@ export const de = {
     never: 'noch nie',
     reminderLabel: 'Erinnerung an ein Backup',
     reminderOff: 'Aus',
-    reminderDays: (days: number) => (days === 1 ? 'Jeden Tag' : `Alle ${String(days)} Tage`),
+    reminderDays: (days: number) => (days === 1 ? 'Jeden Tag' : `Alle ${formatNumber(days)} Tage`),
     storageLabel: 'Belegter Speicher',
     storageUsage: (used: string, quota: string) => `${used} von ${quota} verfügbar`,
     storageUnknown: 'Dieser Browser zeigt die Speicherbelegung nicht an.',
@@ -510,7 +575,7 @@ export const de = {
       neverText:
         'Du hast noch kein Backup erstellt. Deine Daten liegen nur auf diesem Gerät – sichere sie mit einem Klick.',
       dueText: (days: number) =>
-        `Dein letztes Backup ist ${String(days)} ${days === 1 ? 'Tag' : 'Tage'} alt.`,
+        `Dein letztes Backup ist ${formatNumber(days)} ${days === 1 ? 'Tag' : 'Tage'} alt.`,
       action: 'Zur Datensicherung',
     },
     deleteAll: {

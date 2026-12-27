@@ -11,7 +11,12 @@ import {
   removeSessionValue,
   writeSessionValue,
 } from '../../../shared/lib/sessionStore';
-import { sessionStateSchema, studyService, type SessionState } from './studyService';
+import {
+  sessionStateSchema,
+  studyService,
+  type SessionState,
+  type StudyFilter,
+} from './studyService';
 
 export const STUDY_SESSION_STORAGE_KEY = 'lernapp-study-session';
 
@@ -19,10 +24,10 @@ export const STUDY_SESSION_STORAGE_KEY = 'lernapp-study-session';
  * The stored session if it can be continued; `abandoned` names a stored, unfinished session
  * that belongs to another filter or study day and is therefore closed instead.
  */
-export function restoreStoredSession(
-  deckId: string | null,
-  tagIds: readonly string[],
-): { state: SessionState | null; abandoned: string | null } {
+export function restoreStoredSession({ deckId, tagIds, difficult }: StudyFilter): {
+  state: SessionState | null;
+  abandoned: string | null;
+} {
   const parsed = sessionStateSchema.safeParse(readSessionValue(STUDY_SESSION_STORAGE_KEY));
   if (!parsed.success || parsed.data.finished) {
     return { state: null, abandoned: null };
@@ -30,6 +35,7 @@ export function restoreStoredSession(
   const state = parsed.data;
   const sameFilter =
     state.deckId === deckId &&
+    state.difficult === difficult &&
     state.tagIds.length === tagIds.length &&
     state.tagIds.every((id) => tagIds.includes(id));
   // A new study day needs a new queue (limits and due cards change at the day boundary).
@@ -55,24 +61,24 @@ export interface StudySession {
  * Drives one study session (F-STUDY-01..10). The state is mirrored to sessionStorage so editing
  * a card (F-STUDY-12) or reloading the app continues at the same card.
  */
-export function useStudySession(deckId: string | null, tagIds: readonly string[]): StudySession {
+export function useStudySession(filter: StudyFilter): StudySession {
   const runAction = useRunAction();
   const [state, setState] = useState<SessionState>();
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
   const shownAt = useRef(0);
   const [attempt, setAttempt] = useState(0);
-  const filterKey = `${deckId ?? ''}|${tagIds.join(',')}`;
+  const filterKey = `${filter.deckId ?? ''}|${filter.tagIds.join(',')}|${String(filter.difficult)}`;
 
   useEffect(() => {
     let active = true;
-    const { state: restored, abandoned } = restoreStoredSession(deckId, tagIds);
+    const { state: restored, abandoned } = restoreStoredSession(filter);
     if (abandoned) {
       void runAction(() => studyService.abandon(abandoned));
     }
     const load = restored
       ? Promise.resolve({ ok: true as const, value: restored })
-      : runAction(() => studyService.startSession(deckId, tagIds));
+      : runAction(() => studyService.startSession(filter));
     void load.then((result) => {
       if (active && result.ok) {
         setState(result.value);
@@ -81,7 +87,7 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
     return () => {
       active = false;
     };
-    // filterKey stands for deckId and tagIds; attempt restarts after "Weiterlernen".
+    // filterKey stands for the filter; attempt restarts after "Weiterlernen".
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey, attempt, runAction]);
 

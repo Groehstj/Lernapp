@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { createNewCardScheduling } from '../../domain/scheduling/newCardScheduling';
 import { de } from '../../shared/i18n/de';
 import { createId } from '../../shared/lib/ids';
@@ -41,10 +42,22 @@ export interface StudyRepository {
   resetProgress(flashcardIds: readonly string[], now: number): Promise<void>;
   getScheduling(flashcardId: string): Promise<CardScheduling | undefined>;
   reviewsSince(timestamp: number): Promise<Review[]>;
+  /** Time of the oldest review, or undefined without any. */
+  firstReviewTime(): Promise<number | undefined>;
+  /**
+   * F-DASH-02/03: reviews in each [start, end) range. Index counts take about 20 ms for three years
+   * of days, where reading 100 000 index keys takes 400 ms (Phase 6 acceptance: dashboard ≤ 1 s).
+   */
+  countReviewsIn(ranges: readonly { start: number; end: number }[]): Promise<number[]>;
+  /** F-DASH-08: review times of the given cards only, read from the index. */
+  reviewTimesOfCards(flashcardIds: readonly string[]): Promise<number[]>;
   reviewsOfSession(sessionId: string): Promise<Review[]>;
   /** F-HIST-02, newest first. */
   reviewsOfCard(flashcardId: string): Promise<Review[]>;
 }
+
+/** Above this many cards, reviewTimesOfCards reads all index keys once instead. */
+const PER_CARD_QUERY_LIMIT = 500;
 
 export function createStudyRepository(database: LernappDatabase): StudyRepository {
   function startSession(deckId: string | null, tagIds: readonly string[], now: number) {
@@ -164,6 +177,38 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
     getScheduling: (flashcardId) => database.cardScheduling.get(flashcardId),
     reviewsSince: (timestamp) =>
       database.reviews.where('reviewedAt').aboveOrEqual(timestamp).toArray(),
+    firstReviewTime: async () => {
+      const [first] = await database.reviews.orderBy('reviewedAt').limit(1).keys();
+      return typeof first === 'number' ? first : undefined;
+    },
+    countReviewsIn: (ranges) =>
+      Promise.all(
+        ranges.map(({ start, end }) =>
+          database.reviews.where('reviewedAt').between(start, end, true, false).count(),
+        ),
+      ),
+    reviewTimesOfCards: async (flashcardIds) => {
+      const timeOf = (key: unknown) =>
+        Array.isArray(key) && typeof key[1] === 'number' ? [key[1]] : [];
+      // One query per card is fast for small decks; for large ones a single pass over all index
+      // keys beats thousands of separate requests.
+      if (flashcardIds.length > PER_CARD_QUERY_LIMIT) {
+        const wanted = new Set(flashcardIds);
+        const keys = await database.reviews.orderBy('[flashcardId+reviewedAt]').keys();
+        return keys.flatMap((key) =>
+          Array.isArray(key) && typeof key[0] === 'string' && wanted.has(key[0]) ? timeOf(key) : [],
+        );
+      }
+      const perCard = await Promise.all(
+        flashcardIds.map((id) =>
+          database.reviews
+            .where('[flashcardId+reviewedAt]')
+            .between([id, Dexie.minKey], [id, Dexie.maxKey])
+            .keys(),
+        ),
+      );
+      return perCard.flatMap((keys) => keys.flatMap(timeOf));
+    },
     reviewsOfSession: (sessionId) =>
       database.reviews.where('sessionId').equals(sessionId).toArray(),
     reviewsOfCard: async (flashcardId) =>

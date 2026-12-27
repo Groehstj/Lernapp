@@ -1,13 +1,18 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { cardPath, STUDY_DECK_PARAM, STUDY_TAGS_PARAM } from '../../app/paths';
+import {
+  cardPath,
+  STUDY_DECK_PARAM,
+  STUDY_DIFFICULT_PARAM,
+  STUDY_TAGS_PARAM,
+} from '../../app/paths';
 import type { Flashcard, Rating } from '../../data/schemas';
 import { queueCounts } from '../../domain/queue/studyQueue';
 import { RATINGS } from '../../domain/scheduling/fsrsScheduler';
 import { de } from '../../shared/i18n/de';
 import { formatInterval } from '../../shared/i18n/format';
 import { MarkdownView } from '../../shared/markdown/MarkdownView';
-import { Button, buttonClasses, Card, cn } from '../../shared/ui';
+import { Button, buttonClasses, Card, cn, LEARNING_STATE_COLORS } from '../../shared/ui';
 import { useMediaUrls } from '../cards/hooks/useCardAttachments';
 import { SessionSummary } from './components/SessionSummary';
 import { StudyNote } from './components/StudyNote';
@@ -21,9 +26,13 @@ const NO_PENDING_IMAGES: never[] = [];
 function Progress({ state }: { state: SessionState }) {
   const counts = queueCounts(state.queue);
   const items = [
-    { label: texts.progress.new, value: counts.new, tone: 'text-accent' },
-    { label: texts.progress.learning, value: counts.learning, tone: 'text-danger' },
-    { label: texts.progress.review, value: counts.review, tone: 'text-success' },
+    { label: texts.progress.new, value: counts.new, tone: LEARNING_STATE_COLORS.new.text },
+    {
+      label: texts.progress.learning,
+      value: counts.learning,
+      tone: LEARNING_STATE_COLORS.learning.text,
+    },
+    { label: texts.progress.review, value: counts.review, tone: LEARNING_STATE_COLORS.review.text },
   ];
   return (
     <section aria-label={texts.progressLabel} className="flex justify-center gap-4 text-sm">
@@ -174,13 +183,20 @@ function StudyView({ session, card }: { session: StudySession; card: Flashcard }
   );
 }
 
-/** F-STUDY-01..12: the study session for a deck (with subdecks) or all decks. */
+/**
+ * F-STUDY-01..12: the study session for a deck (with subdecks) or all decks, optionally by tags or
+ * only the difficult cards (F-DASH-07).
+ */
 export function StudyPage() {
   const [params] = useSearchParams();
   const deckId = params.get(STUDY_DECK_PARAM);
   const tagParam = params.get(STUDY_TAGS_PARAM) ?? '';
-  const tagIds = useMemo(() => tagParam.split(',').filter(Boolean), [tagParam]);
-  const session = useStudySession(deckId, tagIds);
+  const difficult = params.has(STUDY_DIFFICULT_PARAM);
+  const filter = useMemo(
+    () => ({ deckId, tagIds: tagParam.split(',').filter(Boolean), difficult }),
+    [deckId, tagParam, difficult],
+  );
+  const session = useStudySession(filter);
   const { state, card } = session;
 
   if (state?.finished) {

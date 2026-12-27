@@ -165,4 +165,40 @@ describe('studyRepository (DATABASE.md §5.3)', () => {
     await study.endSession(session.id, T0 + 20);
     expect((await db.studySessions.get(session.id))?.endedAt).toBe(T0 + 20);
   });
+
+  it('F-DASH-02/03: counts reviews per range and finds the oldest one from the index', async () => {
+    const session = await study.startSession(null, [], T0);
+    expect(await study.firstReviewTime()).toBeUndefined();
+    await rateCard(session.id, 3, T0 + 100);
+    await rateCard(session.id, 3, T0 + 200);
+    await rateCard(session.id, 3, T0 + 300);
+
+    expect(await study.firstReviewTime()).toBe(T0 + 100);
+    expect(
+      await study.countReviewsIn([
+        { start: T0, end: T0 + 200 },
+        { start: T0 + 200, end: T0 + 1000 },
+        { start: T0 + 1000, end: T0 + 2000 },
+      ]),
+    ).toEqual([1, 2, 0]);
+  });
+
+  it('F-DASH-08: reads review times of the given cards only', async () => {
+    const other = await createFlashcardRepository(db).create(
+      { deckId: card.deckId, front: 'G', back: 'B', tagNames: [] },
+      T0,
+    );
+    const session = await study.startSession(null, [], T0);
+    await rateCard(session.id, 3, T0 + 100);
+    await rateCard(session.id, 3, T0 + 200);
+
+    expect(await study.reviewTimesOfCards([card.id])).toEqual([T0 + 100, T0 + 200]);
+    expect(await study.reviewTimesOfCards([other.id])).toEqual([]);
+    // Large decks take the single pass over all index keys; the result is the same.
+    const many = [
+      card.id,
+      ...Array.from({ length: 600 }, (_, index) => `missing-${String(index)}`),
+    ];
+    expect(await study.reviewTimesOfCards(many)).toEqual([T0 + 100, T0 + 200]);
+  });
 });

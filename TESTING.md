@@ -181,6 +181,8 @@ iOS wird mangels Gerät **nur automatisiert** über WebKit in Playwright geprüf
 
 Lokale Einschränkungen unter Windows: Desktop Firefox startet lokal nicht und läuft nur in der CI. Die WebKit-Builds von Playwright können keine Blobs in IndexedDB speichern; deshalb speichert die App Binärdaten als ArrayBuffer (DATABASE.md §4.5).
 
+Playwrights Firefox lässt in der CI die Seite abstürzen, während axe bestimmte Seiten prüft (offene Dialoge, Editor mit Lernhistorie, Dashboard). Diese Scans laufen deshalb nur in Chromium und WebKit (Helfer `expectNoSevereAxeViolationsExceptFirefox` in `tests/e2e/helpers.ts`); das Verhalten selbst prüft Firefox weiterhin.
+
 ### 4.11 Barrierefreiheit
 
 - axe-Prüfung auf allen Hauptbildschirmen in Hell- und Dunkelmodus: **keine** Verstöße der Stufen *serious* und *critical*.

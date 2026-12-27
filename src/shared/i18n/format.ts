@@ -24,6 +24,9 @@ const PERCENT_FORMAT = new Intl.NumberFormat(LOCALE, {
   style: 'percent',
   maximumFractionDigits: 0,
 });
+const SHORT_DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit' });
+const MONTH_FORMAT = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
+const MONTH_YEAR_FORMAT = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 const BYTES_PER_UNIT = 1024;
 
@@ -40,6 +43,26 @@ export function formatDate(timestamp: number): string {
 /** 09.12.2026, 14:05 */
 export function formatDateTime(timestamp: number): string {
   return DATE_TIME_FORMAT.format(timestamp);
+}
+
+/** 27.12. */
+export function formatShortDate(date: Date): string {
+  return SHORT_DATE_FORMAT.format(date);
+}
+
+/** Dez */
+export function formatMonth(date: Date): string {
+  return MONTH_FORMAT.format(date);
+}
+
+/** Dezember 2026 */
+export function formatMonthYear(date: Date): string {
+  return MONTH_YEAR_FORMAT.format(date);
+}
+
+/** 7,5 – at most one decimal. */
+export function formatDecimal(value: number): string {
+  return ONE_DECIMAL_FORMAT.format(value);
 }
 
 /** 1.234 – integers with German thousands separator. */

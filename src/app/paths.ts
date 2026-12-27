@@ -10,6 +10,7 @@ export const PATHS = {
   search: '/suche',
   settings: '/einstellungen',
   study: '/lernen',
+  statistics: '/statistiken',
 } as const;
 
 /** Query parameter of the search page that preselects a deck filter. */
@@ -34,9 +35,18 @@ export function searchInDeckPath(deckId: string): string {
 /** Query parameters of the study page (F-STUDY-01, F-TAG-04). */
 export const STUDY_DECK_PARAM = 'deck';
 export const STUDY_TAGS_PARAM = 'tags';
+/** F-DASH-07: study the difficult cards of the deck now, whether they are due or not. */
+export const STUDY_DIFFICULT_PARAM = 'schwierig';
 
-export function studyPath(deckId: string | null, tagIds: readonly string[] = []): string {
+export function studyPath(
+  deckId: string | null,
+  tagIds: readonly string[] = [],
+  options: { difficult?: boolean } = {},
+): string {
   const params = new URLSearchParams();
+  if (options.difficult) {
+    params.set(STUDY_DIFFICULT_PARAM, '1');
+  }
   if (deckId) {
     params.set(STUDY_DECK_PARAM, deckId);
   }

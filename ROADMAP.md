@@ -25,7 +25,7 @@
 | 3 | Decks, Karteikarten, Tags und Suche | Abgeschlossen (2026-12-15) |
 | 4 | Notizen, Bilder sowie Export und Import | Abgeschlossen (2026-12-15) |
 | 5 | Lernsystem und FSRS | In Abnahme |
-| 6 | Dashboard und Statistiken | Offen |
+| 6 | Dashboard und Statistiken | In Bearbeitung |
 | 7 | KI-Karten: Prompt-Vorlage und Import | Offen |
 | 8 | Quell-PDFs und Zitatprüfung | Offen |
 | 9 | Erweiterte Datensicherung | Offen |
@@ -182,7 +182,7 @@ flowchart LR
 
 ## Phase 5 – Lernsystem und FSRS
 
-- **Status:** In Abnahme – alle Aufgaben umgesetzt (Branch `feature/5-lernsystem`), wartet auf Merge und Abnahme durch den Nutzer.
+- **Status:** In Abnahme – alle Aufgaben umgesetzt und in `main` zusammengeführt (PR #10–#13), live auf GitHub Pages; wartet auf die Abnahme durch den Nutzer.
 - **Ziel:** Mit Active Recall und FSRS lernen.
 - **Enthaltene Funktionen:** F-STUDY-01 bis 12, F-FSRS-01 bis 04, F-GOAL-01 bis 03, F-HIST-01, F-HIST-02, F-CARD-13, F-TAG-04, F-NOTE-03, F-SET-02.
 - **Betroffene Module:** `domain/scheduling`, `domain/queue`, `features/study`, `data/repositories` (Review, StudySession), `features/settings`.
@@ -207,7 +207,7 @@ flowchart LR
   5. **Karte bearbeiten** → Text ändern, speichern → zurück in der Sitzung bei derselben Karte mit neuem Text.
   6. Seite während der Sitzung neu laden → Sitzung läuft an derselben Stelle weiter. Nach vollständigem Schließen der App beginnt eine neue Sitzung; bereits Bewertetes ist gespeichert und zählt für die Tageslimits.
   7. Sitzung zu Ende lernen oder **Sitzung beenden** → Übersicht mit Anzahl, Bewertungen, Lernzeit, Tagesziel; **Weiterlernen** (falls noch Karten offen) und **Zum Start**. Bei der letzten Karte absichtlich falsch bewerten → in der Übersicht **Letzte Bewertung rückgängig** → dieselbe Karte erscheint wieder.
-  8. Startseite → **Alle Decks lernen**; **Nach Tags lernen** mit einem Tag → nur passende Karten.
+  8. Startseite → **Jetzt lernen** (alle Decks); **Nach Tags lernen** mit einem Tag → nur passende Karten.
   9. Windows: Lernen nur mit Tastatur (Leertaste, 1–4, N, Strg+Z).
   10. Karte im Editor öffnen → **Lernhistorie** listet die Bewertungen; **Lernfortschritt zurücksetzen** → Karte zählt wieder als neu, Historie bleibt.
   11. Einstellungen → **Lernen**: Limit neue Karten auf 1 setzen → nächste Sitzung bietet höchstens 1 neue Karte (abzüglich heute schon gelernter). Behaltensquote verschieben → bleibt nach Neuladen erhalten. Tagesziel auf 5 setzen → die Übersicht am Sitzungsende zeigt „… von 5 Karten“; Feld leeren → wieder der Standard.
@@ -217,7 +217,7 @@ flowchart LR
 
 ## Phase 6 – Dashboard und Statistiken
 
-- **Status:** Offen
+- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/6-dashboard`)
 - **Ziel:** Überblick über den Lernstand und die Entwicklung.
 - **Enthaltene Funktionen:** F-DASH-01 bis 09.
 - **Betroffene Module:** `domain/stats`, `features/dashboard`.
@@ -231,6 +231,17 @@ flowchart LR
   - Statistik-Tests mit Fixtures (inkl. Tagesgrenze, Sommerzeit) grün.
   - Dashboard bei 100 000 Reviews ≤ 1 s bedienbar.
   - Diagramme haben Textalternativen (Tabelle oder Beschreibung).
+- **Fortschritt (2026-12-27):** Aufgaben 1–4 erledigt. Statistik-Tests (Tagesgrenze, Sommerzeit März/Oktober, Lücken, Deck-Filter) grün; Laufzeittest der Domäne mit 100 000 Reviews ca. 16 ms; im Produktionsbuild gemessen: Dashboard mit 100 000 Reviews ca. 0,1 s (vorher 1,0 s, siehe ARCHITECTURE.md ADR-14). Grenzfall: Statistikseite mit Deck-Filter, wenn alle 100 000 Reviews in einem Deck liegen, ca. 1,8 s (dann müssen alle Zeitstempel des Decks gelesen werden). Jedes Diagramm hat Beschreibung und Tabelle; axe ohne schwere Verstöße.
+- **Gerätecheckliste (Abnahme):**
+  1. Startseite: **Heute** zeigt Fällig/Neu/Gelernt und das Tagesziel; **Jetzt lernen** startet eine Sitzung über alle Decks. Nach dem Lernen stimmen „Gelernt“ und der Balken.
+  2. **Lernserie**: nach dem ersten Lerntag „1 Tag in Folge“; am nächsten Tag vor dem Lernen steht sie noch da, nach einem ausgelassenen Tag fällt sie auf 0.
+  3. **Lernaktivität**: Kalender mit den letzten 12 Monaten, die neueste Woche rechts; auf dem Handy wischbar. **Als Tabelle anzeigen** listet Bewertungen und Lerntage je Monat.
+  4. **Richtige Antworten**: Prozent und „x von y“ für heute und 7 Tage (Statistikseite zusätzlich 30 Tage).
+  5. **Alle Statistiken** → Kartenbestand und Prognose als Balkendiagramm, jeweils mit Tabelle; hell und dunkel gut lesbar.
+  6. Deck-Auswahl oben → alle Werte gelten nur noch für dieses Deck mit Unterdecks.
+  7. **Schwierige Karten**: Karte mit mehreren „Nochmal“ erscheint (ab 3 Fehlversuchen); **Bearbeiten** öffnet den Editor, **Diese Karten lernen** übt sie sofort.
+  8. App über Nacht offen lassen → nach 04:00 Uhr zeigt die Startseite den neuen Tag.
+  9. Backup-Hinweis erscheint weiterhin oben, wenn ein Backup fällig ist.
 
 ---
 
@@ -331,3 +342,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-15 | Phase 4 abgeschlossen: vom Nutzer abgenommen. |
 | 2026-12-16 | Phase 5 umgesetzt, wartet auf Abnahme. Festlegungen/Abweichungen: `ts-fsrs` 5.4.2 statt 6.x (Entscheidung des Nutzers, ADR-05 ergänzt); das maximale Intervall wird zusätzlich in `domain/scheduling` erzwungen. Lernseite `#/lernen?deck=…&tags=…` ohne untere Navigation; der laufende Sitzungsstand liegt in `sessionStorage` (Rückkehr aus dem Editor, Neuladen), die Daten selbst in IndexedDB. Einstieg „Alle Decks lernen“ vorläufig auf der Startseite, bis das Dashboard (Phase 6) kommt. Tagesziel nutzt den Standard (fällige + Limit neue); eine Einstellung dafür gehört nicht zu F-SET-02. Einstellungsänderungen wirken ab der nächsten Sitzung. Fehler behoben: der leere Toast-Bereich über der unteren Navigation blockierte Tipps auf den Inhalt darunter. axe misst Kontraste jetzt ohne CSS-Übergänge (vorher Zwischenfarben auf langsamen Runnern). In Firefox (Playwright, CI) entfällt der axe-Scan des Editors mit Lernhistorie, weil die Seite dabei abstürzt – wie schon beim Willkommensdialog; Chromium und WebKit prüfen ihn. |
 | 2026-12-27 | Phase 5 nach Code-Prüfung korrigiert (PR #12). Auf Wunsch des Nutzers ergänzt: Rückgängig auch vom Sitzungsende-Bildschirm (öffnet die Sitzung wieder) und einstellbares Tagesziel unter Einstellungen → Lernen (DESIGN.md F-SET-02 ergänzt). |
+| 2026-12-27 | Phase 6 begonnen (Auftrag des Nutzers: nach dem Merge bis zur Fertigstellung weiterarbeiten). Dashboard, Statistikseite, schwierige Karten gezielt lernen; Festlegungen in DESIGN.md §7. |

@@ -1,27 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, readStoredSettings, severeAxeViolations } from './helpers';
-
-async function createDeckWithCards(page: Page, fronts: string[]): Promise<void> {
-  await page.goto('./#/decks');
-  await page.getByRole('button', { name: 'Erstes Deck anlegen' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Neues Deck' });
-  await dialog.getByLabel('Name').fill('Chemie');
-  await dialog.getByRole('button', { name: 'Anlegen' }).click();
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /^Chemie/ })
-    .click();
-  for (const [index, front] of fronts.entries()) {
-    const name = index === 0 ? 'Erste Karte anlegen' : 'Neue Karte';
-    await page.getByRole('main').getByRole('link', { name, exact: true }).first().click();
-    await page.getByRole('textbox', { name: 'Vorderseite (Frage)' }).fill(front);
-    await page.getByRole('textbox', { name: 'Rückseite (Antwort)' }).fill(`Antwort ${front}`);
-    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Karten' }).getByRole('link')).toHaveCount(
-      index + 1,
-    );
-  }
-}
+import {
+  createDeckWithCards,
+  expectNoSevereAxeViolationsExceptFirefox,
+  openApp,
+  readStoredSettings,
+  severeAxeViolations,
+} from './helpers';
 
 const front = (page: Page) => page.getByRole('region', { name: 'Vorderseite' });
 
@@ -165,11 +149,7 @@ test('F-HIST-02, F-CARD-13: shows the history and resets the progress', async ({
   const history = page.getByRole('region', { name: 'Lernhistorie' });
   await expect(history.getByRole('row')).toHaveCount(2);
   await expect(history.getByRole('cell', { name: 'Einfach' })).toBeVisible();
-  // Playwright's Firefox crashes the page while axe scans the editor with its history (CI,
-  // 2026-12-16), like the dialog scan in designSystem.spec.ts; Chromium and WebKit scan it.
-  if (browserName !== 'firefox') {
-    expect(await severeAxeViolations(page)).toEqual([]);
-  }
+  await expectNoSevereAxeViolationsExceptFirefox(page, browserName);
 
   await history.getByRole('button', { name: 'Lernfortschritt zurücksetzen' }).click();
   await page
