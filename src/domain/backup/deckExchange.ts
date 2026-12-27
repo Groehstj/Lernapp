@@ -74,15 +74,20 @@ export function attachRoots(
 }
 
 /**
- * A deck import only adds to what is here (DATABASE.md §8.4): importing a deck on purpose
- * restores it even if it was deleted here, so local tombstones of its records are dropped; tags
- * and documents shared with other local cards keep their local version and are only added when
- * missing.
+ * A deck import only adds to what is here (DATABASE.md §8.4). Importing a deck on purpose
+ * restores it even if it was deleted here: local tombstones of its records (and of its tags that
+ * are missing here) are dropped, and the restored records are stamped with `now`, so that an
+ * older tombstone arriving later with a full backup does not delete them again. Tags and
+ * documents that exist here keep their local version and are only added when missing.
  */
 export function prepareDeckMerge(
   local: BackupDataset,
   incoming: BackupDataset,
+  now: number,
 ): { local: BackupDataset; incoming: BackupDataset } {
+  const localTagIds = new Set(local.tags.map((tag) => tag.id));
+  const localDocumentIds = new Set(local.documents.map((document) => document.id));
+  const tags = incoming.tags.filter((tag) => !localTagIds.has(tag.id));
   const incomingIds = new Set(
     [
       ...incoming.decks,
@@ -90,20 +95,34 @@ export function prepareDeckMerge(
       ...incoming.flashcardNotes,
       ...incoming.media,
       ...incoming.sourceReferences,
-    ]
-      .map((record) => record.id)
-      .concat(incoming.cardScheduling.map((entry) => entry.flashcardId)),
+      ...tags,
+    ].map((record) => record.id),
   );
-  const localTagIds = new Set(local.tags.map((tag) => tag.id));
-  const localDocumentIds = new Set(local.documents.map((document) => document.id));
+  const restored = new Set(
+    local.deletions
+      .map((deletion) => deletion.entityId)
+      .filter((entityId) => incomingIds.has(entityId)),
+  );
+  const stamp = <T extends { updatedAt: number }>(record: T, id: string): T =>
+    restored.has(id) ? { ...record, updatedAt: now } : record;
   return {
     local: {
       ...local,
-      deletions: local.deletions.filter((deletion) => !incomingIds.has(deletion.entityId)),
+      deletions: local.deletions.filter((deletion) => !restored.has(deletion.entityId)),
     },
     incoming: {
       ...incoming,
-      tags: incoming.tags.filter((tag) => !localTagIds.has(tag.id)),
+      decks: incoming.decks.map((deck) => stamp(deck, deck.id)),
+      flashcards: incoming.flashcards.map((card) => stamp(card, card.id)),
+      flashcardNotes: incoming.flashcardNotes.map((note) => stamp(note, note.id)),
+      sourceReferences: incoming.sourceReferences.map((source) => stamp(source, source.id)),
+      // A card's learning state shares the card's id in the deletion log.
+      cardScheduling: incoming.cardScheduling.map((entry) => stamp(entry, entry.flashcardId)),
+      // Images are immutable, so the merge compares their creation time with a tombstone.
+      media: incoming.media.map((media) =>
+        restored.has(media.id) ? { ...media, createdAt: now } : media,
+      ),
+      tags: tags.map((tag) => stamp(tag, tag.id)),
       documents: incoming.documents.filter((document) => !localDocumentIds.has(document.id)),
     },
   };

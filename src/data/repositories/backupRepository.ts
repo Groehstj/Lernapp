@@ -191,7 +191,7 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
         const attached = attachRoots(dataset, rootDeckIds, new Set(local.decks.map((d) => d.id)));
         const copied =
           mode === 'asNew' ? copyAsNew(attached, rootDeckIds, local.decks, createId) : attached;
-        const prepared = prepareDeckMerge(local, copied);
+        const prepared = prepareDeckMerge(local, copied, now);
         return mergeDatasets(prepared.local, prepared.incoming, now);
       },
       [],

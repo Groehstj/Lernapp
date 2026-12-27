@@ -185,13 +185,38 @@ describe('prepareDeckMerge (DATABASE.md §8.4)', () => {
     const incoming = selectDeck(library(), IDS.deck, false);
     const newTag = { ...sampleTag(), id: createId(), name: 'Neu', nameNormalized: 'neu' };
 
-    const prepared = prepareDeckMerge(local, {
-      ...incoming,
-      tags: [{ ...sampleTag(), name: 'Fremd', updatedAt: 9e12 }, newTag],
-    });
+    const prepared = prepareDeckMerge(
+      local,
+      { ...incoming, tags: [{ ...sampleTag(), name: 'Fremd', updatedAt: 9e12 }, newTag] },
+      9e12 + 1,
+    );
 
     expect(prepared.local.deletions.map((entry) => entry.entityId)).toEqual([OTHER]);
+    // Restored records are newer than the tombstone; the others keep their time.
+    expect(prepared.incoming.decks.map((entry) => entry.updatedAt)).toEqual([
+      9e12 + 1,
+      incoming.decks[1]?.updatedAt,
+    ]);
     expect(prepared.incoming.tags).toEqual([newTag]);
     expect(prepared.incoming.documents).toEqual([]);
+  });
+});
+
+describe('prepareDeckMerge with a tag deleted here', () => {
+  it('restores the tag so the imported cards keep it', () => {
+    const tagDeletion = {
+      id: `tag:${IDS.tag}`,
+      entityType: 'tag',
+      entityId: IDS.tag,
+      deletedAt: 9e12,
+    };
+    const prepared = prepareDeckMerge(
+      { ...EMPTY_DATASET, deletions: [tagDeletion] },
+      selectDeck(library(), IDS.deck, true),
+      9e12 + 1,
+    );
+
+    expect(prepared.local.deletions).toEqual([]);
+    expect(prepared.incoming.tags).toMatchObject([{ id: IDS.tag, updatedAt: 9e12 + 1 }]);
   });
 });

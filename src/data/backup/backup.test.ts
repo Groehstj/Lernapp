@@ -409,11 +409,21 @@ describe('F-BAK-07: a deck import only adds', () => {
     });
     await createDeckRepository(target).remove(deck?.id ?? '', T0 + 2);
     expect(await target.flashcards.count()).toBe(0);
+    // A full backup taken now carries the tombstone, like one from another device.
+    const withTombstone = unpackBackup(
+      packBackup(await targetBackup.readAll(), manifest()),
+    ).dataset;
 
     await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 3);
 
     expect(await target.decks.count()).toBe(1);
     expect(await target.flashcards.count()).toBe(1);
     expect((await target.tags.toArray()).map((entry) => entry.name)).toEqual(['Klausur']);
+
+    // The older tombstone must not delete the restored deck again.
+    await targetBackup.restore(withTombstone, 'merge', T0 + 4);
+    expect(await target.decks.count()).toBe(1);
+    expect(await target.flashcards.count()).toBe(1);
+    expect(await target.media.count()).toBe(1);
   });
 });
