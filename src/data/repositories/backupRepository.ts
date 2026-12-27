@@ -1,11 +1,15 @@
+import { attachRoots, copyAsNew } from '../../domain/backup/deckExchange';
 import { mergeDatasets } from '../../domain/merge/mergeDatasets';
 import { createId } from '../../shared/lib/ids';
 import { db as defaultDb, type LernappDatabase } from '../db';
 import type { BackupDataset } from '../backup/backupFormat';
-import { createDefaultSettings, SETTINGS_ID, type Settings } from '../schemas';
+import { createDefaultSettings, SETTINGS_ID, type DocumentFile, type Settings } from '../schemas';
+import { addNewCardSchedulings } from './cardSchedulingRepository';
 import { withStorageErrors } from './repositoryHelpers';
 
 export type ImportMode = 'replace' | 'merge';
+/** F-BAK-07: a deck file is copied under new ids or merged with what is here. */
+export type DeckImportMode = 'asNew' | 'merge';
 
 /**
  * Whole-database operations for backup, restore and "Alle Daten löschen" (DATABASE.md §8,
@@ -14,8 +18,25 @@ export type ImportMode = 'replace' | 'merge';
 export interface BackupRepository {
   /** Consistent snapshot of all backed-up tables (§8.2 step 1). */
   readAll(): Promise<BackupDataset>;
-  /** Writes a validated backup; `replace` keeps the deviceId of this device (§8.4). */
-  restore(dataset: BackupDataset, mode: ImportMode, now: number): Promise<void>;
+  /**
+   * Writes a validated backup; `replace` keeps the deviceId of this device (§8.4). Included PDFs
+   * are stored for documents that have none here.
+   */
+  restore(
+    dataset: BackupDataset,
+    mode: ImportMode,
+    now: number,
+    documentFiles?: readonly DocumentFile[],
+  ): Promise<void>;
+  /** F-BAK-07: imports a deck file; everything outside its decks stays as it is. */
+  importDeck(
+    dataset: BackupDataset,
+    rootDeckIds: readonly string[],
+    mode: DeckImportMode,
+    now: number,
+  ): Promise<void>;
+  /** The stored PDFs, for a backup that includes them. */
+  readDocumentFiles(): Promise<DocumentFile[]>;
   /** F-SET-06: empties every table; settings start over with this device's id. */
   deleteAll(now: number): Promise<void>;
 }
@@ -97,19 +118,83 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
     return { ...base, deviceId, onboardingDone: current?.onboardingDone ?? base.onboardingDone };
   }
 
-  function restore(dataset: BackupDataset, mode: ImportMode, now: number): Promise<void> {
-    return withStorageErrors(`backup restore (${mode})`, () =>
+  /** Files only for documents that exist afterwards and have no file here yet. */
+  async function addDocumentFiles(
+    documents: readonly { id: string }[],
+    files: readonly DocumentFile[],
+  ): Promise<void> {
+    const ids = new Set(documents.map((document) => document.id));
+    const present = new Set(await database.documentFiles.toCollection().primaryKeys());
+    await database.documentFiles.bulkPut(
+      files.filter((file) => ids.has(file.documentId) && !present.has(file.documentId)),
+    );
+  }
+
+  /** Cards imported without learning progress start as new cards (DATABASE.md §5.1). */
+  async function scheduleNewCards(dataset: BackupDataset, now: number): Promise<void> {
+    const scheduled = new Set(dataset.cardScheduling.map((entry) => entry.flashcardId));
+    const missing = dataset.flashcards.filter((card) => !scheduled.has(card.id));
+    await addNewCardSchedulings(
+      database,
+      missing.map((card) => card.id),
+      now,
+    );
+  }
+
+  /** Computes the result from the local data and writes it in one transaction (§8.4). */
+  function writeResult(
+    operation: string,
+    compute: (local: BackupDataset) => BackupDataset,
+    documentFiles: readonly DocumentFile[],
+    now: number,
+  ): Promise<void> {
+    return withStorageErrors(operation, () =>
       database.transaction(
         'rw',
         [...backedUpTables(), database.documentPages, database.documentFiles],
         async () => {
           const local = await readAllInTransaction();
-          const result = mode === 'replace' ? dataset : mergeDatasets(local, dataset, now);
+          const result = compute(local);
           await clearAll();
           await writeAll(result, settingsFor(result.settings, local.settings, now));
           await pruneDocumentData(result.documents);
+          await addDocumentFiles(result.documents, documentFiles);
+          await scheduleNewCards(result, now);
         },
       ),
+    );
+  }
+
+  function restore(
+    dataset: BackupDataset,
+    mode: ImportMode,
+    now: number,
+    documentFiles: readonly DocumentFile[] = [],
+  ): Promise<void> {
+    return writeResult(
+      `backup restore (${mode})`,
+      (local) => (mode === 'replace' ? dataset : mergeDatasets(local, dataset, now)),
+      documentFiles,
+      now,
+    );
+  }
+
+  function importDeck(
+    dataset: BackupDataset,
+    rootDeckIds: readonly string[],
+    mode: DeckImportMode,
+    now: number,
+  ): Promise<void> {
+    return writeResult(
+      `deck import (${mode})`,
+      (local) => {
+        const attached = attachRoots(dataset, rootDeckIds, new Set(local.decks.map((d) => d.id)));
+        const incoming =
+          mode === 'asNew' ? copyAsNew(attached, rootDeckIds, local.decks, createId) : attached;
+        return mergeDatasets(local, incoming, now);
+      },
+      [],
+      now,
     );
   }
 
@@ -145,6 +230,9 @@ export function createBackupRepository(database: LernappDatabase): BackupReposit
         database.transaction('r', backedUpTables(), readAllInTransaction),
       ),
     restore,
+    importDeck,
+    readDocumentFiles: () =>
+      withStorageErrors('backup read pdfs', () => database.documentFiles.toArray()),
     deleteAll,
   };
 }

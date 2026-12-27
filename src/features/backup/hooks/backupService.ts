@@ -4,40 +4,99 @@ import {
   BACKUP_FORMAT_VERSION,
   countDataset,
   type BackupDataset,
+  type BackupManifest,
 } from '../../../data/backup/backupFormat';
 import { MIGRATIONS } from '../../../data/migrations';
-import { backupRepository, type ImportMode } from '../../../data/repositories/backupRepository';
+import {
+  backupRepository,
+  type DeckImportMode,
+  type ImportMode,
+} from '../../../data/repositories/backupRepository';
+import { documentRepository } from '../../../data/repositories/documentRepository';
 import { settingsRepository } from '../../../data/repositories/settingsRepository';
+import type { DocumentFile } from '../../../data/schemas';
+import { deckFileName, selectDeck } from '../../../domain/backup/deckExchange';
 import { backupFileName } from '../../../domain/backup/backupReminder';
 import { APP_VERSION } from '../../../shared/lib/appVersion';
 import { readFileBytes } from '../../../shared/lib/fileShare';
+import { logger } from '../../../shared/lib/logger';
+import { documentService } from '../../documents/hooks/documentService';
 
 const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 1;
 
-/** Supplies the current time to the backup operations (UI → hooks/services → data). */
-export const backupService = {
-  /** F-BAK-01: full backup as a ZIP file (DATABASE.md §8.2 steps 1–2). */
-  async createBackupFile(): Promise<File> {
-    const now = Date.now();
-    const settings = await settingsRepository.ensure(now);
-    const dataset = await backupRepository.readAll();
-    const bytes = packBackup(dataset, {
+type ManifestOptions = Pick<BackupManifest, 'scope' | 'includesScheduling' | 'rootDeckIds'>;
+
+async function pack(
+  dataset: BackupDataset,
+  options: ManifestOptions,
+  documentFiles: readonly DocumentFile[],
+  now: number,
+): Promise<Uint8Array> {
+  const settings = await settingsRepository.ensure(now);
+  return packBackup(
+    dataset,
+    {
       format: BACKUP_FORMAT,
       formatVersion: BACKUP_FORMAT_VERSION,
-      scope: 'full',
       appVersion: APP_VERSION,
       schemaVersion: SCHEMA_VERSION,
       exportedAt: now,
       deviceId: settings.deviceId,
-      includesScheduling: true,
-      includesDocuments: false,
-      rootDeckIds: [],
+      includesDocuments: documentFiles.length > 0,
       counts: countDataset(dataset),
-    });
-    return new File([bytes.slice()], backupFileName(now), { type: 'application/zip' });
+      ...options,
+    },
+    documentFiles,
+  );
+}
+
+function zipFile(bytes: Uint8Array, name: string): File {
+  return new File([bytes.slice()], name, { type: 'application/zip' });
+}
+
+/** Restored PDFs get their page texts in the background, so the import itself stays quick. */
+function analyzeRestoredPdfs(): void {
+  documentService.analyzeStoredFiles(Date.now()).catch((error: unknown) => {
+    logger.error('Analysing restored PDFs failed', { error });
+  });
+}
+
+/** Supplies the current time to the backup operations (UI → hooks/services → data). */
+export const backupService = {
+  /** F-BAK-01: full backup as a ZIP file, the PDFs only on request (DATABASE.md §8.1–§8.2). */
+  async createBackupFile(includeDocuments = false): Promise<File> {
+    const now = Date.now();
+    const dataset = await backupRepository.readAll();
+    const files = includeDocuments ? await backupRepository.readDocumentFiles() : [];
+    const bytes = await pack(
+      dataset,
+      { scope: 'full', includesScheduling: true, rootDeckIds: [] },
+      files,
+      now,
+    );
+    return zipFile(bytes, backupFileName(now));
   },
 
-  /** §8.2 step 4, only after the file was handed over. */
+  /** F-BAK-06: one deck with its subdecks, with or without learning progress. */
+  async createDeckFile(deckId: string, includeScheduling: boolean): Promise<File> {
+    const now = Date.now();
+    const dataset = selectDeck(await backupRepository.readAll(), deckId, includeScheduling);
+    const name = dataset.decks.find((deck) => deck.id === deckId)?.name ?? '';
+    const bytes = await pack(
+      dataset,
+      { scope: 'deck', includesScheduling: includeScheduling, rootDeckIds: [deckId] },
+      [],
+      now,
+    );
+    return zipFile(bytes, deckFileName(name, now));
+  },
+
+  /** Total size of the stored PDFs, shown next to the backup option. */
+  storedPdfSize(): Promise<number> {
+    return documentRepository.storedFilesSize();
+  },
+
+  /** §8.2 step 4, only after a full backup was handed over. */
   markBackedUp(): Promise<unknown> {
     const now = Date.now();
     return settingsRepository.update({ lastBackupAt: now }, now);
@@ -48,8 +107,21 @@ export const backupService = {
     return unpackBackup(await readFileBytes(file));
   },
 
-  restore(dataset: BackupDataset, mode: ImportMode): Promise<void> {
-    return backupRepository.restore(dataset, mode, Date.now());
+  async restore(backup: UnpackedBackup, mode: ImportMode): Promise<void> {
+    await backupRepository.restore(backup.dataset, mode, Date.now(), backup.documentFiles);
+    if (backup.documentFiles.length > 0) {
+      analyzeRestoredPdfs();
+    }
+  },
+
+  /** F-BAK-07 */
+  importDeck(backup: UnpackedBackup, mode: DeckImportMode): Promise<void> {
+    return backupRepository.importDeck(
+      backup.dataset,
+      backup.manifest.rootDeckIds,
+      mode,
+      Date.now(),
+    );
   },
 
   deleteAll(): Promise<void> {

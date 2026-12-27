@@ -89,6 +89,32 @@ export const documentService = {
     return { ok: true, document, reused: false };
   },
 
+  /**
+   * After a restore with PDFs (F-BAK-01): analyses every stored PDF that has no page texts, one
+   * after another so a phone is not overloaded. A PDF that fails is logged and skipped; it keeps
+   * the "Seitentexte fehlen" hint. Returns how many were analysed.
+   */
+  async analyzeStoredFiles(now: number, readPdf: PdfReader = browserReadPdf): Promise<number> {
+    let analysed = 0;
+    for (const document of await documentRepository.missingTexts()) {
+      const data = await documentRepository.fileData(document.id);
+      if (!data) {
+        continue;
+      }
+      try {
+        const content = await readPdf(new Uint8Array(data.slice(0)));
+        await documentRepository.saveTexts(document.id, analyzePages(content.pages), now);
+        analysed += 1;
+      } catch (error) {
+        logger.warn('Analysing a restored PDF failed', {
+          code: 'IMPORT',
+          detail: error instanceof PdfReadError ? error.reason : 'unknown',
+        });
+      }
+    }
+    return analysed;
+  },
+
   /** F-AI-12: page texts, sources and cards stay, so quotes can still be checked. */
   deleteFile(documentId: string, now: number) {
     return documentRepository.deleteFile(documentId, now);

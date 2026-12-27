@@ -12,6 +12,7 @@ import { createDeckRepository } from '../repositories/deckRepository';
 import { createDocumentRepository } from '../repositories/documentRepository';
 import { createFlashcardRepository } from '../repositories/flashcardRepository';
 import { createSettingsRepository } from '../repositories/settingsRepository';
+import { selectDeck } from '../../domain/backup/deckExchange';
 import { packBackup, unpackBackup } from './backupArchive';
 import {
   BACKUP_FORMAT,
@@ -256,5 +257,135 @@ describe('F-SET-06: delete all data', () => {
     expect(settings?.deviceId).toBe(deviceId);
     expect(settings?.onboardingDone).toBe(true);
     expect(settings?.theme).toBe('system');
+  });
+});
+
+/** Packs a deck export of the source the way backupService does. */
+async function deckBackup(deckId: string, includeScheduling: boolean) {
+  const dataset = selectDeck(await sourceBackup.readAll(), deckId, includeScheduling);
+  return unpackBackup(
+    packBackup(
+      dataset,
+      manifest({ scope: 'deck', includesScheduling: includeScheduling, rootDeckIds: [deckId] }),
+    ),
+  );
+}
+
+describe('F-BAK-06/07: deck export and import (TESTING.md §4.4)', () => {
+  it('imports a deck as a new deck with new ids, its image and learning progress', async () => {
+    const { cardId, imageId } = await fillSource();
+    const [deck] = await source.decks.toArray();
+    await createDeckRepository(target).create({ name: 'Bio' }, null, T0);
+    const backup = await deckBackup(deck?.id ?? '', true);
+
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'asNew', T0 + 1);
+
+    expect((await target.decks.toArray()).map((entry) => entry.name).sort()).toEqual([
+      'Bio',
+      'Bio (2)',
+    ]);
+    const [card] = await target.flashcards.toArray();
+    expect(card?.id).not.toBe(cardId);
+    const [image] = await target.media.toArray();
+    expect(image?.id).not.toBe(imageId);
+    expect(card?.front).toBe(`Zelle ${mediaMarkdown(image?.id ?? '', 'Zelle')}`);
+    expect(
+      await target.flashcardNotes
+        .where('flashcardId')
+        .equals(card?.id ?? '')
+        .count(),
+    ).toBe(1);
+    expect((await target.tags.toArray()).map((tag) => tag.name)).toEqual(['Prüfung']);
+    expect(await target.cardScheduling.get(card?.id ?? '')).toBeDefined();
+  });
+
+  it('a deck without learning progress starts with new cards; importing it twice merges', async () => {
+    const { cardId } = await fillSource();
+    const [deck] = await source.decks.toArray();
+    const backup = await deckBackup(deck?.id ?? '', false);
+    expect(backup.dataset.cardScheduling).toEqual([]);
+
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 1);
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 2);
+
+    expect(await target.decks.count()).toBe(1);
+    expect((await target.flashcards.toArray()).map((card) => card.id)).toEqual([cardId]);
+    expect(await target.cardScheduling.get(cardId)).toMatchObject({ state: 0, reps: 0 });
+  });
+
+  it('merging keeps everything outside the deck and folds a deck of the same name', async () => {
+    await fillSource();
+    const [deck] = await source.decks.toArray();
+    const decks = createDeckRepository(target);
+    const localBio = await decks.create({ name: 'Bio' }, null, T0);
+    const chemie = await decks.create({ name: 'Chemie' }, null, T0);
+    const backup = await deckBackup(deck?.id ?? '', true);
+
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 1);
+
+    expect((await target.decks.toArray()).map((entry) => entry.id).sort()).toEqual(
+      [localBio.id, chemie.id].sort(),
+    );
+    expect((await target.flashcards.toArray())[0]?.deckId).toBe(localBio.id);
+  });
+
+  it('an exported subdeck becomes a top-level deck when its parent is missing here', async () => {
+    await createSettingsRepository(source).ensure(T0);
+    const decks = createDeckRepository(source);
+    const parent = await decks.create({ name: 'Bio' }, null, T0);
+    const sub = await decks.create({ name: 'Zellen' }, parent.id, T0);
+    const backup = await deckBackup(sub.id, true);
+
+    await targetBackup.importDeck(backup.dataset, backup.manifest.rootDeckIds, 'merge', T0 + 1);
+
+    expect(await target.decks.toArray()).toMatchObject([{ id: sub.id, parentId: null }]);
+  });
+
+  it('rejects a deck file whose root deck is missing', async () => {
+    await fillSource();
+    const dataset = await sourceBackup.readAll();
+    expectRejected(
+      packBackup(dataset, manifest({ scope: 'deck', rootDeckIds: [createId()] })),
+      de.backup.errors.brokenReference,
+    );
+  });
+});
+
+describe('F-BAK-01: backup with source PDFs', () => {
+  async function documentWithPdf(database: LernappDatabase) {
+    return createDocumentRepository(database).create(
+      {
+        fileName: 'skript.pdf',
+        title: 'Skript',
+        sizeBytes: 3,
+        sha256: 'd'.repeat(64),
+        file: new Uint8Array([1, 2, 3]).buffer,
+      },
+      [{ pageNumber: 1, pageLabel: null, text: 'Seitentext', hasTextLayer: true }],
+      T0,
+    );
+  }
+
+  it('restores the PDF byte for byte; the page texts are created again later', async () => {
+    const document = await documentWithPdf(source);
+    const files = await sourceBackup.readDocumentFiles();
+
+    const backup = unpackBackup(
+      packBackup(await sourceBackup.readAll(), manifest({ includesDocuments: true }), files),
+    );
+    await targetBackup.restore(backup.dataset, 'replace', T0 + 1, backup.documentFiles);
+
+    const restored = await createDocumentRepository(target).fileData(document.id);
+    expect([...new Uint8Array(restored ?? new ArrayBuffer(0))]).toEqual([1, 2, 3]);
+    expect(
+      (await createDocumentRepository(target).missingTexts()).map((entry) => entry.id),
+    ).toEqual([document.id]);
+  });
+
+  it('rejects a PDF that belongs to no document of the backup', async () => {
+    await documentWithPdf(source);
+    const files = await sourceBackup.readDocumentFiles();
+    const dataset = { ...(await sourceBackup.readAll()), documents: [] };
+    expectRejected(packBackup(dataset, manifest(), files), de.backup.errors.badDocument);
   });
 });

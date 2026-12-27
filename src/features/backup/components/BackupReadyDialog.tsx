@@ -7,8 +7,12 @@ const texts = de.backup.ready;
 /** Second step of F-BAK-08: this tap opens the share sheet while Android still allows it. */
 export function BackupReadyDialog({
   backupExport,
+  title = texts.title,
+  description = texts.description,
 }: {
   backupExport: Pick<BackupExport, 'readyFile' | 'shareReadyFile' | 'dismissReadyFile'>;
+  title?: string;
+  description?: string;
 }) {
   const { readyFile, shareReadyFile, dismissReadyFile } = backupExport;
   return (
@@ -20,8 +24,8 @@ export function BackupReadyDialog({
           dismissReadyFile();
         }
       }}
-      title={texts.title}
-      description={texts.description}
+      title={title}
+      description={description}
       footer={
         <>
           <Button variant="secondary" onClick={dismissReadyFile}>

@@ -194,6 +194,7 @@ export const de = {
       newSubdeck: 'Unterdeck anlegen',
       edit: 'Umbenennen',
       move: 'Verschieben',
+      export: 'Exportieren',
       delete: 'Löschen',
     },
     form: {
@@ -533,7 +534,29 @@ export const de = {
       cancel: 'Abbrechen',
     },
     importButton: 'Backup wiederherstellen',
+    importHint: 'Exportierte Decks importierst du ebenfalls über „Backup wiederherstellen“.',
     reading: 'Backup wird geprüft …',
+    includePdfs: (size: string) => `Quell-PDFs einschließen (ca. ${size})`,
+    includePdfsHint:
+      'Macht das Backup größer. Ohne PDFs bleiben Karten und Quellenangaben erhalten; für die Zitatprüfung wählst du das PDF dann erneut.',
+    pdfsAnalyzing:
+      'Die wiederhergestellten PDFs werden im Hintergrund für die Zitatprüfung gelesen.',
+    deckExport: {
+      title: (name: string) => `„${name}“ exportieren`,
+      description:
+        'Die Datei enthält das Deck mit allen Unterdecks, Karten, Notizen, Bildern und Quellenangaben. Importieren kannst du sie unter Einstellungen → Backup wiederherstellen.',
+      includeScheduling: 'Lernfortschritt einschließen',
+      includeSchedulingHint:
+        'Mit Lernzuständen und Bewertungen. Ohne starten die Karten beim Import als neue Karten.',
+      confirm: 'Exportieren',
+      exporting: 'Wird erstellt …',
+      done: 'Deck exportiert.',
+      shareTitle: 'Lernapp-Deck',
+      readyTitle: 'Deck-Datei ist bereit',
+      readyDescription:
+        'Tippe auf „Teilen“ und wähle, wohin die Datei soll – z. B. Mail, Messenger oder „In Dateien sichern“.',
+      cancel: 'Abbrechen',
+    },
     lastBackup: 'Letztes Backup',
     never: 'noch nie',
     reminderLabel: 'Erinnerung an ein Backup',
@@ -562,8 +585,23 @@ export const de = {
       backupFirst: 'Vorher aktuellen Stand sichern',
       confirm: 'Wiederherstellen',
       cancel: 'Abbrechen',
+      pdfs: 'Quell-PDFs',
+      deckTitle: 'Deck importieren?',
+      deckNames: 'Deck',
+      progress: 'Lernfortschritt',
+      included: 'enthalten',
+      notIncluded: 'nicht enthalten',
+      deckModeLabel: 'Art des Imports',
+      asNew: 'Als neues Deck',
+      asNewHint:
+        'Legt eine eigenständige Kopie an; vorhandene Decks bleiben unverändert. Ein schon vergebener Name bekommt eine Nummer.',
+      deckMerge: 'Zusammenführen',
+      deckMergeHint:
+        'Karten, die es hier schon gibt, werden aktualisiert (die neuere Änderung gewinnt); ein gleichnamiges Deck wird ergänzt.',
+      deckConfirm: 'Importieren',
     },
     imported: 'Backup wiederhergestellt.',
+    deckImported: 'Deck importiert.',
     errors: {
       notZip:
         'Die Datei ist kein Lernapp-Backup (kein ZIP-Archiv). Bitte wähle eine .zip-Datei, die die App erstellt hat.',
@@ -572,7 +610,7 @@ export const de = {
         'Die Datei ist kein Lernapp-Backup. Bitte wähle eine Datei, die die App erstellt hat.',
       newerVersion:
         'Das Backup stammt aus einer neueren App-Version. Bitte aktualisiere die App und versuche es erneut.',
-      unsupportedScope: 'Einzelne Decks lassen sich erst in einer späteren Version importieren.',
+      badDocument: 'Eine PDF-Datei im Backup passt zu keinem Dokument. Es wurde nichts verändert.',
       invalidData: (file: string) =>
         `Das Backup ist beschädigt: Die Daten in „${file}“ sind ungültig. Es wurde nichts verändert.`,
       missingMedia: 'Im Backup fehlt mindestens ein Bild. Es wurde nichts verändert.',

@@ -596,9 +596,11 @@ documents/                     # nur wenn „PDFs einschließen“ gewählt
 }
 ```
 
-`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. Bis Phase 9 (PDFs optional einschließen) enthält das Backup keine PDF-Dateien (`Document.file` ist im Export `null`; beim Zusammenführen bleibt eine lokal vorhandene Datei erhalten).
+`settings.json` enthält das eine Einstellungsobjekt statt eines Arrays. Fehlende Tabellendateien gelten beim Import als leere Tabelle. PDF-Dateien enthält das Backup nur, wenn der Nutzer „Quell-PDFs einschließen“ wählt (`includesDocuments: true`, Dateien unter `documents/<documentId>.pdf`, ohne erneute Kompression). Beim Import muss jede PDF-Datei zu einem Dokument des Backups gehören und dessen `sizeBytes` haben, sonst wird abgelehnt. Wiederhergestellte PDFs werden nur für Dokumente ohne lokale Datei gespeichert und danach im Hintergrund nacheinander analysiert (Seitentexte, §4.10). Ein Deck-Export enthält nie PDF-Dateien, aber die Dokument-Metadaten seiner Quellenangaben.
 
-`scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `migrationHistory`, `documentPages`, `aiCardCandidates` (offene Importe sind gerätelokal).
+`scope` ist `"full"` oder `"deck"`. Nicht enthalten: `logs`, `migrationHistory`, `documentPages`, `documentFiles` (außer als `documents/`), `aiCardCandidates` (offene Importe sind gerätelokal).
+
+**Deck-Export (F-BAK-06, umgesetzt in Phase 9):** `rootDeckIds` nennt das exportierte Deck; enthalten sind seine Unterdecks, deren Karten mit Notizen, Bildern und Quellenangaben, die von den Karten verwendeten Tags und die Dokument-Metadaten der Quellenangaben; Lernzustände und Reviews nur „mit Lernfortschritt“ (`includesScheduling`). Nicht enthalten: Lernsitzungen, KI-Importvorgänge (`aiGenerationId` wird `null`), Löschprotokoll, Einstellungen. Das Wurzeldeck behält sein `parentId`; die Validierung erlaubt dafür ein Elterndeck außerhalb der Datei.
 
 ### 8.2 Export
 
@@ -637,6 +639,8 @@ Schlägt ein Schritt fehl, wird **nichts** geschrieben (F-BAK-04).
 | **Settings** | nur Lernparameter übernehmen, wenn Backup-`updatedAt` neuer |
 
 **Deck-Import** (F-BAK-07): wie Zusammenführen, beschränkt auf die enthaltenen Decks. Option „als neues Deck importieren“ vergibt neue IDs für alle enthaltenen Datensätze.
+
+Umsetzung (Phase 9): Ein Wurzeldeck, dessen Elterndeck auf dem Gerät fehlt, wird ein Deck der obersten Ebene. „Als neues Deck“ vergibt neue IDs für Decks, Karten, Notizen, Bilder, Quellenangaben und Reviews (deren `sessionId` wird `null`), schreibt `media:`-Verweise in Karten und Notizen um und nummeriert ein Wurzeldeck, dessen Name unter dem Ziel-Elterndeck schon vergeben ist („Chemie (2)“). Tags und Dokumente behalten ihre IDs, weil sie geteilt sind; das Zusammenführen faltet sie nach ID bzw. Name. Danach läuft in beiden Modi `mergeDatasets` gegen den vollständigen lokalen Stand; da die Deck-Datei kein Löschprotokoll enthält, bleibt alles außerhalb des Decks unverändert. Karten ohne Lernzustand (Export ohne Lernfortschritt) erhalten in derselben Transaktion einen neuen Lernzustand am Ende der Neu-Reihenfolge.
 
 Ergänzende Regeln der Umsetzung: Bilder sind unveränderlich und werden nach `id` vereinigt; je Karte bleibt höchstens eine Notiz (die neuere); Tag-IDs gelöschter Tags werden aus Karten entfernt; was beim Zusammenführen durch eine Kaskade wegfällt, erhält einen `Deletion`-Eintrag. Bei Gleichstand gewinnt der lokale Datensatz. Technisch wird das Ergebnis vollständig berechnet und in **einer** Transaktion geschrieben.
 

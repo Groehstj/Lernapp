@@ -27,8 +27,8 @@
 | 5 | Lernsystem und FSRS | In Abnahme |
 | 6 | Dashboard und Statistiken | In Abnahme |
 | 7 | KI-Karten: Prompt-Vorlage und Import | In Abnahme |
-| 8 | Quell-PDFs und Zitatprüfung | In Bearbeitung |
-| 9 | Erweiterte Datensicherung | Offen |
+| 8 | Quell-PDFs und Zitatprüfung | In Abnahme |
+| 9 | Erweiterte Datensicherung | In Bearbeitung |
 | 10 | Tests, Optimierung und Fertigstellung | Offen |
 
 ```mermaid
@@ -281,7 +281,7 @@ flowchart LR
 
 ## Phase 8 – Quell-PDFs und Zitatprüfung
 
-- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/8-source-pdfs`)
+- **Status:** In Abnahme – in `main` zusammengeführt (PR #16, 2026-12-27), live auf GitHub Pages; offen ist der Gerätecheck (u. a. 300-Seiten-PDF auf dem Redmi).
 - **Ziel:** Optional das Quell-PDF hinterlegen, damit Belegzitate und Seitenangaben automatisch geprüft werden.
 - **Enthaltene Funktionen:** F-AI-11, F-AI-12; Zitat- und Seitenprüfung ([AI.md](AI.md) §7).
 - **Betroffene Module:** `features/documents`, pdf.js-Worker, `features/ai-import` (Prüfung), `data/repositories` (Document, DocumentPage).
@@ -310,7 +310,7 @@ flowchart LR
 
 ## Phase 9 – Erweiterte Datensicherung
 
-- **Status:** Offen
+- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/9-deck-exchange`)
 - **Ziel:** Gezielter Austausch einzelner Decks und komfortablere Sicherung.
 - **Enthaltene Funktionen:** F-BAK-06, F-BAK-07; optional F-BAK-10 (nur nach Freigabe).
 - **Betroffene Module:** `features/backup`, `domain/merge`.
@@ -320,6 +320,13 @@ flowchart LR
   2. Deck-Import als neues Deck oder Zusammenführen.
   3. Backup optional mit PDFs.
 - **Abnahmekriterien:** Tests zu Deck-Export/-Import aus [TESTING.md](TESTING.md) §4.4 grün; manueller Austausch eines Decks zwischen zwei Geräten erfolgreich.
+- **Fortschritt (2026-12-27):** Aufgaben 1–3 umgesetzt: Deck-Export über das Aktionsmenü (mit/ohne Lernfortschritt), Deck-Import über „Backup wiederherstellen“ als neues Deck oder Zusammenführen, Backup optional mit Quell-PDFs (Neuanalyse im Hintergrund). Keine Schemaänderung, Formatversion bleibt 1 (DATABASE.md §8.1/§8.4). F-BAK-10 (CSV/Anki) nicht umgesetzt (nur nach Freigabe).
+- **Gerätecheckliste (Abnahme):**
+  1. Windows: Decks → **⋯** an einem Deck mit Unterdeck und Bildern → **Exportieren** → mit Lernfortschritt → Datei wird heruntergeladen.
+  2. Redmi: Datei übertragen → Einstellungen → **Backup wiederherstellen** → „Deck importieren?“ zeigt Deckname und Anzahlen → **Als neues Deck** → Deck mit Unterdeck, Karten, Bildern und Lernstand vorhanden.
+  3. Dieselbe Datei erneut mit **Zusammenführen** → keine doppelten Karten.
+  4. Redmi: ein Deck **ohne** Lernfortschritt exportieren (Teilen-Dialog) → auf Windows importieren → Karten sind neu.
+  5. Einstellungen: **Quell-PDFs einschließen** zeigt die Größe → Backup erstellen → auf dem anderen Gerät wiederherstellen → das PDF ist unter KI-Karten → Hinterlegte Quell-PDFs „gespeichert“, und die Zitatprüfung funktioniert nach kurzer Zeit.
 
 ---
 
@@ -368,3 +375,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-27 | Phase 6 begonnen (Auftrag des Nutzers: nach dem Merge bis zur Fertigstellung weiterarbeiten). Dashboard, Statistikseite, schwierige Karten gezielt lernen; Festlegungen in DESIGN.md §7. |
 | 2026-12-27 | Phase 6 zusammengeführt (PR #14), Phase 7 begonnen: KI-Import ohne Quell-PDF; Festlegungen in AI.md §12. |
 | 2026-12-27 | Phase 7 zusammengeführt (PR #15), Phase 8 begonnen: `pdfjs-dist` 6.5.438 freigegeben; Migration V002 `documentFiles` (DATABASE.md §4.9a, §7); Backup bis Phase 9 ohne PDFs. |
+| 2026-12-27 | Phase 8 zusammengeführt (PR #16); Phase 9 begonnen: Deck-Export/-Import und Backup optional mit PDFs (DATABASE.md §8.1, §8.4). |

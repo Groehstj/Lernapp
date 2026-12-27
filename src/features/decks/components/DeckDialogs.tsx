@@ -5,6 +5,7 @@ import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
 import { logger } from '../../../shared/lib/logger';
 import { ConfirmDialog } from '../../../shared/ui';
+import { DeckExportDialog } from '../../backup/components/DeckExportDialog';
 import { deckService } from '../hooks/deckService';
 import { DeckFormDialog } from './DeckFormDialog';
 import { MoveDeckDialog } from './MoveDeckDialog';
@@ -14,6 +15,7 @@ export type DeckDialogState =
   | { kind: 'create'; parent: Deck | null }
   | { kind: 'edit'; deck: Deck }
   | { kind: 'move'; deck: Deck }
+  | { kind: 'export'; deck: Deck }
   | { kind: 'delete'; deck: Deck }
   | null;
 
@@ -93,6 +95,8 @@ export function DeckDialogs({ state, decks, onClose, onCreated, onDeleted }: Dec
       return <DeckFormDialog deck={state.deck} onClose={onClose} />;
     case 'move':
       return <MoveDeckDialog deck={state.deck} decks={decks} onClose={onClose} />;
+    case 'export':
+      return <DeckExportDialog deck={state.deck} onClose={onClose} />;
     case 'delete':
       return <DeleteDeckDialog deck={state.deck} onClose={onClose} onDeleted={onDeleted} />;
     case undefined:

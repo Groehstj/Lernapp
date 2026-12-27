@@ -55,8 +55,8 @@ export type BackupManifest = z.infer<typeof manifestSchema>;
 
 /**
  * Everything a full backup holds (DATABASE.md §8.1). Not included: logs, migrationHistory,
- * documentPages, documentFiles and aiCardCandidates, which are device-local. PDF files are
- * not part of the backup yet (optional from Phase 9).
+ * documentPages, documentFiles and aiCardCandidates, which are device-local. PDF files travel
+ * beside the dataset as documents/<id>.pdf, only when the user includes them.
  */
 export interface BackupDataset {
   decks: Deck[];
@@ -123,6 +123,11 @@ const EXTENSIONS: Record<MediaMimeType, string> = {
   'image/png': 'png',
   'image/gif': 'gif',
 };
+
+/** Stored PDFs, only when the user chose to include them (DATABASE.md §8.1). */
+export function documentFile(documentId: string): string {
+  return `documents/${documentId}.pdf`;
+}
 
 export function mediaFile(media: Pick<Media, 'id' | 'mimeType'>): string {
   return `media/${media.id}.${EXTENSIONS[media.mimeType]}`;
