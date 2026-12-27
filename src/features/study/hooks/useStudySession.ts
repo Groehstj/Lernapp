@@ -5,6 +5,7 @@ import { studyRepository } from '../../../data/repositories/studyRepository';
 import type { Flashcard, Rating } from '../../../data/schemas';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
+import { ValidationError, type AppError } from '../../../shared/lib/errors';
 import {
   readSessionValue,
   removeSessionValue,
@@ -12,7 +13,7 @@ import {
 } from '../../../shared/lib/sessionStore';
 import { sessionStateSchema, studyService, type SessionState } from './studyService';
 
-const STORAGE_KEY = 'lernapp-study-session';
+export const STUDY_SESSION_STORAGE_KEY = 'lernapp-study-session';
 
 /**
  * The stored session if it can be continued; `abandoned` names a stored, unfinished session
@@ -22,7 +23,7 @@ export function restoreStoredSession(
   deckId: string | null,
   tagIds: readonly string[],
 ): { state: SessionState | null; abandoned: string | null } {
-  const parsed = sessionStateSchema.safeParse(readSessionValue(STORAGE_KEY));
+  const parsed = sessionStateSchema.safeParse(readSessionValue(STUDY_SESSION_STORAGE_KEY));
   if (!parsed.success || parsed.data.finished) {
     return { state: null, abandoned: null };
   }
@@ -89,9 +90,9 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
       return;
     }
     if (state.finished) {
-      removeSessionValue(STORAGE_KEY);
+      removeSessionValue(STUDY_SESSION_STORAGE_KEY);
     } else {
-      writeSessionValue(STORAGE_KEY, state);
+      writeSessionValue(STUDY_SESSION_STORAGE_KEY, state);
     }
   }, [state]);
 
@@ -134,7 +135,7 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
   const step = useCallback(
     async (
       action: (current: SessionState) => Promise<SessionState>,
-      options: { successMessage?: string; onFailure?: () => void } = {},
+      options: { successMessage?: string; onFailure?: (error: AppError) => void } = {},
     ) => {
       if (!state || busy) {
         return;
@@ -146,7 +147,7 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
       );
       setBusy(false);
       if (!result.ok) {
-        options.onFailure?.();
+        options.onFailure?.(result.error);
       } else {
         setRevealed(false);
         setState(result.value);
@@ -168,19 +169,22 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
     rate: (rating) => step((current) => studyService.rate(current, rating, shownAt.current)),
     // Without a rating to undo (e.g. Ctrl+Z on the first card) nothing happens, not even a toast.
     // A refused undo (card deleted or reset meanwhile) cannot succeed later, so it is dropped
-    // instead of showing the same error on every further try.
+    // instead of showing the same error on every further try; a storage error may pass, so the
+    // undo stays available then.
     undo: () =>
       state?.undo
         ? step((current) => studyService.undo(current), {
             successMessage: de.study.undone,
-            onFailure: () => {
-              setState((current) => (current ? { ...current, undo: null } : current));
+            onFailure: (error) => {
+              if (error instanceof ValidationError) {
+                setState((current) => (current ? { ...current, undo: null } : current));
+              }
             },
           })
         : Promise.resolve(),
     end: () => step((current) => studyService.end(current)),
     restart: () => {
-      removeSessionValue(STORAGE_KEY);
+      removeSessionValue(STUDY_SESSION_STORAGE_KEY);
       setState(undefined);
       setAttempt((value) => value + 1);
     },

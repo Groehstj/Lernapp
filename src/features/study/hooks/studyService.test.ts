@@ -3,9 +3,7 @@ import { createDeckRepository } from '../../../data/repositories/deckRepository'
 import { createFlashcardRepository } from '../../../data/repositories/flashcardRepository';
 import { studyRepository } from '../../../data/repositories/studyRepository';
 import { studyService } from './studyService';
-import { restoreStoredSession } from './useStudySession';
-
-const STORAGE_KEY = 'lernapp-study-session';
+import { restoreStoredSession, STUDY_SESSION_STORAGE_KEY } from './useStudySession';
 
 async function createCards(fronts: string[]) {
   const deck = await createDeckRepository(db).create({ name: 'Bio' }, null, 1);
@@ -23,7 +21,7 @@ beforeEach(async () => {
 });
 
 describe('studyService', () => {
-  it('skips a card whose learning state is missing instead of getting stuck', async () => {
+  it('F-STUDY-05: skips a card whose learning state is missing instead of getting stuck', async () => {
     const { cards } = await createCards(['A', 'B']);
     const state = await studyService.startSession(null, []);
     const stuck = state.currentId;
@@ -37,10 +35,10 @@ describe('studyService', () => {
     expect(await studyRepository.reviewsOfSession(state.sessionId)).toEqual([]);
   });
 
-  it('closes a stored session that is not continued (other filter)', async () => {
+  it('F-STUDY-12: closes a stored session that is not continued (other filter)', async () => {
     const { deckId } = await createCards(['A']);
     const stored = await studyService.startSession(null, []);
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    window.sessionStorage.setItem(STUDY_SESSION_STORAGE_KEY, JSON.stringify(stored));
 
     const continued = restoreStoredSession(null, []);
     expect(continued).toEqual({ state: stored, abandoned: null });
@@ -51,11 +49,11 @@ describe('studyService', () => {
     expect((await db.studySessions.get(stored.sessionId))?.endedAt).not.toBeNull();
   });
 
-  it('does not continue a stored session from an earlier study day', async () => {
+  it('F-STUDY-12: does not continue a stored session from an earlier study day', async () => {
     await createCards(['A']);
     const stored = await studyService.startSession(null, []);
     window.sessionStorage.setItem(
-      STORAGE_KEY,
+      STUDY_SESSION_STORAGE_KEY,
       JSON.stringify({ ...stored, nextDayStart: Date.now() - 1 }),
     );
 
