@@ -65,6 +65,9 @@ export function DeckActionsSheet({
         <Button variant="secondary" fullWidth onClick={choose({ kind: 'move', deck })}>
           {texts.move}
         </Button>
+        <Button variant="secondary" fullWidth onClick={choose({ kind: 'export', deck })}>
+          {texts.export}
+        </Button>
         <Button variant="danger" fullWidth onClick={choose({ kind: 'delete', deck })}>
           {texts.delete}
         </Button>

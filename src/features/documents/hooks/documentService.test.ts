@@ -79,6 +79,17 @@ describe('documentService (F-AI-11/12, AI.md §7)', () => {
     expect((await documentRepository.get(id))?.scannedPageCount).toBe(1);
   });
 
+  it('F-BAK-01: analyses PDFs restored from a backup that have no page texts yet', async () => {
+    const outcome = await add(pdfFile('text.pdf'));
+    const id = outcome.ok ? outcome.document.id : '';
+    await db.documentPages.clear();
+
+    expect(await documentService.analyzeStoredFiles(NOW + 1, readPdf)).toBe(1);
+
+    expect((await documentRepository.sourceText(id))?.pages.size).toBe(2);
+    expect(await documentService.analyzeStoredFiles(NOW + 2, readPdf)).toBe(0);
+  });
+
   it('two analyses of the same PDF at once store it only once', async () => {
     const [first, second] = await Promise.all([add(pdfFile('text.pdf')), add(pdfFile('text.pdf'))]);
 

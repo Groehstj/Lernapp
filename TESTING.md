@@ -88,7 +88,8 @@ Befehle (geplant, siehe [README.md](README.md)):
 
 - **Rundreise:** Export → Ersetzen-Import in leere DB → Datenbestand inhaltlich identisch (alle Tabellen, Bilder byte-genau).
 - **Zusammenführen:** Tabellengetriebene Tests für jede Regel aus [DATABASE.md](DATABASE.md) §8.4 (nur Backup, nur lokal, beide, Löschprotokoll in beide Richtungen, Reviews vereinigt, Tag-/Deck-Namenskonflikte).
-- Deck-Export mit und ohne Lernfortschritt; Import als neues Deck vergibt neue IDs.
+- Deck-Export mit und ohne Lernfortschritt; Import als neues Deck vergibt neue IDs (inkl. umgeschriebener Bildverweise und Namensnummer), Zusammenführen ergänzt nur das Deck, ein Unterdeck ohne Elterndeck landet oben (`domain/backup/deckExchange.test.ts`, `data/backup/backup.test.ts`, E2E `deckExchange.spec.ts`).
+- Backup mit Quell-PDFs: Rundreise byte-genau, Neuanalyse fehlender Seitentexte, Ablehnung einer PDF ohne Dokument.
 - **Fehlerhafte Dateien** (F-BAK-04): kein ZIP, fehlendes Manifest, falsches Format, neuere `formatVersion`, Schemaverletzung, fehlende Bilddatei, abgeschnittene Datei → jeweils Ablehnung mit passender Meldung und **unveränderte** Datenbank.
 - Ältere Backup-Formate werden importiert (Fixtures je Formatversion).
 - Logs und offene KI-Importe sind in keinem Export enthalten.

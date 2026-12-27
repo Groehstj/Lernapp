@@ -226,7 +226,7 @@ Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Versio
 
 Ein angefangener Import bleibt unter **Offene Importe** erhalten, auch wenn die App zwischendurch geschlossen wird – praktisch am Smartphone beim Wechsel zur Claude-App. **Verwerfen** löscht die nicht übernommenen Vorschläge. Übernommene Karten zeigen beim Lernen unter der Antwort „KI-erstellt“ mit Dokument, Seite und Belegzitat.
 
-**Quell-PDF (optional):** In der Vorschau unter **4. Quell-PDF** das Skript wählen (am PC auch hineinziehen). Die App liest es nur auf diesem Gerät und prüft damit Belegzitate und Seitenangaben: gefundene Zitate zeigen „Zitat im PDF gefunden“, erfundene werden markiert und abgewählt, Zitate auf Scan-Seiten gelten als nicht prüfbar. Grenzen: 50 MB, 1.000 Seiten, kein Passwortschutz. Dasselbe PDF wird beim nächsten Abschnitt wiedererkannt. Unter **KI-Karten → Hinterlegte Quell-PDFs** siehst du die Karten je PDF und kannst die PDF-Datei löschen, um Speicher freizugeben; Karten und Zitatprüfung bleiben erhalten. Backups enthalten die PDF-Dateien noch nicht (ab Phase 9 optional).
+**Quell-PDF (optional):** In der Vorschau unter **4. Quell-PDF** das Skript wählen (am PC auch hineinziehen). Die App liest es nur auf diesem Gerät und prüft damit Belegzitate und Seitenangaben: gefundene Zitate zeigen „Zitat im PDF gefunden“, erfundene werden markiert und abgewählt, Zitate auf Scan-Seiten gelten als nicht prüfbar. Grenzen: 50 MB, 1.000 Seiten, kein Passwortschutz. Dasselbe PDF wird beim nächsten Abschnitt wiedererkannt. Unter **KI-Karten → Hinterlegte Quell-PDFs** siehst du die Karten je PDF und kannst die PDF-Datei löschen, um Speicher freizugeben; Karten und Zitatprüfung bleiben erhalten. Backups enthalten die PDF-Dateien nur, wenn du **Quell-PDFs einschließen** wählst.
 
 **Einstellungen → KI-Karten:** Standard-Kartendichte und die Schwelle, ab der ähnliche Vorderseiten als Dublette gelten (Standard 85 %).
 
@@ -252,14 +252,16 @@ Jedes Gerät hat seinen **eigenen** Datenbestand. Übertragung per Backup-Datei:
 
 ## Backup und Wiederherstellung
 
-✅ verfügbar (Phase 4)
+✅ verfügbar (Phase 4; Decks austauschen und PDFs im Backup ab Phase 9)
 
 > Deine Daten existieren **nur** auf deinen Geräten. Ohne Backup sind sie verloren, wenn Browserdaten gelöscht werden oder ein Gerät verloren geht.
 
 - **Backup erstellen:** Einstellungen → Datensicherung → **Backup erstellen**. Ergebnis: `lernapp-backup-JJJJ-MM-TT-HHmm.zip`. Sicher aufbewahren, z. B. im Cloud-Speicher. Datum des letzten Backups und belegter Speicher stehen ebenfalls unter Datensicherung.
 - **Erinnerung:** Sobald es Karten gibt, erinnert die Startseite an ein Backup, wenn das letzte länger als 7 Tage zurückliegt (einstellbar von „Jeden Tag“ bis „Alle 30 Tage“ oder „Aus“).
 - **Wiederherstellen:** **Backup wiederherstellen** → die App prüft die Datei und zeigt Exportdatum, Quellgerät und Anzahlen → **Zusammenführen** (beide Stände werden vereint; bei Änderungen an derselben Karte gewinnt die neuere, die Lernhistorie wird vereinigt) oder **Ersetzen** (Gerät erhält exakt den Stand des Backups; vorher am besten mit **Vorher aktuellen Stand sichern** sichern) → **Wiederherstellen**.
-- Enthalten: Decks, Karten, Notizen, Tags, Bilder, Lernfortschritt, Lernhistorie, Einstellungen. Quell-PDFs folgen mit Phase 8. **Nicht** enthalten: Fehlerprotokoll und noch offene KI-Importe.
+- Enthalten: Decks, Karten, Notizen, Tags, Bilder, Lernfortschritt, Lernhistorie, Quellenangaben, Einstellungen. **Quell-PDFs** nur mit dem Schalter **Quell-PDFs einschließen** (zeigt die ungefähre Größe); nach dem Wiederherstellen liest die App sie im Hintergrund für die Zitatprüfung. **Nicht** enthalten: Fehlerprotokoll und noch offene KI-Importe.
+- **Ein Deck weitergeben:** Decks → **⋯** am Deck → **Exportieren** → wählen, ob der Lernfortschritt mitkommt → **Exportieren**. Die Datei `lernapp-deck-<name>-JJJJ-MM-TT.zip` enthält das Deck mit allen Unterdecks, Karten, Notizen, Bildern und Quellenangaben.
+- **Ein Deck importieren:** Einstellungen → Datensicherung → **Backup wiederherstellen** → Deck-Datei wählen → **Als neues Deck** (eigenständige Kopie; ein vergebener Name bekommt eine Nummer, z. B. „Chemie (2)“) oder **Zusammenführen** (vorhandene Karten werden aktualisiert, ein gleichnamiges Deck wird ergänzt) → **Importieren**. Alles außerhalb des Decks bleibt unverändert; ohne Lernfortschritt starten die Karten als neue Karten.
 - Eine beschädigte oder falsche Datei wird abgelehnt, ohne deine Daten zu verändern.
 - **Alle Daten löschen:** ganz unten unter Datensicherung; erst nach Eingabe von **LÖSCHEN** möglich und nicht rückgängig zu machen.
 

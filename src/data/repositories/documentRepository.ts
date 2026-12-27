@@ -32,6 +32,14 @@ export interface DocumentRepository {
   hasFile(id: string): Promise<boolean>;
   /** Whether the page texts exist; they are missing after a restore from a backup. */
   hasTexts(id: string): Promise<boolean>;
+  /** Documents with a stored PDF but no page texts (restored from a backup with PDFs). */
+  missingTexts(): Promise<SourceDocument[]>;
+  /** The stored PDF's bytes; null if the file was deleted. */
+  fileData(id: string): Promise<ArrayBuffer | null>;
+  /** Total size of the stored PDFs, for the backup option (F-BAK-01). */
+  storedFilesSize(): Promise<number>;
+  /** Page texts analysed from the stored PDF. */
+  saveTexts(id: string, pages: readonly AnalyzedPage[], now: number): Promise<SourceDocument>;
   /**
    * Stores the analysed PDF with its file and all page texts in one transaction. A document
    * with the same checksum stored meanwhile (another tab) is returned instead of a duplicate.
@@ -115,6 +123,32 @@ export function createDocumentRepository(database: LernappDatabase): DocumentRep
     hasFile: async (id) => (await files.where('documentId').equals(id).count()) > 0,
 
     hasTexts: async (id) => (await pages.where('documentId').equals(id).count()) > 0,
+
+    missingTexts: async () => {
+      const withFile = await documents.bulkGet(await files.toCollection().primaryKeys());
+      // documentId is a string key, so the index's unique keys are strings.
+      const analysed = new Set((await pages.orderBy('documentId').uniqueKeys()) as string[]);
+      return withFile.filter(
+        (document): document is SourceDocument =>
+          document !== undefined && !analysed.has(document.id),
+      );
+    },
+
+    fileData: async (id) => (await files.get(id))?.data ?? null,
+
+    storedFilesSize: async () => {
+      const stored = await documents.bulkGet(await files.toCollection().primaryKeys());
+      return stored.reduce((sum, document) => sum + (document?.sizeBytes ?? 0), 0);
+    },
+
+    saveTexts: (id, analyzed, now) =>
+      withStorageErrors('document save texts', () =>
+        database.transaction('rw', [documents, pages], async () => {
+          const document = await require(id);
+          await pages.bulkPut(pageRecords(id, analyzed));
+          return save(document, pageCounts(analyzed), now);
+        }),
+      ),
 
     create: ({ file, ...input }, analyzed, now) =>
       withStorageErrors('document create', () =>

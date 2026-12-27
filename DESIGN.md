@@ -368,3 +368,4 @@ Diese Punkte wurden ohne ausdrückliche Vorgabe festgelegt und vom Nutzer am 202
 | 2026-12-27 | §7: Festlegungen zu Zeiträumen, Lernserie, Prognose, schwierigen Karten („Diese Karten lernen“) und Deck-Filter (Phase 6). |
 | 2026-12-27 | §6: Umsetzungsdetails des KI-Imports (Phase 7) in AI.md §12 festgehalten; Anforderungen unverändert. |
 | 2026-12-27 | §6/§8: Umsetzung F-AI-11/12 (Quell-PDF-Schritt in der Vorschau, Dokumentliste und -seite unter KI-Karten); Details in AI.md §13. |
+| 2026-12-27 | Umsetzung F-BAK-06/07 (Deck-Aktion „Exportieren“, Deck-Import im Wiederherstellen-Dialog) und F-BAK-01 mit optionalen Quell-PDFs. |
