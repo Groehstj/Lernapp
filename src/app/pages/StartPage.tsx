@@ -1,20 +1,6 @@
-import { BackupReminderBanner } from '../../features/backup/components/BackupReminderBanner';
-import { StudyStart } from '../../features/study/components/StudyStart';
-import { de } from '../../shared/i18n/de';
-import { PlaceholderPage } from './PlaceholderPage';
+import { Dashboard } from '../../features/dashboard/Dashboard';
 
-/**
- * Start page until the dashboard arrives in Phase 6. Studying all decks (F-STUDY-01) and the
- * backup hint (F-DASH-09) are already available.
- */
+/** Start page = dashboard (F-DASH-01..04, F-DASH-09). */
 export function StartPage() {
-  return (
-    <div className="flex flex-col gap-4">
-      <BackupReminderBanner />
-      <div className="flex flex-wrap gap-2">
-        <StudyStart deckId={null} label={de.study.startAll} />
-      </div>
-      <PlaceholderPage texts={de.pages.start} />
-    </div>
-  );
+  return <Dashboard />;
 }

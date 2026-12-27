@@ -41,6 +41,13 @@ export interface StudyRepository {
   resetProgress(flashcardIds: readonly string[], now: number): Promise<void>;
   getScheduling(flashcardId: string): Promise<CardScheduling | undefined>;
   reviewsSince(timestamp: number): Promise<Review[]>;
+  /**
+   * F-DASH-02/03: every review time, oldest first. Reads only the index keys, so 100 000 reviews
+   * stay fast (NF-PERF-01).
+   */
+  reviewTimes(): Promise<number[]>;
+  /** F-DASH-08: card and time of every review, from the index, for filtering by deck. */
+  reviewTimesByCard(): Promise<[flashcardId: string, reviewedAt: number][]>;
   reviewsOfSession(sessionId: string): Promise<Review[]>;
   /** F-HIST-02, newest first. */
   reviewsOfCard(flashcardId: string): Promise<Review[]>;
@@ -164,6 +171,16 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
     getScheduling: (flashcardId) => database.cardScheduling.get(flashcardId),
     reviewsSince: (timestamp) =>
       database.reviews.where('reviewedAt').aboveOrEqual(timestamp).toArray(),
+    reviewTimes: async () =>
+      (await database.reviews.orderBy('reviewedAt').keys()).filter(
+        (key): key is number => typeof key === 'number',
+      ),
+    reviewTimesByCard: async () =>
+      (await database.reviews.orderBy('[flashcardId+reviewedAt]').keys()).flatMap((key) =>
+        Array.isArray(key) && typeof key[0] === 'string' && typeof key[1] === 'number'
+          ? [[key[0], key[1]] as [string, number]]
+          : [],
+      ),
     reviewsOfSession: (sessionId) =>
       database.reviews.where('sessionId').equals(sessionId).toArray(),
     reviewsOfCard: async (flashcardId) =>

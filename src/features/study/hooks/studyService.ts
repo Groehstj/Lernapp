@@ -101,34 +101,69 @@ function skipCurrent(state: SessionState, now: number): SessionState {
   return { ...state, queue, currentId: nextId(queue, now), undo: null };
 }
 
+export interface StudyDay {
+  studyDayStart: number;
+  nextDayStart: number;
+  queue: StudyQueue;
+  /** Distinct cards rated today, in the chosen decks or all decks. */
+  cardsDone: number;
+  goalTarget: number;
+}
+
+/**
+ * What a study session would offer today (F-STUDY-01/05, F-GOAL-01..03, F-TAG-04). Shared by the
+ * session start and the dashboard (F-DASH-01) so both always show the same numbers. Only reads,
+ * so it may run inside a live query.
+ */
+export async function loadStudyDay(
+  settings: Settings,
+  deckId: string | null,
+  tagIds: readonly string[],
+  now: number,
+): Promise<StudyDay> {
+  const studyDayStart = getStudyDayStart(now, settings.dayStartHour);
+  const nextDayStart = getNextStudyDayStart(now, settings.dayStartHour);
+  const [decks, cards, reviewsToday] = await Promise.all([
+    deckRepository.getAll(),
+    flashcardRepository.getAll(),
+    studyRepository.reviewsSince(studyDayStart),
+  ]);
+  const deckIds = deckId === null ? null : collectSubtreeIds(decks, deckId);
+  const ids = selectCardIds(cards, deckIds, tagIds);
+  const schedulings = (await cardSchedulingRepository.getMany(ids)).flatMap((entry) =>
+    entry ? [entry] : [],
+  );
+  const studied = countStudiedToday(reviewsToday);
+  const queue = buildQueue(
+    schedulings,
+    {
+      newPerDay: settings.newCardsPerDay,
+      reviewsPerDay: settings.reviewsPerDay,
+      newDoneToday: studied.newDone,
+      reviewsDoneToday: studied.reviewsDone,
+    },
+    nextDayStart,
+  );
+  return {
+    studyDayStart,
+    nextDayStart,
+    queue,
+    cardsDone: studied.cardsDone,
+    goalTarget: dailyGoalTarget(settings.dailyGoal, studied.cardsDone, queueSize(queue)),
+  };
+}
+
 /** Supplies the time and reads the repositories for the study session (UI → service → data). */
 export const studyService = {
   /** F-STUDY-01/05, F-GOAL-01..03, F-TAG-04 */
   async startSession(deckId: string | null, tagIds: readonly string[]): Promise<SessionState> {
     const now = Date.now();
     const settings = await settingsRepository.ensure(now);
-    const studyDayStart = getStudyDayStart(now, settings.dayStartHour);
-    const nextDayStart = getNextStudyDayStart(now, settings.dayStartHour);
-    const [decks, cards, reviewsToday] = await Promise.all([
-      deckRepository.getAll(),
-      flashcardRepository.getAll(),
-      studyRepository.reviewsSince(studyDayStart),
-    ]);
-    const deckIds = deckId === null ? null : collectSubtreeIds(decks, deckId);
-    const ids = selectCardIds(cards, deckIds, tagIds);
-    const schedulings = (await cardSchedulingRepository.getMany(ids)).flatMap((entry) =>
-      entry ? [entry] : [],
-    );
-    const studied = countStudiedToday(reviewsToday);
-    const queue = buildQueue(
-      schedulings,
-      {
-        newPerDay: settings.newCardsPerDay,
-        reviewsPerDay: settings.reviewsPerDay,
-        newDoneToday: studied.newDone,
-        reviewsDoneToday: studied.reviewsDone,
-      },
-      nextDayStart,
+    const { studyDayStart, nextDayStart, queue, goalTarget } = await loadStudyDay(
+      settings,
+      deckId,
+      tagIds,
+      now,
     );
     const session = await studyRepository.startSession(deckId, tagIds, now);
     return {
@@ -139,7 +174,7 @@ export const studyService = {
       nextDayStart,
       queue,
       currentId: nextId(queue, now),
-      goalTarget: dailyGoalTarget(settings.dailyGoal, studied.cardsDone, queueSize(queue)),
+      goalTarget,
       undo: null,
       finished: false,
     };

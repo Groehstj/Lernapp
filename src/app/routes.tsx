@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { CardEditorPage } from '../features/cards/CardEditorPage';
+import { StatisticsPage } from '../features/dashboard/StatisticsPage';
 import { DeckDetailPage } from '../features/decks/DeckDetailPage';
 import { DecksPage } from '../features/decks/DecksPage';
 import { SearchPage } from '../features/search/SearchPage';
@@ -68,6 +69,10 @@ export const routes: RouteObject[] = [
       areaRoute('search', de.pages.search.title, {
         path: PATHS.search,
         element: <SearchPage />,
+      }),
+      areaRoute('statistics', de.pages.statistics.title, {
+        path: PATHS.statistics,
+        element: <StatisticsPage />,
       }),
       areaRoute('settings', de.pages.settings.title, {
         path: PATHS.settings,

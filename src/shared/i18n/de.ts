@@ -31,7 +31,9 @@ export const de = {
   pages: {
     start: {
       title: 'Start',
-      placeholder: 'Hier entsteht die Startseite mit deinen fälligen Karten.',
+    },
+    statistics: {
+      title: 'Statistiken',
     },
     decks: {
       title: 'Decks',
@@ -420,6 +422,68 @@ export const de = {
       undoLast: 'Letzte Bewertung rückgängig',
       toStart: 'Zum Start',
     },
+  },
+  dashboard: {
+    todayTitle: 'Heute',
+    due: 'Fällig',
+    newCards: 'Neu',
+    studied: 'Gelernt',
+    goal: 'Tagesziel',
+    goalProgress: (done: number, target: number) => `${String(done)} von ${String(target)} Karten`,
+    goalReached: 'Tagesziel erreicht!',
+    studyNow: 'Jetzt lernen',
+    nothingDue: 'Für heute ist alles gelernt. Neue Karten legst du in einem Deck an.',
+    streakTitle: 'Lernserie',
+    streakCurrent: (count: number) =>
+      count === 1 ? '1 Tag in Folge' : `${String(count)} Tage in Folge`,
+    streakLongest: (count: number) =>
+      count === 1 ? 'Längste Serie: 1 Tag' : `Längste Serie: ${String(count)} Tage`,
+    streakHint: 'Ein Lerntag zählt, sobald du mindestens eine Karte bewertet hast.',
+    ratesTitle: 'Richtige Antworten',
+    allStatistics: 'Alle Statistiken',
+    loading: 'Wird geladen …',
+  },
+  statistics: {
+    deckFilter: 'Deck',
+    allDecks: 'Alle Decks',
+    activityTitle: 'Lernaktivität',
+    activitySummary: (reviews: number, days: number) =>
+      `${String(reviews)} Bewertungen an ${String(days)} Lerntagen in den letzten 12 Monaten`,
+    activityDay: (date: string, count: number) =>
+      count === 1 ? `${date}: 1 Bewertung` : `${date}: ${String(count)} Bewertungen`,
+    activityLegendLess: 'Weniger',
+    activityLegendMore: 'Mehr',
+    asTable: 'Als Tabelle anzeigen',
+    month: 'Monat',
+    reviews: 'Bewertungen',
+    activeDays: 'Lerntage',
+    ratesTitle: 'Richtige Antworten',
+    ratesHint: '„Nochmal“ zählt als falsch, alle anderen Bewertungen als richtig.',
+    period: { today: 'Heute', week: '7 Tage', month: '30 Tage' },
+    kind: { new: 'Neue Karten', review: 'Wiederholungen', all: 'Gesamt' },
+    rateCount: (correct: number, total: number) => `${String(correct)} von ${String(total)}`,
+    noRate: '–',
+    inventoryTitle: 'Kartenbestand',
+    inventoryDescription: (total: number) =>
+      total === 1 ? '1 Karte nach Lernstand' : `${String(total)} Karten nach Lernstand`,
+    inventory: { new: 'Neu', learning: 'Lernend', review: 'Wiederholung' },
+    state: 'Lernstand',
+    cards: 'Karten',
+    forecastTitle: 'Prognose',
+    forecastDescription: (total: number) =>
+      `${String(total)} fällige Karten in den nächsten 30 Tagen (überfällige zählen für heute)`,
+    day: 'Tag',
+    due: 'Fällig',
+    difficultTitle: 'Schwierige Karten',
+    difficultHint: 'Mindestens dreimal vergessen oder von FSRS als sehr schwer eingestuft.',
+    difficultEmpty: 'Keine schwierigen Karten – weiter so!',
+    lapses: (count: number) => (count === 1 ? '1-mal vergessen' : `${String(count)}-mal vergessen`),
+    difficulty: (value: string) => `Schwierigkeit ${value} von 10`,
+    studyDifficult: 'Diese Karten lernen',
+    edit: 'Bearbeiten',
+    /** Starts with the visible button text, as WCAG 2.5.3 asks. */
+    editCard: (front: string) => `Bearbeiten: ${front}`,
+    chartsLoading: 'Diagramm wird geladen …',
   },
   history: {
     title: 'Lernhistorie',
