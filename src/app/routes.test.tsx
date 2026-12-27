@@ -47,7 +47,10 @@ describe('app routes', () => {
     await user.click(screen.getByRole('link', { name: de.nav.decks }));
 
     expect(router.state.location.pathname).toBe(PATHS.decks);
-    expect(screen.getByRole('heading', { level: 1, name: de.pages.decks.title })).toBeVisible();
+    // Pages are loaded on demand (NF-PERF-02); the previous page stays until the chunk is there.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: de.pages.decks.title }),
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: de.nav.decks })).toHaveAttribute(
       'aria-current',
       'page',

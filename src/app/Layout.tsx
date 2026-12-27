@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useMatches, useNavigate } from 'react-router';
 import { de } from '../shared/i18n/de';
 import { SidebarDeckTree } from '../features/decks/components/SidebarDeckTree';
@@ -158,7 +158,9 @@ function LayoutFrame() {
             hideBottomNav ? 'pb-8' : 'pb-28',
           )}
         >
-          <Outlet />
+          <Suspense fallback={<p className="text-text-muted">{de.ui.loading}</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

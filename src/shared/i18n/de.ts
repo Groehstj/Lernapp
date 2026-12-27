@@ -20,7 +20,6 @@ export const de = {
     cancel: 'Abbrechen',
     loading: 'Wird geladen …',
     notifications: 'Benachrichtigungen',
-    comingLater: 'Folgt in einer späteren Version.',
   },
   nav: {
     label: 'Hauptnavigation',
@@ -119,7 +118,25 @@ export const de = {
         checking: 'Wird geprüft …',
       },
     },
-    about: { title: 'Über die App' },
+    about: {
+      title: 'Über die App',
+      version: (version: string) => `Version ${version}`,
+      privacy:
+        'Datenschutz: Alle Daten bleiben ausschließlich auf diesem Gerät. Die App baut keine Verbindungen zu fremden Servern auf und enthält keine Werbung und keine Tracker. Sichere deine Daten regelmäßig mit einem Backup.',
+      manual: 'Anleitung öffnen',
+      manualHint: 'Öffnet die Anleitung auf GitHub in einem neuen Fenster.',
+      checkUpdates: 'Nach Updates suchen',
+      checking: 'Suche nach Updates …',
+      results: {
+        available:
+          'Eine neue Version wurde gefunden. Der Hinweis zum Aktualisieren erscheint gleich.',
+        upToDate: 'Die App ist auf dem neuesten Stand.',
+        failed:
+          'Die Suche ist fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut.',
+        unavailable:
+          'In dieser Ansicht lässt sich nicht nach Updates suchen. Öffne die installierte App.',
+      },
+    },
   },
   onboarding: {
     title: 'Willkommen in der Lernapp',

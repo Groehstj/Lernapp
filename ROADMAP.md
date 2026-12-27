@@ -28,8 +28,8 @@
 | 6 | Dashboard und Statistiken | In Abnahme |
 | 7 | KI-Karten: Prompt-Vorlage und Import | In Abnahme |
 | 8 | Quell-PDFs und Zitatprüfung | In Abnahme |
-| 9 | Erweiterte Datensicherung | In Bearbeitung |
-| 10 | Tests, Optimierung und Fertigstellung | Offen |
+| 9 | Erweiterte Datensicherung | In Abnahme |
+| 10 | Tests, Optimierung und Fertigstellung | In Bearbeitung |
 
 ```mermaid
 flowchart LR
@@ -310,7 +310,7 @@ flowchart LR
 
 ## Phase 9 – Erweiterte Datensicherung
 
-- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/9-deck-exchange`)
+- **Status:** In Abnahme – in `main` zusammengeführt (PR #17, 2026-12-27), live auf GitHub Pages; offen ist der Gerätecheck (Austausch eines Decks zwischen Redmi und Windows).
 - **Ziel:** Gezielter Austausch einzelner Decks und komfortablere Sicherung.
 - **Enthaltene Funktionen:** F-BAK-06, F-BAK-07; optional F-BAK-10 (nur nach Freigabe).
 - **Betroffene Module:** `features/backup`, `domain/merge`.
@@ -332,7 +332,7 @@ flowchart LR
 
 ## Phase 10 – Tests, Optimierung und Fertigstellung
 
-- **Status:** Offen
+- **Status:** In Bearbeitung (seit 2026-12-28, Branch `feature/10-release`)
 - **Ziel:** Version 1.0 – stabil, schnell, barrierefrei, dokumentiert.
 - **Enthaltene Funktionen:** NF-PERF-01 bis 04 (Messung und Optimierung), NF-A11Y-01 bis 05 (Gesamtprüfung), F-SET-05.
 - **Betroffene Module:** alle.
@@ -376,3 +376,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-27 | Phase 6 zusammengeführt (PR #14), Phase 7 begonnen: KI-Import ohne Quell-PDF; Festlegungen in AI.md §12. |
 | 2026-12-27 | Phase 7 zusammengeführt (PR #15), Phase 8 begonnen: `pdfjs-dist` 6.5.438 freigegeben; Migration V002 `documentFiles` (DATABASE.md §4.9a, §7); Backup bis Phase 9 ohne PDFs. |
 | 2026-12-27 | Phase 8 zusammengeführt (PR #16); Phase 9 begonnen: Deck-Export/-Import und Backup optional mit PDFs (DATABASE.md §8.1, §8.4). |
+| 2026-12-28 | Phase 9 zusammengeführt (PR #17); Phase 10 begonnen. Fehler behoben: Die App-Version wurde beim Build nicht eingesetzt (Logs und Migrationsverlauf zeigten „unknown“). |

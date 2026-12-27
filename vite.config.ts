@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -23,10 +24,15 @@ function devOnlyInlineScriptCsp(): Plugin {
 /** Fonts (KaTeX) stay files: data: URIs are blocked by the CSP's font-src 'self' (ARCHITECTURE.md §8). */
 const FONT_FILE = /.(woff2?|ttf|otf|eot)$/i;
 
+/** The version shown under "Über die App" and recorded in logs, migrations and backups. */
+const APP_VERSION = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
+  .version;
+
 export default defineConfig({
   // Repository name on GitHub Pages (ADR-10); all asset URLs are resolved against it.
   base: '/Lernapp/',
   plugins: [react(), tailwindcss(), VitePWA(pwaOptions), devOnlyInlineScriptCsp()],
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION) },
   build: {
     assetsInlineLimit: (filePath) => (FONT_FILE.test(filePath) ? false : undefined),
   },
