@@ -1,4 +1,4 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from '../../shared/lib/time';
 
 /** Interval choices in the settings (F-BAK-05); 0 turns the reminder off. */
 export const BACKUP_REMINDER_OPTIONS = [0, 1, 3, 7, 14, 30] as const;

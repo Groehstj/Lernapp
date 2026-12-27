@@ -99,6 +99,26 @@ describe('studyRepository (DATABASE.md §5.3)', () => {
     expect(await study.reviewsOfSession(session.id)).toHaveLength(1);
   });
 
+  it('F-STUDY-09: undo of a deleted card does not bring its learning state back', async () => {
+    const session = await study.startSession(null, [], T0);
+    const { before, review } = await rateCard(session.id, 3, T0);
+    await createFlashcardRepository(db).removeMany([card.id], T0 + 10);
+
+    await expect(study.undo(review.id, before, T0 + 20)).rejects.toBeInstanceOf(ValidationError);
+    expect(await study.getScheduling(card.id)).toBeUndefined();
+  });
+
+  it('F-STUDY-09: undo does not overwrite a newer rating of the same card', async () => {
+    const session = await study.startSession(null, [], T0);
+    const first = await rateCard(session.id, 3, T0);
+    const second = await rateCard(session.id, 4, T0 + 600_000);
+
+    await expect(study.undo(first.review.id, first.before, T0 + 700_000)).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    expect(await study.getScheduling(card.id)).toEqual(second.result.next);
+  });
+
   it('rejects undoing a review that does not belong to the card', async () => {
     const session = await study.startSession(null, [], T0);
     const { before } = await rateCard(session.id, 3, T0);

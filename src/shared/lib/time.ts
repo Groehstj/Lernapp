@@ -1,5 +1,8 @@
 const HOURS_PER_DAY = 24;
 
+/** Length of a calendar day without DST shifts; for intervals, not for day boundaries. */
+export const DAY_MS = HOURS_PER_DAY * 60 * 60 * 1000;
+
 function assertValidDayStartHour(dayStartHour: number): void {
   if (!Number.isInteger(dayStartHour) || dayStartHour < 0 || dayStartHour >= HOURS_PER_DAY) {
     throw new RangeError(

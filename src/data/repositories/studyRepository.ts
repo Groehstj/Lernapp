@@ -109,14 +109,27 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
     return withStorageErrors('rating undo', () =>
       database.transaction(
         'rw',
-        [database.cardScheduling, database.reviews, database.studySessions],
+        [database.flashcards, database.cardScheduling, database.reviews, database.studySessions],
         async () => {
           const review = await database.reviews.get(reviewId);
-          if (review?.flashcardId !== previous.flashcardId) {
+          const [card, current] = await Promise.all([
+            database.flashcards.get(previous.flashcardId),
+            database.cardScheduling.get(previous.flashcardId),
+          ]);
+          // Only the exact last rating of a card that still exists may be undone: a deleted card
+          // must not get its learning state back (DATABASE.md §5.2), and a newer rating made
+          // elsewhere must not be overwritten with an old state.
+          if (
+            review?.flashcardId !== previous.flashcardId ||
+            !card ||
+            current?.lastReview !== review.reviewedAt
+          ) {
             throw validationError('review to undo not found', de.study.undoFailed);
           }
           await database.reviews.delete(reviewId);
-          await database.cardScheduling.put(previous);
+          await database.cardScheduling.put(
+            parseRecord(cardSchedulingSchema, previous, 'scheduling'),
+          );
           if (review.sessionId) {
             await database.studySessions.update(review.sessionId, { updatedAt: now });
           }

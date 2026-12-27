@@ -5,6 +5,7 @@ import { studyRepository } from '../../../data/repositories/studyRepository';
 import type { Flashcard, Rating } from '../../../data/schemas';
 import { useRunAction } from '../../../shared/hooks/useRunAction';
 import { de } from '../../../shared/i18n/de';
+import { ValidationError, type AppError } from '../../../shared/lib/errors';
 import {
   readSessionValue,
   removeSessionValue,
@@ -12,12 +13,19 @@ import {
 } from '../../../shared/lib/sessionStore';
 import { sessionStateSchema, studyService, type SessionState } from './studyService';
 
-const STORAGE_KEY = 'lernapp-study-session';
+export const STUDY_SESSION_STORAGE_KEY = 'lernapp-study-session';
 
-function restore(deckId: string | null, tagIds: readonly string[]): SessionState | null {
-  const parsed = sessionStateSchema.safeParse(readSessionValue(STORAGE_KEY));
-  if (!parsed.success) {
-    return null;
+/**
+ * The stored session if it can be continued; `abandoned` names a stored, unfinished session
+ * that belongs to another filter or study day and is therefore closed instead.
+ */
+export function restoreStoredSession(
+  deckId: string | null,
+  tagIds: readonly string[],
+): { state: SessionState | null; abandoned: string | null } {
+  const parsed = sessionStateSchema.safeParse(readSessionValue(STUDY_SESSION_STORAGE_KEY));
+  if (!parsed.success || parsed.data.finished) {
+    return { state: null, abandoned: null };
   }
   const state = parsed.data;
   const sameFilter =
@@ -26,7 +34,9 @@ function restore(deckId: string | null, tagIds: readonly string[]): SessionState
     state.tagIds.every((id) => tagIds.includes(id));
   // A new study day needs a new queue (limits and due cards change at the day boundary).
   const sameDay = Date.now() < state.nextDayStart;
-  return sameFilter && sameDay && !state.finished ? state : null;
+  return sameFilter && sameDay
+    ? { state, abandoned: null }
+    : { state: null, abandoned: state.sessionId };
 }
 
 export interface StudySession {
@@ -56,7 +66,10 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
 
   useEffect(() => {
     let active = true;
-    const restored = restore(deckId, tagIds);
+    const { state: restored, abandoned } = restoreStoredSession(deckId, tagIds);
+    if (abandoned) {
+      void runAction(() => studyService.abandon(abandoned));
+    }
     const load = restored
       ? Promise.resolve({ ok: true as const, value: restored })
       : runAction(() => studyService.startSession(deckId, tagIds));
@@ -77,9 +90,9 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
       return;
     }
     if (state.finished) {
-      removeSessionValue(STORAGE_KEY);
+      removeSessionValue(STUDY_SESSION_STORAGE_KEY);
     } else {
-      writeSessionValue(STORAGE_KEY, state);
+      writeSessionValue(STUDY_SESSION_STORAGE_KEY, state);
     }
   }, [state]);
 
@@ -109,24 +122,37 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
     }
   }, [state, currentId, card]);
 
-  // The session ends by itself when the queue is empty.
+  // The session ends by itself when the queue is empty. Even if closing the session record fails
+  // (reported by runAction), the ratings are saved, so the summary is shown anyway.
   useEffect(() => {
     if (state && !state.finished && state.currentId === null && !busy) {
-      void studyService.end(state).then(setState);
+      void runAction(() => studyService.end(state)).then((result) => {
+        setState(result.ok ? result.value : { ...state, finished: true, undo: null });
+      });
     }
-  }, [state, busy]);
+  }, [state, busy, runAction]);
 
   const step = useCallback(
-    async (action: (current: SessionState) => Promise<SessionState>, successMessage?: string) => {
+    async (
+      action: (current: SessionState) => Promise<SessionState>,
+      options: { successMessage?: string; onFailure?: (error: AppError) => void } = {},
+    ) => {
       if (!state || busy) {
         return;
       }
       setBusy(true);
-      const result = await runAction(() => action(state), successMessage ? { successMessage } : {});
+      const result = await runAction(
+        () => action(state),
+        options.successMessage ? { successMessage: options.successMessage } : {},
+      );
       setBusy(false);
-      if (result.ok) {
+      if (!result.ok) {
+        options.onFailure?.(result.error);
+      } else {
         setRevealed(false);
         setState(result.value);
+        // Also when the same card comes straight back (e.g. "Nochmal" as the last open card).
+        shownAt.current = Date.now();
       }
     },
     [state, busy, runAction],
@@ -141,10 +167,24 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
       setRevealed(true);
     },
     rate: (rating) => step((current) => studyService.rate(current, rating, shownAt.current)),
-    undo: () => step((current) => studyService.undo(current), de.study.undone),
+    // Without a rating to undo (e.g. Ctrl+Z on the first card) nothing happens, not even a toast.
+    // A refused undo (card deleted or reset meanwhile) cannot succeed later, so it is dropped
+    // instead of showing the same error on every further try; a storage error may pass, so the
+    // undo stays available then.
+    undo: () =>
+      state?.undo
+        ? step((current) => studyService.undo(current), {
+            successMessage: de.study.undone,
+            onFailure: (error) => {
+              if (error instanceof ValidationError) {
+                setState((current) => (current ? { ...current, undo: null } : current));
+              }
+            },
+          })
+        : Promise.resolve(),
     end: () => step((current) => studyService.end(current)),
     restart: () => {
-      removeSessionValue(STORAGE_KEY);
+      removeSessionValue(STUDY_SESSION_STORAGE_KEY);
       setState(undefined);
       setAttempt((value) => value + 1);
     },

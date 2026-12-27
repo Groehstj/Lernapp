@@ -4,6 +4,10 @@ import { aiDensitySchema, idSchema, nonNegativeIntSchema, timestampSchema } from
 /** The settings table holds exactly one record with this key (DATABASE.md §4.15). */
 export const SETTINGS_ID = 'app';
 
+/** F-FSRS-02: allowed range of the desired retention. */
+export const DESIRED_RETENTION_MIN = 0.7;
+export const DESIRED_RETENTION_MAX = 0.97;
+
 export const themeSchema = z.enum(['system', 'light', 'dark']);
 
 export const settingsSchema = z.object({
@@ -13,7 +17,7 @@ export const settingsSchema = z.object({
   reviewsPerDay: nonNegativeIntSchema,
   dayStartHour: z.int().min(0).max(23),
   dailyGoal: z.int().positive().nullable(),
-  desiredRetention: z.number().min(0.7).max(0.97),
+  desiredRetention: z.number().min(DESIRED_RETENTION_MIN).max(DESIRED_RETENTION_MAX),
   maximumIntervalDays: z.int().positive(),
   enableFuzz: z.boolean(),
   fsrsParameters: z.array(z.number()).nullable(),

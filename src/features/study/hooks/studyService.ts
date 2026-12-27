@@ -79,6 +79,28 @@ export function schedulerOptionsOf(settings: Settings): SchedulerOptions {
   };
 }
 
+function nextId(queue: StudyQueue, now: number): string | null {
+  return pickNext(queue, now)?.id ?? null;
+}
+
+/**
+ * Takes the current card out of the queue without a rating: for a card deleted during the
+ * session or one whose learning state is missing, so the queue can never get stuck on it.
+ */
+function skipCurrent(state: SessionState, now: number): SessionState {
+  const id = state.currentId;
+  if (!id) {
+    return state;
+  }
+  const queue = applyAnswer(
+    state.queue,
+    id,
+    { state: 2, due: state.nextDayStart },
+    state.nextDayStart,
+  );
+  return { ...state, queue, currentId: nextId(queue, now), undo: null };
+}
+
 /** Supplies the time and reads the repositories for the study session (UI → service → data). */
 export const studyService = {
   /** F-STUDY-01/05, F-GOAL-01..03, F-TAG-04 */
@@ -116,15 +138,19 @@ export const studyService = {
       studyDayStart,
       nextDayStart,
       queue,
-      currentId: pickNext(queue, now)?.id ?? null,
+      currentId: nextId(queue, now),
       goalTarget: dailyGoalTarget(settings.dailyGoal, studied.cardsDone, queueSize(queue)),
       undo: null,
       finished: false,
     };
   },
 
-  /** Interval preview for the rating buttons (F-STUDY-04). */
-  async preview(scheduling: CardScheduling) {
+  /** Interval preview for the rating buttons (F-STUDY-04); undefined without a learning state. */
+  async previewFor(cardId: string) {
+    const scheduling = await studyRepository.getScheduling(cardId);
+    if (!scheduling) {
+      return undefined;
+    }
     const now = Date.now();
     // Runs inside a live query, which may only read: ensure() would open a write transaction.
     // The session start has already created the settings; defaults only guard a race.
@@ -136,9 +162,12 @@ export const studyService = {
   async rate(state: SessionState, rating: Rating, shownAt: number): Promise<SessionState> {
     const now = Date.now();
     const id = state.currentId;
-    const before = id ? await studyRepository.getScheduling(id) : undefined;
-    if (!id || !before) {
-      return { ...state, currentId: pickNext(state.queue, now)?.id ?? null };
+    if (!id) {
+      return state;
+    }
+    const before = await studyRepository.getScheduling(id);
+    if (!before) {
+      return skipCurrent(state, now);
     }
     const settings = await settingsRepository.ensure(now);
     const result = createScheduler(schedulerOptionsOf(settings)).rate(before, rating, now);
@@ -155,7 +184,7 @@ export const studyService = {
     return {
       ...state,
       queue,
-      currentId: pickNext(queue, now)?.id ?? null,
+      currentId: nextId(queue, now),
       undo: { queue: state.queue, reviewId: review.id, previous: before },
     };
   },
@@ -182,17 +211,12 @@ export const studyService = {
 
   /** Skips a card that was deleted while the session ran. */
   skipMissing(state: SessionState): SessionState {
-    const id = state.currentId;
-    if (!id) {
-      return state;
-    }
-    const queue = applyAnswer(
-      state.queue,
-      id,
-      { state: 2, due: state.nextDayStart },
-      state.nextDayStart,
-    );
-    return { ...state, queue, currentId: pickNext(queue, Date.now())?.id ?? null, undo: null };
+    return skipCurrent(state, Date.now());
+  },
+
+  /** Closes a stored session that is not continued (other filter, new study day). */
+  abandon(sessionId: string) {
+    return studyRepository.endSession(sessionId, Date.now());
   },
 
   /** F-NOTE-03: saving an empty note deletes it. */
