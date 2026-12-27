@@ -12,6 +12,8 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const RETENTION_MIN = Math.round(DESIRED_RETENTION_MIN * 100);
 const RETENTION_MAX = Math.round(DESIRED_RETENTION_MAX * 100);
 
+const WHOLE_NUMBER = /^\d+$/;
+
 type NumberKey = 'newCardsPerDay' | 'reviewsPerDay' | 'maximumIntervalDays' | 'dailyGoal';
 
 interface NumberSettingProps {
@@ -34,11 +36,13 @@ function parseNumber(
   max: number,
   optional: boolean,
 ): { valid: true; value: number | null } | { valid: false } {
-  if (value.trim() === '') {
+  const text = value.trim();
+  if (text === '') {
     return optional ? { valid: true, value: null } : { valid: false };
   }
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= min && parsed <= max
+  // Digits only: Number() would also accept "1e3", "0x10" or "1.0".
+  const parsed = Number(text);
+  return WHOLE_NUMBER.test(text) && parsed >= min && parsed <= max
     ? { valid: true, value: parsed }
     : { valid: false };
 }
@@ -56,27 +60,24 @@ function NumberSetting({
   onSave,
 }: NumberSettingProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  // A number input reports text it cannot parse (e.g. "5e") as an empty value; for an optional
-  // field that would silently mean "no value", so the browser's badInput flag counts as invalid.
-  const [badInput, setBadInput] = useState(false);
   const stored = settings[field];
   const value = draft ?? (stored === null ? '' : String(stored));
-  const parsed = badInput ? { valid: false as const } : parseNumber(value, min, max, optional);
+  const parsed = parseNumber(value, min, max, optional);
 
   return (
     <TextField
       label={label}
       hint={hint}
       error={parsed.valid ? undefined : invalidMessage}
-      type="number"
+      // A text field with the numeric keyboard instead of type="number": browsers hide
+      // unparsable text there behind an empty value (and WebKit even restores an old number), so
+      // "5e" could silently clear an optional setting. Here the app always sees what was typed.
+      type="text"
       inputMode="numeric"
-      min={min}
-      max={max}
-      step={1}
+      autoComplete="off"
       value={value}
       onChange={(event) => {
         setDraft(event.target.value);
-        setBadInput(event.target.validity.badInput);
       }}
       onBlur={() => {
         if (!parsed.valid) {
@@ -86,9 +87,12 @@ function NumberSetting({
           setDraft(null);
           return;
         }
+        // Only drop the draft if nothing new was typed while saving; otherwise the late
+        // confirmation would throw away the newer input.
+        const savedText = value;
         void onSave({ [field]: parsed.value }).then((saved) => {
           if (saved) {
-            setDraft(null);
+            setDraft((current) => (current === savedText ? null : current));
           }
         });
       }}

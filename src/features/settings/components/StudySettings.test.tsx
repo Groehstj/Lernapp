@@ -33,7 +33,7 @@ describe('StudySettings (F-SET-02)', () => {
   it('F-GOAL-01: saves a new card limit when the field is left', async () => {
     renderSettings();
     const field = await screen.findByLabelText(texts.newCardsPerDay);
-    expect(field).toHaveValue(20);
+    expect(field).toHaveValue('20');
 
     await userEvent.clear(field);
     await userEvent.type(field, '35');
@@ -59,7 +59,7 @@ describe('StudySettings (F-SET-02)', () => {
   it('F-GOAL-03: sets an own daily goal and clears it back to the default', async () => {
     renderSettings();
     const field = await screen.findByLabelText(texts.dailyGoal);
-    expect(field).toHaveValue(null);
+    expect(field).toHaveValue('');
 
     await userEvent.type(field, '30');
     await userEvent.tab();
@@ -72,6 +72,23 @@ describe('StudySettings (F-SET-02)', () => {
     await waitFor(async () => {
       expect((await saved()).dailyGoal).toBeNull();
     });
+  });
+
+  it('F-GOAL-03: text that is not a whole number keeps the saved goal', async () => {
+    await settingsRepository.update({ dailyGoal: 12 }, Date.now());
+    renderSettings();
+    const field = await screen.findByLabelText(texts.dailyGoal);
+    await waitFor(() => {
+      expect(field).toHaveValue('12');
+    });
+
+    for (const input of ['12e', '1e3', '1.5']) {
+      await userEvent.clear(field);
+      await userEvent.type(field, input);
+      await userEvent.tab();
+      expect(await screen.findByText(texts.dailyGoalInvalid)).toBeVisible();
+    }
+    expect((await saved()).dailyGoal).toBe(12);
   });
 
   it('F-GOAL-03: rejects a daily goal of 0', async () => {

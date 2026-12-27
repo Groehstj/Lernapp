@@ -13,30 +13,33 @@ export async function openApp(page: Page, hash = ''): Promise<void> {
   await expect.poll(() => isOnboardingStored(page)).toBe(true);
 }
 
-/** Reads settings.onboardingDone straight from IndexedDB so reloads cannot race the write. */
-export function isOnboardingStored(page: Page): Promise<boolean> {
+/** Reads the settings record straight from IndexedDB, so a reload cannot race a pending write. */
+export function readStoredSettings(page: Page): Promise<Record<string, unknown> | undefined> {
   return page.evaluate(
     () =>
-      new Promise<boolean>((resolve) => {
+      new Promise<Record<string, unknown> | undefined>((resolve) => {
         const open = indexedDB.open('lernapp');
         open.onerror = () => {
-          resolve(false);
+          resolve(undefined);
         };
         open.onsuccess = () => {
           const database = open.result;
           const request = database.transaction('settings').objectStore('settings').get('app');
           request.onsuccess = () => {
-            const settings = request.result as { onboardingDone?: boolean } | undefined;
             database.close();
-            resolve(settings?.onboardingDone === true);
+            resolve(request.result as Record<string, unknown> | undefined);
           };
           request.onerror = () => {
             database.close();
-            resolve(false);
+            resolve(undefined);
           };
         };
       }),
   );
+}
+
+export async function isOnboardingStored(page: Page): Promise<boolean> {
+  return (await readStoredSettings(page))?.onboardingDone === true;
 }
 
 /** Serious and critical axe violations; the acceptance criterion allows none (ROADMAP Phase 2). */

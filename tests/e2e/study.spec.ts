@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, severeAxeViolations } from './helpers';
+import { openApp, readStoredSettings, severeAxeViolations } from './helpers';
 
 async function createDeckWithCards(page: Page, fronts: string[]): Promise<void> {
   await page.goto('./#/decks');
@@ -191,16 +191,27 @@ test('F-SET-02: study settings are accessible', async ({ page }) => {
   await expect(group.getByLabel('Neue Karten pro Tag')).toHaveValue('20');
   await expect(group.getByRole('slider', { name: 'Gewünschte Behaltensquote' })).toHaveValue('90');
 
-  // F-GOAL-03: text the number field cannot parse must not silently reset the goal.
+  // F-GOAL-03: text that is not a whole number must not silently reset the goal.
   const goal = group.getByLabel('Tagesziel (Karten pro Tag)');
   await goal.fill('12');
   await goal.blur();
+  await expect.poll(async () => (await readStoredSettings(page))?.dailyGoal).toBe(12);
   await goal.pressSequentially('e');
   await goal.blur();
   await expect(group.getByText(/1 bis 9\.999 ein oder lass das Feld leer/)).toBeVisible();
   await page.reload();
-  await expect(
-    page.getByRole('region', { name: 'Lernen' }).getByLabel('Tagesziel (Karten pro Tag)'),
-  ).toHaveValue('12');
+  const goalField = () =>
+    page.getByRole('region', { name: 'Lernen' }).getByLabel('Tagesziel (Karten pro Tag)');
+  await expect(goalField()).toHaveValue('12');
+
+  // Erasing the invalid text clears the error and resets the goal to the default.
+  await goalField().pressSequentially('e');
+  await goalField().blur();
+  await goalField().fill('');
+  await goalField().blur();
+  await expect(page.getByText(/1 bis 9\.999 ein oder lass das Feld leer/)).toBeHidden();
+  await expect.poll(async () => (await readStoredSettings(page))?.dailyGoal).toBeNull();
+  await page.reload();
+  await expect(goalField()).toHaveValue('');
   expect(await severeAxeViolations(page)).toEqual([]);
 });
