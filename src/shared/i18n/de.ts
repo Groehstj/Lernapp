@@ -54,7 +54,6 @@ export const de = {
     },
     aiCards: {
       title: 'KI-Karten',
-      placeholder: 'Hier entsteht der Assistent für KI-Karten.',
     },
     search: {
       title: 'Suche',
