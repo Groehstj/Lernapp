@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Theme } from '../../data/schemas';
 import { BackupSettings } from '../backup/components/BackupSettings';
+import { AiSettings } from './components/AiSettings';
 import { StudySettings } from './components/StudySettings';
 import { de } from '../../shared/i18n/de';
 import { Card, cn } from '../../shared/ui';
@@ -88,7 +89,7 @@ export function SettingsPage() {
         <StudySettings />
       </SettingsGroup>
       <SettingsGroup title={texts.aiCards.title}>
-        <ComingLater />
+        <AiSettings />
       </SettingsGroup>
       <SettingsGroup title={texts.backup.title}>
         <PersistenceInfo />

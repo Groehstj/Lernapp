@@ -107,3 +107,19 @@ export async function expectNoSevereAxeViolationsExceptFirefox(
     expect(await severeAxeViolations(page)).toEqual([]);
   }
 }
+
+/**
+ * NF-SEC-02 / NF-OFF-01: collects every request to a host other than the local test server.
+ * Register before the steps; the returned array fills while the test runs.
+ */
+export function recordForeignRequests(page: Page): string[] {
+  const foreign: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    const isInlineData = url.protocol === 'data:' || url.protocol === 'blob:';
+    if (url.hostname !== 'localhost' && !isInlineData) {
+      foreign.push(request.url());
+    }
+  });
+  return foreign;
+}

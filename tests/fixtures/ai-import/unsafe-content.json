@@ -1,0 +1,28 @@
+{
+  "format": "lernapp-cards",
+  "formatVersion": 1,
+  "promptVersion": "1.0.0",
+  "document": {
+    "title": "Datenbanksysteme – Skript",
+    "pageRange": "31-58"
+  },
+  "complete": true,
+  "cards": [
+    {
+      "front": "Was ist <b>SQL</b>?<script>alert(1)</script>",
+      "back": "Eine Abfragesprache, siehe [Doku](javascript:alert(1)) und ![Bild](https://example.com/x.png) oder https://example.com/sql.",
+      "pageStart": 31,
+      "pageEnd": 31,
+      "quote": "SQL ist eine deklarative Abfragesprache",
+      "topic": "Normalformen"
+    },
+    {
+      "front": "Wie schreibt man einen Absatz in HTML?",
+      "back": "Mit dem Element `<p>`, zum Beispiel:\n\n```html\n<p>Text</p>\n```",
+      "pageStart": 32,
+      "pageEnd": 32,
+      "quote": "Absätze werden mit dem p-Element ausgezeichnet",
+      "topic": "HTML"
+    }
+  ]
+}

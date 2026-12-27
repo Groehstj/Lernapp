@@ -56,3 +56,10 @@ export function studyPath(
   const query = params.toString();
   return query ? `${PATHS.study}?${query}` : PATHS.study;
 }
+
+/** F-AI-10: the open import is part of the URL, so reloading or switching apps keeps it. */
+export const AI_IMPORT_PARAM = 'import';
+
+export function aiImportPath(generationId: string): string {
+  return `${PATHS.aiCards}?${AI_IMPORT_PARAM}=${encodeURIComponent(generationId)}`;
+}

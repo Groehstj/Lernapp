@@ -3,7 +3,7 @@ import { deckRepository } from '../../../data/repositories/deckRepository';
 import { flashcardRepository } from '../../../data/repositories/flashcardRepository';
 import { settingsRepository } from '../../../data/repositories/settingsRepository';
 import { studyRepository } from '../../../data/repositories/studyRepository';
-import { createDefaultSettings, type Review, type Settings } from '../../../data/schemas';
+import type { Review, Settings } from '../../../data/schemas';
 import { collectSubtreeIds, formatDeckPath } from '../../../domain/decks/deckTree';
 import { selectCardIds } from '../../../domain/queue/studyQueue';
 import {
@@ -66,14 +66,6 @@ export interface StatisticsData {
   difficult: DifficultCard[];
 }
 
-/**
- * Runs inside live queries, which may only read: ensure() would open a write transaction. Before
- * the first start the defaults are what the app uses anyway.
- */
-async function readSettings(now: number): Promise<Settings> {
-  return (await settingsRepository.get()) ?? createDefaultSettings('', now);
-}
-
 function activityOf(
   counts: ReadonlyMap<DayKey, number>,
   settings: Settings,
@@ -124,7 +116,7 @@ export const statsService = {
   /** F-DASH-01..04, F-GOAL-03 */
   async dashboard(): Promise<DashboardData> {
     const now = Date.now();
-    const settings = await readSettings(now);
+    const settings = await settingsRepository.read(now);
     const weekStart = studyDayStartBefore(now, settings.dayStartHour, RATE_PERIODS.week - 1);
     const [day, counts, recent] = await Promise.all([
       loadStudyDay(settings, null, [], now),
@@ -144,7 +136,7 @@ export const statsService = {
   /** F-DASH-02..08: everything for one deck with its subdecks, or all decks (null). */
   async statistics(deckId: string | null): Promise<StatisticsData> {
     const now = Date.now();
-    const settings = await readSettings(now);
+    const settings = await settingsRepository.read(now);
     const monthStart = studyDayStartBefore(now, settings.dayStartHour, RATE_PERIODS.month - 1);
     const [decks, cards, recent] = await Promise.all([
       deckRepository.getAll(),

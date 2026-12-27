@@ -366,3 +366,4 @@ Diese Punkte wurden ohne ausdrückliche Vorgabe festgelegt und vom Nutzer am 202
 | 2026-12-09 | Entwurf v2: KI-Karten werden im Claude-Abo erstellt und importiert statt über die API (Entscheidung des Nutzers). §6 neu gefasst und neu nummeriert, F-SET-03, NF-OFF-01/02, NF-SEC-01/03 angepasst. |
 | 2026-12-27 | F-SET-02 um das Tagesziel ergänzt (vorher nur in F-GOAL-03 genannt); F-STUDY-09: Rückgängig auch vom Sitzungsende-Bildschirm (Entscheidung des Nutzers). |
 | 2026-12-27 | §7: Festlegungen zu Zeiträumen, Lernserie, Prognose, schwierigen Karten („Diese Karten lernen“) und Deck-Filter (Phase 6). |
+| 2026-12-27 | §6: Umsetzungsdetails des KI-Imports (Phase 7) in AI.md §12 festgehalten; Anforderungen unverändert. |

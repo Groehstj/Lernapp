@@ -54,7 +54,6 @@ export const de = {
     },
     aiCards: {
       title: 'KI-Karten',
-      placeholder: 'Hier entsteht der Assistent für KI-Karten.',
     },
     search: {
       title: 'Suche',
@@ -69,6 +68,7 @@ export const de = {
     },
   },
   settings: {
+    percent: (percent: number) => `${String(percent)} %`,
     appearance: {
       title: 'Darstellung',
       themeLabel: 'Farbschema',
@@ -88,7 +88,6 @@ export const de = {
       dayStartHour: 'Neuer Lerntag beginnt um',
       hour: (hour: number) => `${String(hour).padStart(2, '0')}:00 Uhr`,
       desiredRetention: 'Gewünschte Behaltensquote',
-      retentionValue: (percent: number) => `${String(percent)} %`,
       retentionHint:
         'Wie sicher du dich bei einer fälligen Karte erinnern willst. Höher heißt: kürzere Abstände, mehr Wiederholungen (70–97 %).',
       maximumInterval: 'Maximales Intervall in Tagen',
@@ -97,7 +96,14 @@ export const de = {
       fuzz: 'Intervalle leicht streuen',
       fuzzHint: 'Verhindert, dass viele Karten am selben Tag fällig werden.',
     },
-    aiCards: { title: 'KI-Karten' },
+    aiCards: {
+      title: 'KI-Karten',
+      defaultDensity: 'Standard-Kartendichte',
+      defaultDensityHint: 'Vorauswahl beim Erstellen eines neuen Prompts.',
+      duplicateThreshold: 'Schwelle für Dubletten',
+      duplicateThresholdHint:
+        'Ab dieser Ähnlichkeit der Vorderseiten gilt ein Vorschlag als Dublette. Niedriger = strenger.',
+    },
     backup: {
       title: 'Datensicherung',
       persistenceLabel: 'Dauerhafter Speicher',
@@ -588,6 +594,161 @@ export const de = {
       confirm: 'Endgültig löschen',
       cancel: 'Abbrechen',
       done: 'Alle Daten wurden gelöscht.',
+    },
+  },
+  aiImport: {
+    intro:
+      'Claude erstellt die Karten in deinem Abo auf claude.ai, die App liest das Ergebnis ein. Die App selbst sendet dabei keine Daten.',
+    newTitle: 'Neue Karten mit Claude',
+    documentTitle: 'Dokumenttitel',
+    documentTitleHint:
+      'So erkennst du die Karten später wieder, z. B. „Datenbanksysteme – Skript“.',
+    documentTitleRequired: 'Bitte gib einen Titel ein.',
+    pageRange: 'Seiten oder Kapitel',
+    pageRangeHint:
+      'z. B. „31-58“ oder „Kapitel 3“; leer = ganzes Dokument. Empfohlen: höchstens 30 Seiten pro Chat.',
+    focus: 'Schwerpunkt (optional)',
+    density: 'Kartendichte',
+    densities: {
+      low: 'Wenige (ca. 1 pro Seite)',
+      medium: 'Mittel (ca. 2–3 pro Seite)',
+      high: 'Viele (ca. 4–5 pro Seite)',
+    },
+    createPrompt: 'Prompt erstellen',
+    openTitle: 'Offene Importe',
+    openEmpty: 'Keine offenen Importe.',
+    openItem: (title: string, range: string | null) => (range ? `${title} · ${range}` : title),
+    openStatus: {
+      awaiting_response: 'Wartet auf die Antwort von Claude',
+      reviewing: (count: number) => `${formatNumber(count)} Vorschläge zu prüfen`,
+    },
+    continue: 'Fortsetzen',
+    discard: 'Verwerfen',
+    discardTitle: 'Import verwerfen?',
+    discardDescription:
+      'Die noch nicht übernommenen Vorschläge werden gelöscht. Bereits übernommene Karten bleiben erhalten.',
+    discarded: 'Import verworfen.',
+    notFound: 'Diesen Import gibt es nicht mehr.',
+    backToStart: 'Zur Übersicht',
+    step1: '1. Prompt kopieren',
+    promptLabel: 'Prompt für Claude',
+    copyPrompt: 'Prompt kopieren',
+    copied: 'Prompt kopiert. Füge ihn jetzt in claude.ai ein.',
+    copyFailed: 'Kopieren ging nicht. Bitte markiere den Prompt im Feld und kopiere ihn von Hand.',
+    openClaude: 'claude.ai öffnen',
+    step2: '2. In claude.ai',
+    instructionsPc: 'Am PC',
+    instructionsPcSteps: [
+      'Neuen Chat öffnen, das PDF anhängen und den Prompt einfügen.',
+      'Unter der Antwort auf „Kopieren“ klicken – oder die Antwort als Datei herunterladen.',
+      'Zurück in die Lernapp wechseln.',
+    ],
+    instructionsPhone: 'Am Smartphone',
+    instructionsPhoneSteps: [
+      'In der Claude-App einen neuen Chat öffnen, über „+“ das PDF anhängen und den Prompt einfügen.',
+      'Die Antwort lange antippen und „Kopieren“ wählen.',
+      'Zur Lernapp wechseln – der Import wartet hier, auch wenn das Handy die App zwischendurch schließt.',
+    ],
+    privacy:
+      'Was du in claude.ai hochlädst, verarbeitet Anthropic nach den Einstellungen deines Kontos. Verwende keine vertraulichen Dokumente oder Dokumente mit persönlichen Daten anderer.',
+    step3: '3. Antwort einfügen',
+    responseLabel: 'Antwort von Claude',
+    responseHint:
+      'Einfach alles einfügen – Begleittext und Codeblock-Markierungen entfernt die App.',
+    chooseFile: 'Datei wählen',
+    readResponse: 'Antwort einlesen',
+    reading: 'Wird eingelesen …',
+    readAgain: 'Antwort neu einlesen',
+    readDone: (count: number) =>
+      count === 1 ? '1 Vorschlag eingelesen.' : `${formatNumber(count)} Vorschläge eingelesen.`,
+    responseRequired: 'Bitte füge zuerst die Antwort ein oder wähle eine Datei.',
+    fileReadFailed: 'Die Datei konnte nicht gelesen werden. Bitte versuche es erneut.',
+    parse: {
+      tooLarge:
+        'Die Antwort ist größer als 2 MB. Bitte lass Claude weniger Karten auf einmal erstellen.',
+      noJson:
+        'In der Antwort steht kein Kartenformat. Bitte prüfe, ob du die ganze Antwort kopiert hast, oder bitte Claude, die Karten im JSON-Format auszugeben.',
+      truncated:
+        'Die Antwort ist abgeschnitten. Bitte kopiere sie vollständig oder bitte Claude, die Antwort mit weniger Karten zu wiederholen.',
+      invalidJson: (line: number | null, column: number | null, typographic: boolean) =>
+        `Die Antwort ist kein gültiges JSON${line === null ? '' : ` (Zeile ${String(line)}, Spalte ${String(column ?? 1)})`}.${typographic ? ' Dort stehen typografische Anführungszeichen („ “) statt gerader ("). ' : ' '}Bitte Claude bitten, gültiges JSON auszugeben.`,
+      wrongFormat:
+        'Das ist kein Kartenformat der Lernapp. Bitte verwende den Prompt aus Schritt 1 unverändert.',
+      newerVersion:
+        'Die Antwort nutzt eine neuere Formatversion. Bitte aktualisiere die App oder verwende den Prompt dieser App.',
+      invalidStructure: (field: string) =>
+        `Die Antwort ist unvollständig oder fehlerhaft (Feld „${field}“). Bitte Claude bitten, das Format genau einzuhalten.`,
+    },
+    promptAndAnswer: 'Prompt und Antwort anzeigen',
+    reviewTitle: 'Vorschläge prüfen',
+    incomplete:
+      'Die Antwort ist unvollständig. Übernimm diese Karten und erstelle danach den Rest mit „Nächsten Abschnitt erstellen“ oder einem neuen Prompt.',
+    notesTitle: 'Hinweis von Claude',
+    targetDeck: 'Zieldeck',
+    chooseDeck: 'Bitte wählen',
+    noDecks: 'Lege zuerst ein Deck an, in das die Karten kommen.',
+    createDeck: 'Deck anlegen',
+    tags: 'Tags für alle Karten (optional)',
+    selectAll: 'Alle auswählen',
+    selectUnnoticeable: 'Nur unauffällige auswählen',
+    selectNone: 'Keine auswählen',
+    summary: (selected: number, total: number, noticeable: number) =>
+      `${formatNumber(selected)} von ${formatNumber(total)} ausgewählt · ${formatNumber(noticeable)} auffällig`,
+    select: (front: string) => `${front} auswählen`,
+    edit: 'Bearbeiten',
+    editTitle: 'Vorschlag bearbeiten',
+    front: 'Vorderseite',
+    back: 'Rückseite',
+    topic: 'Thema',
+    pageStart: 'Seite von',
+    pageEnd: 'Seite bis',
+    quote: 'Belegzitat',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    source: (pages: string | null, topic: string | null) =>
+      [pages, topic].filter(Boolean).join(' · ') || 'Keine Quellenangabe',
+    pages: (start: number, end: number) =>
+      start === end ? `S. ${String(start)}` : `S. ${String(start)}–${String(end)}`,
+    issues: {
+      INVALID: 'Ungültig – kann nicht übernommen werden',
+      NO_SOURCE: 'Seite oder Zitat fehlt',
+      SOURCE_NOT_FOUND: 'Zitat nicht im Dokument gefunden',
+      PAGE_OUT_OF_RANGE: 'Seite liegt außerhalb des Dokuments',
+      DUPLICATE: 'Ähnliche Karte schon vorhanden',
+      ANSWER_IN_QUESTION: 'Antwort steht schon in der Frage',
+      CONTENT_SANITIZED: 'Unerlaubte Inhalte (HTML, Links, Bilder) wurden entfernt',
+      TOO_LONG: 'Lange Antwort',
+    },
+    fields: {
+      front: 'Vorderseite (5–500 Zeichen)',
+      back: 'Rückseite (1–2.000 Zeichen)',
+      pageStart: 'Seite',
+      pageEnd: 'Seitenbereich',
+      quote: 'Zitat (10–300 Zeichen)',
+      topic: 'Thema (höchstens 80 Zeichen)',
+    },
+    invalidFields: (fields: string) => `Bitte korrigieren: ${fields}`,
+    accept: (count: number) =>
+      count === 1 ? '1 Karte übernehmen' : `${formatNumber(count)} Karten übernehmen`,
+    acceptTitle: 'Karten übernehmen?',
+    acceptDescription: (count: number, deck: string) =>
+      `${count === 1 ? '1 Karte wird' : `${formatNumber(count)} Karten werden`} in „${deck}“ angelegt. Nicht ausgewählte Vorschläge werden verworfen.`,
+    accepted: (count: number) =>
+      count === 1 ? '1 Karte übernommen.' : `${formatNumber(count)} Karten übernommen.`,
+    doneTitle: 'Import abgeschlossen',
+    doneDescription: (count: number) =>
+      count === 1
+        ? '1 Karte ist jetzt im Deck und wird als neue Karte gelernt.'
+        : `${formatNumber(count)} Karten sind jetzt im Deck und werden als neue Karten gelernt.`,
+    nextSection: 'Nächsten Abschnitt erstellen',
+    openDeck: 'Deck öffnen',
+    sourceTitle: 'Quelle',
+    aiCreated: 'KI-erstellt',
+    errors: {
+      notOpen:
+        'Dieser Import ist schon abgeschlossen oder verworfen. Bitte starte einen neuen Import.',
+      noTargetDeck: 'Bitte wähle ein Zieldeck für die Karten.',
+      nothingSelected: 'Bitte wähle mindestens eine gültige Karte aus.',
     },
   },
 } as const;

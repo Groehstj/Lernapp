@@ -25,8 +25,8 @@
 | 3 | Decks, Karteikarten, Tags und Suche | Abgeschlossen (2026-12-15) |
 | 4 | Notizen, Bilder sowie Export und Import | Abgeschlossen (2026-12-15) |
 | 5 | Lernsystem und FSRS | In Abnahme |
-| 6 | Dashboard und Statistiken | In Bearbeitung |
-| 7 | KI-Karten: Prompt-Vorlage und Import | Offen |
+| 6 | Dashboard und Statistiken | In Abnahme |
+| 7 | KI-Karten: Prompt-Vorlage und Import | In Bearbeitung |
 | 8 | Quell-PDFs und Zitatprüfung | Offen |
 | 9 | Erweiterte Datensicherung | Offen |
 | 10 | Tests, Optimierung und Fertigstellung | Offen |
@@ -217,7 +217,7 @@ flowchart LR
 
 ## Phase 6 – Dashboard und Statistiken
 
-- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/6-dashboard`)
+- **Status:** In Abnahme – in `main` zusammengeführt (PR #14, 2026-12-27), live auf GitHub Pages; wartet auf die Abnahme durch den Nutzer.
 - **Ziel:** Überblick über den Lernstand und die Entwicklung.
 - **Enthaltene Funktionen:** F-DASH-01 bis 09.
 - **Betroffene Module:** `domain/stats`, `features/dashboard`.
@@ -247,7 +247,7 @@ flowchart LR
 
 ## Phase 7 – KI-Karten: Prompt-Vorlage und Import
 
-- **Status:** Offen
+- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/7-ai-import`)
 - **Ziel:** Karten in claude.ai (Abo) erstellen lassen und geprüft in die App übernehmen.
 - **Enthaltene Funktionen:** F-AI-01 bis F-AI-10, F-AI-13, F-SET-03.
 - **Betroffene Module:** `features/ai-import` (Prompt-Vorlage, Einlesen, Validierung, Qualitätsprüfung, Assistent, Vorschau), `data/repositories` (AIGeneration, AICardCandidate, SourceReference), `features/settings`.
@@ -264,6 +264,18 @@ flowchart LR
   - Alle Tests aus [TESTING.md](TESTING.md) §4.7 grün (ohne die Zitatfälle).
   - Manuell mit echtem Skript in claude.ai: Antwort lässt sich ohne Nacharbeit einlesen; ≥ 80 % der Karten unauffällig.
   - Die App baut während des gesamten Ablaufs keine Netzwerkverbindung auf.
+- **Fortschritt (2026-12-27):** Aufgaben 1–6 erledigt: Prompt-Vorlage v1.0.0 (Snapshot-Tests), tolerantes Einlesen, Validierung, Bereinigung, Qualitätsprüfung und Dubletten, Assistent mit Anleitung für PC und Smartphone, Vorschau mit Bearbeiten/Auswahl/Zieldeck/Tags, atomare Übernahme, offene Importe fortsetzen/verwerfen, „Nächsten Abschnitt erstellen“, Quelle beim Lernen (F-AI-09), Einstellungen (F-SET-03). Tests mit synthetischen Fixtures für alle Fälle aus TESTING.md §4.7 (ohne Zitatfälle) und E2E inkl. Prüfung, dass keine fremde Netzwerkanfrage entsteht. Festlegungen: AI.md §12. **Offen:** Aufgabe 7 – der Nutzer spielt 3–5 Beispiel-PDFs in claude.ai durch; die Antworten werden Fixtures unter `tests/fixtures/ai-import/evaluation/`.
+- **Gerätecheckliste (Abnahme):**
+  1. **KI-Karten** → Titel und Seiten eingeben → **Prompt erstellen** → **Prompt kopieren** → Meldung „Prompt kopiert“. **claude.ai öffnen** öffnet einen neuen Tab bzw. die Claude-App.
+  2. In claude.ai: PDF anhängen, Prompt einfügen → Claude antwortet mit einem JSON-Block.
+  3. Antwort kopieren und in der Lernapp einfügen (am PC alternativ als Datei) → **Antwort einlesen** → Vorschau erscheint; die meisten Karten sind ausgewählt (Ziel: ≥ 80 % unauffällig).
+  4. Handy: zwischen Claude-App und Lernapp wechseln, auch nachdem das Handy die Lernapp im Hintergrund geschlossen hat → der Import ist unter **Offene Importe** noch da.
+  5. Einen Vorschlag **bearbeiten** → Änderung steht in der Vorschau, Markierungen werden neu berechnet.
+  6. **Zieldeck** wählen, in dem schon eine ähnliche Karte liegt → der passende Vorschlag wird als Dublette markiert und abgewählt.
+  7. **X Karten übernehmen** → bestätigen → Karten stehen im Deck; beim Lernen steht unter der Antwort „KI-erstellt“ mit Dokument, Seite und Zitat.
+  8. **Nächsten Abschnitt erstellen** → Titel und Folgeseiten sind vorausgefüllt.
+  9. Einen offenen Import **verwerfen** → er verschwindet, bereits übernommene Karten bleiben.
+  10. Einstellungen → **KI-Karten**: Standard-Kartendichte ändern → neuer Prompt startet mit dieser Dichte.
 
 ---
 
@@ -343,3 +355,4 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-16 | Phase 5 umgesetzt, wartet auf Abnahme. Festlegungen/Abweichungen: `ts-fsrs` 5.4.2 statt 6.x (Entscheidung des Nutzers, ADR-05 ergänzt); das maximale Intervall wird zusätzlich in `domain/scheduling` erzwungen. Lernseite `#/lernen?deck=…&tags=…` ohne untere Navigation; der laufende Sitzungsstand liegt in `sessionStorage` (Rückkehr aus dem Editor, Neuladen), die Daten selbst in IndexedDB. Einstieg „Alle Decks lernen“ vorläufig auf der Startseite, bis das Dashboard (Phase 6) kommt. Tagesziel nutzt den Standard (fällige + Limit neue); eine Einstellung dafür gehört nicht zu F-SET-02. Einstellungsänderungen wirken ab der nächsten Sitzung. Fehler behoben: der leere Toast-Bereich über der unteren Navigation blockierte Tipps auf den Inhalt darunter. axe misst Kontraste jetzt ohne CSS-Übergänge (vorher Zwischenfarben auf langsamen Runnern). In Firefox (Playwright, CI) entfällt der axe-Scan des Editors mit Lernhistorie, weil die Seite dabei abstürzt – wie schon beim Willkommensdialog; Chromium und WebKit prüfen ihn. |
 | 2026-12-27 | Phase 5 nach Code-Prüfung korrigiert (PR #12). Auf Wunsch des Nutzers ergänzt: Rückgängig auch vom Sitzungsende-Bildschirm (öffnet die Sitzung wieder) und einstellbares Tagesziel unter Einstellungen → Lernen (DESIGN.md F-SET-02 ergänzt). |
 | 2026-12-27 | Phase 6 begonnen (Auftrag des Nutzers: nach dem Merge bis zur Fertigstellung weiterarbeiten). Dashboard, Statistikseite, schwierige Karten gezielt lernen; Festlegungen in DESIGN.md §7. |
+| 2026-12-27 | Phase 6 zusammengeführt (PR #14), Phase 7 begonnen: KI-Import ohne Quell-PDF; Festlegungen in AI.md §12. |

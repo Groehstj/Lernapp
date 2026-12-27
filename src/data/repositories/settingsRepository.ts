@@ -9,6 +9,12 @@ export type SettingsPatch = Partial<Omit<Settings, 'id' | 'deviceId' | 'updatedA
 export interface SettingsRepository {
   /** Current settings or undefined before the first start has created them. */
   get(): Promise<Settings | undefined>;
+  /**
+   * Current settings or the defaults, without writing: safe inside live queries, which may only
+   * read (ensure() would open a write transaction). Before the first start the defaults are what
+   * the app uses anyway.
+   */
+  read(now: number): Promise<Settings>;
   /** Creates the single settings record with defaults if it does not exist yet. */
   ensure(now: number): Promise<Settings>;
   /** Applies a partial change and sets updatedAt. */
@@ -49,6 +55,7 @@ export function createSettingsRepository(database: LernappDatabase): SettingsRep
 
   return {
     get: () => table.get(SETTINGS_ID),
+    read: async (now) => (await table.get(SETTINGS_ID)) ?? createDefaultSettings('', now),
     ensure,
     update,
   };
