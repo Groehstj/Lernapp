@@ -1,8 +1,9 @@
-import { DAY_MS } from '../lib/time';
 /**
  * German formatting (NF-LANG-02). All user-visible dates, numbers and intervals go through
  * these functions so the format is consistent and a later translation has one place to change.
  */
+import { DAY_MS } from '../lib/time';
+
 const LOCALE = 'de-DE';
 
 const DATE_FORMAT = new Intl.DateTimeFormat(LOCALE, {

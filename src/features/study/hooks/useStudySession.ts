@@ -18,7 +18,7 @@ const STORAGE_KEY = 'lernapp-study-session';
  * The stored session if it can be continued; `abandoned` names a stored, unfinished session
  * that belongs to another filter or study day and is therefore closed instead.
  */
-function restore(
+export function restoreStoredSession(
   deckId: string | null,
   tagIds: readonly string[],
 ): { state: SessionState | null; abandoned: string | null } {
@@ -65,7 +65,7 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
 
   useEffect(() => {
     let active = true;
-    const { state: restored, abandoned } = restore(deckId, tagIds);
+    const { state: restored, abandoned } = restoreStoredSession(deckId, tagIds);
     if (abandoned) {
       void runAction(() => studyService.abandon(abandoned));
     }
@@ -132,14 +132,22 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
   }, [state, busy, runAction]);
 
   const step = useCallback(
-    async (action: (current: SessionState) => Promise<SessionState>, successMessage?: string) => {
+    async (
+      action: (current: SessionState) => Promise<SessionState>,
+      options: { successMessage?: string; onFailure?: () => void } = {},
+    ) => {
       if (!state || busy) {
         return;
       }
       setBusy(true);
-      const result = await runAction(() => action(state), successMessage ? { successMessage } : {});
+      const result = await runAction(
+        () => action(state),
+        options.successMessage ? { successMessage: options.successMessage } : {},
+      );
       setBusy(false);
-      if (result.ok) {
+      if (!result.ok) {
+        options.onFailure?.();
+      } else {
         setRevealed(false);
         setState(result.value);
         // Also when the same card comes straight back (e.g. "Nochmal" as the last open card).
@@ -159,9 +167,16 @@ export function useStudySession(deckId: string | null, tagIds: readonly string[]
     },
     rate: (rating) => step((current) => studyService.rate(current, rating, shownAt.current)),
     // Without a rating to undo (e.g. Ctrl+Z on the first card) nothing happens, not even a toast.
+    // A refused undo (card deleted or reset meanwhile) cannot succeed later, so it is dropped
+    // instead of showing the same error on every further try.
     undo: () =>
       state?.undo
-        ? step((current) => studyService.undo(current), de.study.undone)
+        ? step((current) => studyService.undo(current), {
+            successMessage: de.study.undone,
+            onFailure: () => {
+              setState((current) => (current ? { ...current, undo: null } : current));
+            },
+          })
         : Promise.resolve(),
     end: () => step((current) => studyService.end(current)),
     restart: () => {
