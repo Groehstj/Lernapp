@@ -194,5 +194,11 @@ describe('studyRepository (DATABASE.md §5.3)', () => {
 
     expect(await study.reviewTimesOfCards([card.id])).toEqual([T0 + 100, T0 + 200]);
     expect(await study.reviewTimesOfCards([other.id])).toEqual([]);
+    // Large decks take the single pass over all index keys; the result is the same.
+    const many = [
+      card.id,
+      ...Array.from({ length: 600 }, (_, index) => `missing-${String(index)}`),
+    ];
+    expect(await study.reviewTimesOfCards(many)).toEqual([T0 + 100, T0 + 200]);
   });
 });

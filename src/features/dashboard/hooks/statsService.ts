@@ -96,13 +96,23 @@ function ratesOf<P extends RatePeriod>(
   return Object.fromEntries(entries) as Record<P, CorrectRates>;
 }
 
-/** Reviews per study day over the whole history, counted in the index (F-DASH-02/03). */
+/**
+ * One count query per study day: a review with an absurdly old timestamp (wrong device clock,
+ * odd backup) must not cause hundreds of thousands of them. Ten years keep every real streak.
+ */
+const MAX_HISTORY_DAYS = 3650;
+
+/**
+ * Reviews per study day over the history up to today, counted in the index (F-DASH-02/03).
+ * Reviews dated after today (a clock running ahead) are not shown anywhere and are left out.
+ */
 async function countAllByDay(settings: Settings, now: number): Promise<Map<DayKey, number>> {
   const first = await studyRepository.firstReviewTime();
   if (first === undefined) {
     return new Map();
   }
-  const days = studyDaysBetween(first, now, settings.dayStartHour);
+  const from = Math.max(first, studyDayStartBefore(now, settings.dayStartHour, MAX_HISTORY_DAYS));
+  const days = studyDaysBetween(from, now, settings.dayStartHour);
   const counts = await studyRepository.countReviewsIn(days);
   return new Map(
     days.flatMap((day, index) => ((counts[index] ?? 0) > 0 ? [[day.key, counts[index] ?? 0]] : [])),

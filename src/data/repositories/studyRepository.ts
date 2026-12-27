@@ -56,6 +56,9 @@ export interface StudyRepository {
   reviewsOfCard(flashcardId: string): Promise<Review[]>;
 }
 
+/** Above this many cards, reviewTimesOfCards reads all index keys once instead. */
+const PER_CARD_QUERY_LIMIT = 500;
+
 export function createStudyRepository(database: LernappDatabase): StudyRepository {
   function startSession(deckId: string | null, tagIds: readonly string[], now: number) {
     return withStorageErrors('session start', async () => {
@@ -185,6 +188,17 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
         ),
       ),
     reviewTimesOfCards: async (flashcardIds) => {
+      const timeOf = (key: unknown) =>
+        Array.isArray(key) && typeof key[1] === 'number' ? [key[1]] : [];
+      // One query per card is fast for small decks; for large ones a single pass over all index
+      // keys beats thousands of separate requests.
+      if (flashcardIds.length > PER_CARD_QUERY_LIMIT) {
+        const wanted = new Set(flashcardIds);
+        const keys = await database.reviews.orderBy('[flashcardId+reviewedAt]').keys();
+        return keys.flatMap((key) =>
+          Array.isArray(key) && typeof key[0] === 'string' && wanted.has(key[0]) ? timeOf(key) : [],
+        );
+      }
       const perCard = await Promise.all(
         flashcardIds.map((id) =>
           database.reviews
@@ -193,9 +207,7 @@ export function createStudyRepository(database: LernappDatabase): StudyRepositor
             .keys(),
         ),
       );
-      return perCard.flatMap((keys) =>
-        keys.flatMap((key) => (Array.isArray(key) && typeof key[1] === 'number' ? [key[1]] : [])),
-      );
+      return perCard.flatMap((keys) => keys.flatMap(timeOf));
     },
     reviewsOfSession: (sessionId) =>
       database.reviews.where('sessionId').equals(sessionId).toArray(),
