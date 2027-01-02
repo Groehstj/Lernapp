@@ -7,6 +7,11 @@ import { parseRecord } from './repositoryHelpers';
 export interface CardSchedulingRepository {
   getAll(): Promise<CardScheduling[]>;
   getMany(flashcardIds: readonly string[]): Promise<(CardScheduling | undefined)[]>;
+  /**
+   * NF-PERF-01: ids of new cards and of cards due before `dueBefore`, from the indexes only. The
+   * deck counters re-read after every rating; whole records of 10 000 cards took most of a second.
+   */
+  getCountKeys(dueBefore: number): Promise<{ newIds: string[]; dueIds: string[] }>;
 }
 
 /** Position after the last new card, so new cards are studied in creation order (DATABASE.md §4.6). */
@@ -38,12 +43,30 @@ export async function addNewCardSchedulings(
   await database.cardScheduling.bulkAdd(records);
 }
 
+/** Above this many cards, getMany reads the whole table at once: one request per card is slower. */
+const PER_CARD_READ_LIMIT = 500;
+
 export function createCardSchedulingRepository(
   database: LernappDatabase,
 ): CardSchedulingRepository {
   return {
     getAll: () => database.cardScheduling.toArray(),
-    getMany: (flashcardIds) => database.cardScheduling.bulkGet([...flashcardIds]),
+    getMany: async (flashcardIds) => {
+      if (flashcardIds.length <= PER_CARD_READ_LIMIT) {
+        return database.cardScheduling.bulkGet([...flashcardIds]);
+      }
+      const all = await database.cardScheduling.toArray();
+      const byCard = new Map(all.map((entry) => [entry.flashcardId, entry]));
+      return flashcardIds.map((id) => byCard.get(id));
+    },
+    getCountKeys: (dueBefore) =>
+      database.transaction('r', database.cardScheduling, async () => {
+        const [newIds, dueIds] = await Promise.all([
+          database.cardScheduling.where('state').equals(0).primaryKeys(),
+          database.cardScheduling.where('due').below(dueBefore).primaryKeys(),
+        ]);
+        return { newIds, dueIds };
+      }),
   };
 }
 

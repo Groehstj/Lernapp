@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, severeAxeViolations } from './helpers';
-
-// 1×1 PNG; the app re-encodes it like any photo (F-CARD-08).
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
+import { openApp, PNG_PIXEL, severeAxeViolations } from './helpers';
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
@@ -32,7 +26,7 @@ async function createDeckWithCard(page: Page): Promise<void> {
   await page.getByTestId('image-input-Vorderseite (Frage)').setInputFiles({
     name: 'zelle.png',
     mimeType: 'image/png',
-    buffer: PNG,
+    buffer: PNG_PIXEL,
   });
   await expect(page.getByRole('textbox', { name: 'Vorderseite (Frage)' })).toHaveValue(
     /!\[Bild\]\(media:[0-9a-f-]{36}\)/,

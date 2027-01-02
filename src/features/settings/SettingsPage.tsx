@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Theme } from '../../data/schemas';
 import { BackupSettings } from '../backup/components/BackupSettings';
+import { AboutSettings } from './components/AboutSettings';
 import { AiSettings } from './components/AiSettings';
 import { StudySettings } from './components/StudySettings';
 import { de } from '../../shared/i18n/de';
@@ -24,10 +25,6 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
       </section>
     </Card>
   );
-}
-
-function ComingLater() {
-  return <p className="text-text-muted">{de.ui.comingLater}</p>;
 }
 
 /** F-SET-01: segmented radio group; native radios give arrow-key navigation for free. */
@@ -78,7 +75,7 @@ function PersistenceInfo() {
   );
 }
 
-/** Settings with all groups (F-SET-01); groups of later phases show a placeholder. */
+/** Settings with all groups (DESIGN.md §9). */
 export function SettingsPage() {
   return (
     <div className="flex flex-col gap-4">
@@ -96,7 +93,7 @@ export function SettingsPage() {
         <BackupSettings />
       </SettingsGroup>
       <SettingsGroup title={texts.about.title}>
-        <ComingLater />
+        <AboutSettings />
       </SettingsGroup>
     </div>
   );

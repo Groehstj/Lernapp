@@ -26,7 +26,7 @@ const RESPONSE_FILE_TYPES = '.json,.txt,application/json,text/plain';
 function Instructions({ title, steps }: { title: string; steps: readonly string[] }) {
   return (
     <details className="rounded-md border border-border p-3">
-      <summary className="cursor-pointer font-medium">{title}</summary>
+      <summary className="min-h-11 cursor-pointer content-center font-medium">{title}</summary>
       <ol className="mt-2 list-decimal pl-5 text-text-muted">
         {steps.map((step) => (
           <li key={step}>{step}</li>
@@ -250,7 +250,7 @@ function ImportSteps({ generation }: { generation: AIGeneration }) {
     <>
       {/* Kept at hand for a follow-up answer (e.g. "complete": false), but out of the way. */}
       <details>
-        <summary className="cursor-pointer font-medium text-accent">
+        <summary className="min-h-11 cursor-pointer content-center font-medium text-accent">
           {texts.promptAndAnswer}
         </summary>
         <div className="mt-4 flex flex-col gap-4">

@@ -28,8 +28,8 @@
 | 6 | Dashboard und Statistiken | In Abnahme |
 | 7 | KI-Karten: Prompt-Vorlage und Import | In Abnahme |
 | 8 | Quell-PDFs und Zitatprüfung | In Abnahme |
-| 9 | Erweiterte Datensicherung | In Bearbeitung |
-| 10 | Tests, Optimierung und Fertigstellung | Offen |
+| 9 | Erweiterte Datensicherung | In Abnahme |
+| 10 | Tests, Optimierung und Fertigstellung | In Abnahme |
 
 ```mermaid
 flowchart LR
@@ -310,7 +310,7 @@ flowchart LR
 
 ## Phase 9 – Erweiterte Datensicherung
 
-- **Status:** In Bearbeitung (seit 2026-12-27, Branch `feature/9-deck-exchange`)
+- **Status:** In Abnahme – in `main` zusammengeführt (PR #17, 2026-12-27), live auf GitHub Pages; offen ist der Gerätecheck (Austausch eines Decks zwischen Redmi und Windows).
 - **Ziel:** Gezielter Austausch einzelner Decks und komfortablere Sicherung.
 - **Enthaltene Funktionen:** F-BAK-06, F-BAK-07; optional F-BAK-10 (nur nach Freigabe).
 - **Betroffene Module:** `features/backup`, `domain/merge`.
@@ -332,7 +332,7 @@ flowchart LR
 
 ## Phase 10 – Tests, Optimierung und Fertigstellung
 
-- **Status:** Offen
+- **Status:** In Abnahme – alle Aufgaben umgesetzt (2027-01-02, PR #18); offen sind Gerätecheck, Screenreader-Stichprobe und die Alltagswoche. Danach folgen Tag `v1.0.0` und GitHub-Release.
 - **Ziel:** Version 1.0 – stabil, schnell, barrierefrei, dokumentiert.
 - **Enthaltene Funktionen:** NF-PERF-01 bis 04 (Messung und Optimierung), NF-A11Y-01 bis 05 (Gesamtprüfung), F-SET-05.
 - **Betroffene Module:** alle.
@@ -345,6 +345,14 @@ flowchart LR
   5. Dokumentation abschließend aktualisieren; README ohne *geplant*-Markierungen.
   6. Release 1.0.0 mit Änderungsprotokoll.
 - **Abnahmekriterien:** Alle *Muss*-Anforderungen erfüllt und getestet; Nutzer hat die App eine Woche im Alltag auf PC und Smartphone verwendet und abgenommen.
+- **Fortschritt (2027-01-02):** Aufgaben 1, 2, 4, 5 und 6 (bis auf Tag und Release) umgesetzt, Aufgabe 3 automatisiert; Details in ARCHITECTURE.md ADR-17 und TESTING.md §4.11/§4.12.
+- **Gerätecheckliste (Abnahme):**
+  1. Redmi: installierte App schließen und neu öffnen → Startseite nach höchstens 2 Sekunden bedienbar (NF-PERF-02).
+  2. Redmi: Flugmodus an, App neu öffnen, alle Bereiche einmal antippen → alles funktioniert offline.
+  3. Einstellungen → **Über die App**: Version 1.0.0; **Nach Updates suchen** meldet den neuesten Stand; **Anleitung öffnen** zeigt die README.
+  4. Redmi: Systemschrift auf die größte Stufe → Lernen und Dialoge bleiben bedienbar.
+  5. Redmi mit TalkBack (Einstellungen → Bedienungshilfen): Karte lernen → Vorderseite, „Antwort zeigen“, Rückseite und Bewertungen mit Intervall werden vorgelesen.
+  6. Windows mit NVDA oder Sprachausgabe (Strg + Win + Enter): Deck anlegen und löschen → Dialogtitel und Meldung werden vorgelesen, danach steht der Fokus wieder am Ausgangspunkt.
 
 ---
 
@@ -376,3 +384,5 @@ Ideen, die **nur nach ausdrücklicher Freigabe** zu eigenen Phasen werden: autom
 | 2026-12-27 | Phase 6 zusammengeführt (PR #14), Phase 7 begonnen: KI-Import ohne Quell-PDF; Festlegungen in AI.md §12. |
 | 2026-12-27 | Phase 7 zusammengeführt (PR #15), Phase 8 begonnen: `pdfjs-dist` 6.5.438 freigegeben; Migration V002 `documentFiles` (DATABASE.md §4.9a, §7); Backup bis Phase 9 ohne PDFs. |
 | 2026-12-27 | Phase 8 zusammengeführt (PR #16); Phase 9 begonnen: Deck-Export/-Import und Backup optional mit PDFs (DATABASE.md §8.1, §8.4). |
+| 2026-12-28 | Phase 9 zusammengeführt (PR #17); Phase 10 begonnen. Fehler behoben: Die App-Version wurde beim Build nicht eingesetzt (Logs und Migrationsverlauf zeigten „unknown“). |
+| 2027-01-02 | Phase 10 umgesetzt: Version 1.0.0, „Über die App“, Leistung (ADR-17), Barrierefreiheits-Gesamtprüfung, Kernabläufe. Tag und Release nach der Abnahme. |

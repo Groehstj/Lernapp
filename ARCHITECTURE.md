@@ -158,6 +158,8 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
 - **Entscheidung:** **Persistente Daten** werden ausschließlich über Repository-Funktionen mit `useLiveQuery` (dexie-react-hooks) gelesen – IndexedDB ist die einzige Wahrheitsquelle. **Flüchtiger, bereichsübergreifender Zustand** (laufende Lernsitzung, Schritte des KI-Import-Assistenten) in **Zustand**-Stores. Lokaler UI-Zustand mit React-State.
 - **Begründung:** Kein doppeltes Halten von Daten, keine Synchronisationsfehler zwischen Store und Datenbank.
 
+- **Umsetzung (Stand 1.0.0):** Die Bibliothek Zustand wird nicht gebraucht und ist nicht installiert. Die laufende Lernsitzung liegt im React-State und wird in `sessionStorage` gespiegelt, der offene KI-Import steht in der URL und in der Datenbank.
+
 ### ADR-14: Oberflächen-Bausteine
 
 - **Entscheidung:** **Tailwind CSS** für Styling, gesteuert über CSS-Variablen als Design-Tokens (Hell/Dunkel); **Radix UI Primitives** für Dialoge, Menüs, Tabs, Schalter (barrierefreies Verhalten: Fokus, Tastatur, ARIA); **Recharts** für Diagramme; die Kalender-Heatmap als eigene SVG-Komponente.
@@ -165,6 +167,8 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
 - **Alternative:** Fertige Komponentenbibliothek (z. B. MUI) – schneller Start, aber schwer an ein eigenes minimalistisches Design anzupassen und größer.
 - **Umsetzung (Phase 2):** Tokens in `src/styles/tokens.css` als `light-dark(hell, dunkel)`; `color-scheme` auf `<html>` wählt den Wert. „Wie System“ entfernt `data-theme`, dann folgt das CSS live dem Betriebssystem (kein JS-Listener, kein Aufblitzen beim Start). Tailwind liest die Tokens über `@theme inline` (`src/styles/global.css`). Eingesetzte Radix-Pakete: Dialog (auch Bottom-Sheet), Tabs, Switch, Toast. Auswahl und Checkbox bleiben native Elemente (beste Unterstützung auf Mobilgeräten). Icons sind eigene Inline-SVGs (keine Icon-Bibliothek).
 - **Umsetzung (Phase 6):** `recharts` 3.11.3 und dessen Peer-Abhängigkeit `react-is` 19.3.1 (passend zu React 19.3.1), beide exakt festgelegt. Recharts liegt in einem eigenen Chunk, den nur die Statistikseite nachlädt (`React.lazy`); das Dashboard zeigt nur die eigene SVG-Heatmap. Diagramme sind `aria-hidden` (Recharts-`accessibilityLayer` aus), Textalternative ist jeweils Beschreibung plus Tabelle. Farben kommen aus den Tokens; eine gemeinsame Zuordnung je Lernstand (`LEARNING_STATE_COLORS`) gilt für Lernsitzung und Statistik. Leistung: Reviews pro Lerntag werden über `count()` auf dem Index `reviewedAt` gezählt (ca. 20 ms für drei Jahre) statt alle Zeitstempel zu lesen (ca. 400 ms bei 100 000 Reviews); gemessen im Produktionsbuild: Dashboard mit 100 000 Reviews ca. 0,1 s.
+
+- **Umsetzung (Phase 10):** Radix gibt den Fokus nur an seine eigene Trigger-Komponente zurück. Die Dialoge der App öffnen über State; deshalb merkt sich `shared/ui/Dialog.tsx` das zuvor fokussierte Element selbst, auch über den Wechsel Aktionsmenü → Dialog hinweg.
 
 ### ADR-15: Eindeutige IDs und Zeitstempel
 
@@ -186,6 +190,26 @@ Format: **Kontext – Optionen – Entscheidung – Begründung – Konsequenzen
   - Das Importformat und die Prompt-Vorlage sind versioniert ([AI.md](AI.md) §3–4).
   - Importierte Inhalte sind nicht vertrauenswürdig → Validierung und Bereinigung wie bei Backups.
   - Eine API-Anbindung bleibt als spätere Erweiterung möglich (F-AI-15); sie würde ADR-08/09 in überarbeiteter Form wiederbeleben.
+
+### ADR-17: Leistung mit großen Datenmengen
+
+- **Kontext:** NF-PERF-01 bis 03 mit 10 000 Karten und 100 000 Reviews in der echten Datenbank. Die Messung im Produktionsbuild zeigte: Nach einer Bewertung las der Deckbaum der Seitenleiste alle Lernstände neu (nächste Karte nach ca. 900 ms), auch auf dem Smartphone, wo er nur per CSS ausgeblendet war.
+- **Entscheidung:**
+  - **Seiten einzeln laden:** Nur die Startseite liegt im ersten Bundle, alle anderen Seiten sind eigene Chunks (`React.lazy` in `app/routes.tsx`). Der Service Worker lädt alle Chunks vor; offline ändert sich nichts.
+  - **Zähler nur aus Indizes:** Deckzähler und Kartenauswahl lesen Schlüssel (`primaryKeys()`), keine ganzen Datensätze. Deckzuordnung und Lernstände sind getrennte Live-Abfragen; eine Bewertung löst nur die zweite aus.
+  - **Viele Datensätze am Stück:** Ab 500 Karten liest `getMany` die Tabelle einmal, statt je Karte eine Anfrage zu stellen.
+  - **Unsichtbares nicht laden:** Der Deckbaum wird unter 768 px nicht eingebunden (`useMediaQuery`).
+- **Ergebnis** (Windows-PC, Chromium, Median aus 5 Läufen, `npm run test:perf`):
+
+| Messung | Grenze | Desktop | Smartphone-Layout |
+|---|---|---|---|
+| Startseite nach Neuladen | 2 s | 0,5 s | 0,4 s |
+| Deckliste öffnen | 1 s (eigene Testgrenze) | 0,15 s | 0,13 s |
+| Suche ab Eingabe (inkl. 200 ms Entprellung) | 300 ms | 220 ms | 215 ms |
+| nächste Karte nach Bewertung | 100 ms | 37 ms | 18 ms |
+
+- **Bundle:** erstes JavaScript 392 KB → 232 KB (gzip).
+- **Konsequenzen:** Die Werte gelten für den PC; den Start auf dem Smartphone (NF-PERF-02) prüft der Nutzer am Gerät. Die Messung läuft nicht in der CI, weil Zeiten dort zu stark schwanken.
 
 ---
 

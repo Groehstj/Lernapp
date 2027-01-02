@@ -208,4 +208,51 @@ describe('flashcardRepository – move, duplicate, delete', () => {
       ]),
     );
   });
+
+  it('F-STUDY-01, F-TAG-04: selects card ids by decks and by all given tags', async () => {
+    const both = await cards.create(input({ tagNames: ['A', 'B'] }), T0);
+    const onlyA = await cards.create(input({ tagNames: ['A'] }), T0);
+    const other = await cards.create(input({ deckId: otherDeck.id, tagNames: ['A', 'B'] }), T0);
+    const [tagA = '', tagB = ''] = both.tagIds;
+    const sorted = (ids: string[]) => [...ids].sort();
+
+    expect(sorted(await cards.selectIds(null, []))).toEqual(sorted([both.id, onlyA.id, other.id]));
+    expect(sorted(await cards.selectIds(new Set([deck.id]), []))).toEqual(
+      sorted([both.id, onlyA.id]),
+    );
+    expect(await cards.selectIds(new Set([deck.id]), [tagA, tagB])).toEqual([both.id]);
+    expect(await cards.selectIds(new Set(), [])).toEqual([]);
+  });
+});
+
+describe('cardSchedulingRepository – reads for many cards (NF-PERF-01)', () => {
+  it('F-DECK-05: returns the ids of new cards and of cards due before the given time', async () => {
+    const fresh = await cards.create(input(), T0);
+    const due = await cards.create(input(), T0);
+    const later = await cards.create(input(), T0);
+    await db.cardScheduling.update(due.id, { state: 2, due: T0 + 9 });
+    await db.cardScheduling.update(later.id, { state: 2, due: T0 + 10 });
+
+    const keys = await createCardSchedulingRepository(db).getCountKeys(T0 + 10);
+
+    expect(keys.newIds).toEqual([fresh.id]);
+    expect([...keys.dueIds].sort()).toEqual([fresh.id, due.id].sort());
+  });
+
+  it('keeps order and gaps when it reads the whole table at once', async () => {
+    const template = await cards.create(input(), T0);
+    const record = await db.cardScheduling.get(template.id);
+    if (!record) {
+      throw new Error('scheduling missing');
+    }
+    const ids = Array.from({ length: 600 }, () => createId());
+    await db.cardScheduling.bulkAdd(ids.map((flashcardId) => ({ ...record, flashcardId })));
+    const asked = [...ids.slice(0, 300), 'missing', ...ids.slice(300)];
+
+    const result = await createCardSchedulingRepository(db).getMany(asked);
+
+    expect(result.map((entry) => entry?.flashcardId)).toEqual(
+      asked.map((id) => (id === 'missing' ? undefined : id)),
+    );
+  });
 });

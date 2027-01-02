@@ -20,7 +20,6 @@ import {
   dailyGoalTarget,
   pickNext,
   queueSize,
-  selectCardIds,
   type StudyQueue,
 } from '../../../domain/queue/studyQueue';
 import { createScheduler, type SchedulerOptions } from '../../../domain/scheduling/fsrsScheduler';
@@ -139,13 +138,12 @@ export async function loadStudyDay(
 ): Promise<StudyDay> {
   const studyDayStart = getStudyDayStart(now, settings.dayStartHour);
   const nextDayStart = getNextStudyDayStart(now, settings.dayStartHour);
-  const [decks, cards, reviewsToday] = await Promise.all([
+  const [decks, reviewsToday] = await Promise.all([
     deckRepository.getAll(),
-    flashcardRepository.getAll(),
     studyRepository.reviewsSince(studyDayStart),
   ]);
   const deckIds = deckId === null ? null : collectSubtreeIds(decks, deckId);
-  const ids = selectCardIds(cards, deckIds, tagIds);
+  const ids = await flashcardRepository.selectIds(deckIds, tagIds);
   const schedulings = (await cardSchedulingRepository.getMany(ids)).flatMap((entry) =>
     entry ? [entry] : [],
   );

@@ -1,5 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { logger } from '../../shared/lib/logger';
+import { rememberRegistration } from '../../shared/pwa/updateCheck';
 import { useWorkInProgress } from './workInProgress';
 import { UpdatePrompt } from './UpdatePrompt';
 
@@ -14,6 +15,9 @@ export function ServiceWorkerUpdates() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
+      rememberRegistration(registration, () => {
+        setNeedRefresh(true);
+      });
       if (registration) {
         setInterval(() => {
           registration.update().catch((error: unknown) => {

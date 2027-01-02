@@ -3,6 +3,7 @@ import { deckPath } from '../../../app/paths';
 import type { DeckNode } from '../../../domain/decks/deckTree';
 import { de } from '../../../shared/i18n/de';
 import { cn } from '../../../shared/ui';
+import { useMediaQuery } from '../../../shared/hooks/useMediaQuery';
 import { useDeckTree } from '../hooks/useDecks';
 import { indentStyle } from './indent';
 
@@ -37,8 +38,16 @@ function SidebarNodes({ nodes }: { nodes: readonly DeckNode[] }) {
   );
 }
 
+/** The md breakpoint of the layout, from which the sidebar is shown (DESIGN.md §11.1). */
+const WIDE_SCREEN = '(min-width: 768px)';
+
 /** Deck tree below the navigation on wide screens (DESIGN.md §11.1); phones use the Decks page. */
 export function SidebarDeckTree() {
+  // Hidden by CSS alone, the tree would still recount all cards after every rating on phones.
+  return useMediaQuery(WIDE_SCREEN) ? <DeckTreeNavigation /> : null;
+}
+
+function DeckTreeNavigation() {
   const data = useDeckTree();
   if (!data || data.tree.length === 0) {
     return null;

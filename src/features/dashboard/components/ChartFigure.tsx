@@ -34,7 +34,9 @@ export function ChartFigure({
         <StatsBarChart data={data} {...(colors && { colors })} />
       </Suspense>
       <details className="text-sm">
-        <summary className="cursor-pointer py-2 text-accent">{texts.asTable}</summary>
+        <summary className="min-h-11 cursor-pointer content-center text-accent">
+          {texts.asTable}
+        </summary>
         <table className="w-full">
           <caption className="sr-only">{description}</caption>
           <thead>

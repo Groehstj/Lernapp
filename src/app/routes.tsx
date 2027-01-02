@@ -1,20 +1,34 @@
+import { lazy, type ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import { CardEditorPage } from '../features/cards/CardEditorPage';
-import { StatisticsPage } from '../features/dashboard/StatisticsPage';
-import { DeckDetailPage } from '../features/decks/DeckDetailPage';
-import { DocumentPage } from '../features/documents/DocumentPage';
-import { DecksPage } from '../features/decks/DecksPage';
-import { SearchPage } from '../features/search/SearchPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
-import { StudyPage } from '../features/study/StudyPage';
-import { TagsPage } from '../features/tags/TagsPage';
 import { de } from '../shared/i18n/de';
 import { Layout, type RouteHandle } from './Layout';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { AiCardsPage } from '../features/ai-import/AiCardsPage';
 import { StartPage } from './pages/StartPage';
 import { PATHS } from './paths';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
+
+/**
+ * NF-PERF-02: only the start page is in the first bundle; every other page is a chunk of its own
+ * that the service worker precaches (offline stays intact) and the layout's Suspense waits for.
+ * A chunk that fails to load reaches the area's error boundary like any other render error.
+ */
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(async () => ({ default: (await load())[name] }));
+}
+
+const CardEditorPage = lazyPage(() => import('../features/cards/CardEditorPage'), 'CardEditorPage');
+const StatisticsPage = lazyPage(
+  () => import('../features/dashboard/StatisticsPage'),
+  'StatisticsPage',
+);
+const DeckDetailPage = lazyPage(() => import('../features/decks/DeckDetailPage'), 'DeckDetailPage');
+const DocumentPage = lazyPage(() => import('../features/documents/DocumentPage'), 'DocumentPage');
+const DecksPage = lazyPage(() => import('../features/decks/DecksPage'), 'DecksPage');
+const SearchPage = lazyPage(() => import('../features/search/SearchPage'), 'SearchPage');
+const SettingsPage = lazyPage(() => import('../features/settings/SettingsPage'), 'SettingsPage');
+const StudyPage = lazyPage(() => import('../features/study/StudyPage'), 'StudyPage');
+const TagsPage = lazyPage(() => import('../features/tags/TagsPage'), 'TagsPage');
+const AiCardsPage = lazyPage(() => import('../features/ai-import/AiCardsPage'), 'AiCardsPage');
 
 /**
  * Every main area gets its own error boundary (ARCHITECTURE.md §9) so a crash in one
