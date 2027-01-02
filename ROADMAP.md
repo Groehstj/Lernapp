@@ -332,7 +332,7 @@ flowchart LR
 
 ## Phase 10 – Tests, Optimierung und Fertigstellung
 
-- **Status:** In Abnahme – alle Aufgaben umgesetzt (2027-01-02, Branch `feature/10-release`); offen sind Gerätecheck, Screenreader-Stichprobe und die Alltagswoche. Danach folgen Tag `v1.0.0` und GitHub-Release.
+- **Status:** In Abnahme – alle Aufgaben umgesetzt (2027-01-02, PR #18); offen sind Gerätecheck, Screenreader-Stichprobe und die Alltagswoche. Danach folgen Tag `v1.0.0` und GitHub-Release.
 - **Ziel:** Version 1.0 – stabil, schnell, barrierefrei, dokumentiert.
 - **Enthaltene Funktionen:** NF-PERF-01 bis 04 (Messung und Optimierung), NF-A11Y-01 bis 05 (Gesamtprüfung), F-SET-05.
 - **Betroffene Module:** alle.
