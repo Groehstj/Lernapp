@@ -39,6 +39,11 @@ export interface FlashcardRepository {
   getByDeck(deckId: string): Promise<Flashcard[]>;
   /** id → deckId of every card, read from the index only (deck counters, F-DECK-05). */
   getDeckAssignments(): Promise<CardAssignment[]>;
+  /**
+   * Ids of the cards in the given decks (all with null) that carry every given tag (F-STUDY-01,
+   * F-TAG-04), read from the indexes without loading card contents (NF-PERF-01).
+   */
+  selectIds(deckIds: ReadonlySet<string> | null, tagIds: readonly string[]): Promise<string[]>;
   /** F-CARD-01: creates the card and its "new" learning state in one transaction. */
   create(input: CardInput, now: number, origin?: CardOrigin): Promise<Flashcard>;
   /** F-CARD-02: content changes never touch the learning state. */
@@ -241,15 +246,42 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
     );
   }
 
-  async function getDeckAssignments(): Promise<CardAssignment[]> {
-    const assignments: CardAssignment[] = [];
-    // Key cursor over the deckId index: avoids loading card contents for the counters.
-    await table.orderBy('deckId').eachKey((deckId, cursor) => {
-      if (typeof deckId === 'string' && typeof cursor.primaryKey === 'string') {
-        assignments.push({ id: cursor.primaryKey, deckId });
-      }
+  // Card and deck ids are strings (DATABASE.md §4); the index reads return them untyped.
+  const asIds = (keys: unknown[]) => keys as string[];
+
+  /**
+   * One key query per deck: a key cursor over the whole index needs a callback per card, which
+   * costs far more than the browser collecting each deck's keys at once.
+   */
+  function getDeckAssignments(): Promise<CardAssignment[]> {
+    return database.transaction('r', [database.decks, table], async () => {
+      const deckIds = asIds(await database.decks.toCollection().primaryKeys());
+      const perDeck = await Promise.all(
+        deckIds.map((deckId) => table.where('deckId').equals(deckId).primaryKeys()),
+      );
+      return deckIds.flatMap((deckId, index) =>
+        asIds(perDeck[index] ?? []).map((id) => ({ id, deckId })),
+      );
     });
-    return assignments;
+  }
+
+  function selectIds(
+    deckIds: ReadonlySet<string> | null,
+    tagIds: readonly string[],
+  ): Promise<string[]> {
+    return database.transaction('r', table, async () => {
+      const [inDecks, ...tagged] = await Promise.all([
+        deckIds === null
+          ? table.toCollection().primaryKeys()
+          : table
+              .where('deckId')
+              .anyOf([...deckIds])
+              .primaryKeys(),
+        ...tagIds.map((tagId) => table.where('tagIds').equals(tagId).primaryKeys()),
+      ]);
+      const withTags = tagged.map((keys) => new Set(asIds(keys)));
+      return asIds(inDecks).filter((id) => withTags.every((ids) => ids.has(id)));
+    });
   }
 
   return {
@@ -258,6 +290,7 @@ export function createFlashcardRepository(database: LernappDatabase): FlashcardR
     count: () => table.count(),
     getByDeck: (deckId) => table.where('deckId').equals(deckId).toArray(),
     getDeckAssignments,
+    selectIds,
     create,
     update,
     moveMany,

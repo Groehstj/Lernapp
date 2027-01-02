@@ -126,7 +126,7 @@ describe('Dialog', () => {
 
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    // Focus restoration to the opener is verified in a real browser (tests/e2e/designSystem.spec.ts);
+    // Focus restoration to the opener is verified in a real browser (tests/e2e/accessibility.spec.ts);
     // jsdom does not replay Radix's deferred focus return reliably.
   });
 

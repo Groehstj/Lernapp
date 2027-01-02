@@ -18,9 +18,18 @@ describe('checkForUpdate', () => {
     expect(await checkForUpdate()).toBe('unavailable');
   });
 
-  it('F-SET-05: reports an update that is installing or waiting', async () => {
-    rememberRegistration(registration({ waiting: {} as ServiceWorker }));
+  it('F-SET-05: a version already waiting brings the dismissed update notice back', async () => {
+    const showNotice = vi.fn();
+    rememberRegistration(registration({ waiting: {} as ServiceWorker }), showNotice);
     expect(await checkForUpdate()).toBe('available');
+    expect(showNotice).toHaveBeenCalledOnce();
+  });
+
+  it('F-SET-05: a version still installing is reported; its own event shows the notice', async () => {
+    const showNotice = vi.fn();
+    rememberRegistration(registration({ installing: {} as ServiceWorker }), showNotice);
+    expect(await checkForUpdate()).toBe('available');
+    expect(showNotice).not.toHaveBeenCalled();
   });
 
   it('F-SET-05: reports the current version when nothing new was found', async () => {

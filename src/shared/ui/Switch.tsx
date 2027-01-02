@@ -31,9 +31,12 @@ export function Switch({ label, description, checked, onCheckedChange, disabled 
         onCheckedChange={onCheckedChange}
         disabled={disabled ?? false}
         {...(description && { 'aria-describedby': descriptionId })}
-        className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-border-strong bg-surface-muted transition-colors duration-150 data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:opacity-50"
+        // The button is 44 px high (NF-A11Y-04), the visible track inside it smaller.
+        className="group inline-flex h-11 w-12 shrink-0 items-center disabled:opacity-50"
       >
-        <RadixSwitch.Thumb className="block size-5 translate-x-1 rounded-full bg-text-muted shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-6 data-[state=checked]:bg-on-accent" />
+        <span className="inline-flex h-7 w-12 items-center rounded-full border border-border-strong bg-surface-muted transition-colors duration-150 group-data-[state=checked]:border-accent group-data-[state=checked]:bg-accent">
+          <RadixSwitch.Thumb className="block size-5 translate-x-1 rounded-full bg-text-muted shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-6 data-[state=checked]:bg-on-accent" />
+        </span>
       </RadixSwitch.Root>
     </div>
   );

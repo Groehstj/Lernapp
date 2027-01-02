@@ -2,8 +2,8 @@
 
 Private Lernapp mit Karteikarten für PC und Smartphone – offline nutzbar, ohne Server, mit Spaced Repetition (FSRS), persönlichen Notizen und KI-Karten aus PDFs, die du mit deinem Claude-Abo erstellst und importierst.
 
-> **Projektstand:** Phase 0 – Dokumentation (siehe [ROADMAP.md](ROADMAP.md)). Es gibt noch keinen lauffähigen Code.
-> Abschnitte mit **🕓 geplant** beschreiben den Zielzustand und werden während der Entwicklung bestätigt oder angepasst.
+> **Version 1.0.0** – alle Funktionen sind verfügbar. Änderungen je Version: [CHANGELOG.md](CHANGELOG.md).
+> App öffnen: https://groehstj.github.io/Lernapp/
 
 ---
 
@@ -60,6 +60,7 @@ Begründungen und Alternativen: [ARCHITECTURE.md](ARCHITECTURE.md).
 | [AI.md](AI.md) | KI- und PDF-Verarbeitung |
 | [TESTING.md](TESTING.md) | Teststrategie und Definition of Done |
 | [ROADMAP.md](ROADMAP.md) | Entwicklungsphasen und Status |
+| [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
 
 ---
 
@@ -76,7 +77,7 @@ Begründungen und Alternativen: [ARCHITECTURE.md](ARCHITECTURE.md).
 | GitHub-Konto | – | Repository und Veröffentlichung |
 | Editor | z. B. IntelliJ IDEA oder VS Code | – |
 
-Java, Gradle und Spring Boot werden **nicht** benötigt (das ursprüngliche Spring-Boot-Gerüst wurde in Phase 1 entfernt).
+Java, Gradle und Spring Boot werden **nicht** benötigt.
 
 Node.js unter Windows installieren:
 
@@ -120,14 +121,13 @@ Der letzte Befehl lädt die Browser für die End-to-End-Tests herunter (einmalig
 | `npm run test` | Unit-, Integrations- und Komponententests |
 | `npm run test:coverage` | Tests mit Abdeckungsbericht |
 | `npm run test:e2e` | End-to-End-Tests mit Playwright (baut vorher die App) |
+| `npm run test:perf` | Leistungsmessung mit 10 000 Karten und 100 000 Bewertungen (ca. 1 Minute) |
 
 **Auf dem Smartphone im Heimnetz testen:** `npm run dev -- --host` startet den Server im lokalen Netz; die angezeigte Netzwerkadresse im Smartphone-Browser öffnen. Ohne HTTPS funktionieren Installation und Offline-Modus dort nicht – dafür die veröffentlichte Version auf GitHub Pages verwenden.
 
 ---
 
 ## Veröffentlichung über GitHub Pages
-
-✅ eingerichtet (Phase 1)
 
 1. Repository auf GitHub anlegen (Name z. B. `Lernapp`) und den Code hochladen.
    - Mit kostenlosem GitHub-Konto muss das Repository für GitHub Pages **öffentlich** sein. Im Code sind keine Geheimnisse; deine Lerndaten liegen nie im Repository.
@@ -142,8 +142,6 @@ Wird das Repository anders benannt, muss der Basis-Pfad in `vite.config.ts` ange
 
 ## Installation als App
 
-✅ verfügbar (Phase 2)
-
 | Gerät | Vorgehen |
 |---|---|
 | **Windows / macOS / Linux** (Chrome oder Edge) | App-URL öffnen → Installieren-Symbol in der Adressleiste (bzw. Menü → „App installieren“). |
@@ -155,7 +153,7 @@ Wird das Repository anders benannt, muss der Basis-Pfad in `vite.config.ts` ange
 
 Beim ersten Start erklärt ein kurzer Willkommensdialog die lokale Datenspeicherung (auf iPhone/iPad mit dem Hinweis oben) und bittet den Browser, die Daten dauerhaft zu speichern. Den Status siehst du unter **Einstellungen → Datensicherung**.
 
-Nach dem ersten Öffnen funktioniert die App ohne Internet. Neue Versionen werden im Hintergrund geladen; unten erscheint „Eine neue Version der App ist verfügbar“ mit **Jetzt aktualisieren** oder **Später**. Die App lädt nie von selbst neu.
+Nach dem ersten Öffnen funktioniert die App ohne Internet. Neue Versionen werden im Hintergrund geladen; unten erscheint „Eine neue Version der App ist verfügbar“ mit **Jetzt aktualisieren** oder **Später**. Die App lädt nie von selbst neu. Unter **Einstellungen → Über die App** stehen die Version, ein Datenschutzhinweis und der Link zu dieser Anleitung; **Nach Updates suchen** prüft sofort, ob es eine neue Version gibt.
 
 **Darstellung:** Unter **Einstellungen → Darstellung** wählst du Hell, Dunkel oder „Wie System“ (Standard).
 
@@ -163,17 +161,15 @@ Nach dem ersten Öffnen funktioniert die App ohne Internet. Neue Versionen werde
 
 ## Decks, Karten und Suche
 
-✅ verfügbar (Phase 3)
-
 **Decks:** Unter **Decks** legst du mit **Neues Deck** ein Deck an. Über das Menü **⋯** neben einem Deck legst du Unterdecks an, benennst um, verschiebst (auch auf die oberste Ebene) oder löschst. Beim Löschen nennt die App, wie viele Unterdecks und Karten mit gelöscht werden. Jedes Deck zeigt „fällig · neu · gesamt“, jeweils inklusive Unterdecks.
 
 **Karten:** In einem Deck öffnet **Neue Karte** den Editor. Vorder- und Rückseite sind Pflicht und unterstützen Markdown: **fett**, *kursiv*, Listen, Tabellen, Code und Formeln (`$a^2$` im Text, `$$` auf eigenen Zeilen für abgesetzte Formeln). Die Werkzeugleiste fügt die Formatierung ein; die Vorschau steht am PC daneben, auf dem Smartphone schaltest du zwischen **Bearbeiten** und **Vorschau** um. **Speichern und nächste** speichert und leert die Felder; Deck und Tags bleiben für die nächste Karte erhalten.
 
 Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datenschutzgründen nie geladen, und HTML wird als Text angezeigt.
 
-**Eigene Bilder** (ab Phase 4): Die Bild-Schaltfläche in der Werkzeugleiste von Vorder- und Rückseite fügt Fotos ein (JPG, PNG, WebP, GIF); am PC geht das auch per **Strg+V** aus der Zwischenablage oder per Drag & Drop ins Textfeld. Große Bilder werden automatisch auf höchstens 1600 px und 2 MB verkleinert. Im Text steht dafür `![Bild](media:…)`; den Text in den eckigen Klammern kannst du als Bildbeschreibung ändern. Löschst du diese Zeile, wird das Bild beim Speichern mit entfernt.
+**Eigene Bilder:** Die Bild-Schaltfläche in der Werkzeugleiste von Vorder- und Rückseite fügt Fotos ein (JPG, PNG, WebP, GIF); am PC geht das auch per **Strg+V** aus der Zwischenablage oder per Drag & Drop ins Textfeld. Große Bilder werden automatisch auf höchstens 1600 px und 2 MB verkleinert. Im Text steht dafür `![Bild](media:…)`; den Text in den eckigen Klammern kannst du als Bildbeschreibung ändern. Löschst du diese Zeile, wird das Bild beim Speichern mit entfernt.
 
-**Meine Notiz** (ab Phase 4): Unter der Rückseite hältst du eine persönliche Notiz fest – Eselsbrücke, Ergänzung, Hinweis. Sie ist von der Antwort getrennt, erscheint in der Vorschau farbig abgesetzt, wird von der Suche gefunden, beim Duplizieren mitkopiert und ändert nie den Lernstand der Karte. Bilder sind in Notizen nicht vorgesehen. Eine leere Notiz wird gelöscht.
+**Meine Notiz:** Unter der Rückseite hältst du eine persönliche Notiz fest – Eselsbrücke, Ergänzung, Hinweis. Sie ist von der Antwort getrennt, erscheint in der Vorschau farbig abgesetzt, wird von der Suche gefunden, beim Duplizieren mitkopiert und ändert nie den Lernstand der Karte. Bilder sind in Notizen nicht vorgesehen. Eine leere Notiz wird gelöscht.
 
 **Kartenliste:** Die Liste eines Decks lässt sich nach Erstellung, Änderung, Fälligkeit oder alphabetisch sortieren. Über die Kästchen wählst du mehrere Karten aus und kannst sie verschieben, duplizieren (Kopie startet als neue Karte) oder nach Rückfrage löschen. Ein Tipp auf eine Karte öffnet sie zum Bearbeiten.
 
@@ -182,8 +178,6 @@ Links öffnen sich in einem neuen Tab. Bilder aus dem Internet werden aus Datens
 **Suche:** Die Lupe oben (am PC auch **Strg+K**) öffnet die Suche über Vorder- und Rückseite und deine Notiz. Groß-/Kleinschreibung und Akzente spielen keine Rolle („uber“ findet „über“); mehrere Wörter müssen alle vorkommen. Filter: Deck (inklusive Unterdecks), Tags (alle gewählten), Lernstatus und Herkunft. In einem Deck führt **In diesem Deck suchen** direkt mit gesetztem Deckfilter dorthin.
 
 ## Lernen
-
-✅ verfügbar (Phase 5)
 
 **Lernsitzung starten:** In einem Deck tippst du auf **Lernen** (inklusive Unterdecks), auf der Startseite auf **Jetzt lernen** (alle Decks). **Nach Tags lernen** beschränkt die Sitzung auf Karten, die alle gewählten Tags tragen.
 
@@ -203,8 +197,6 @@ Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Versio
 
 ## Startseite und Statistiken
 
-✅ verfügbar (Phase 6)
-
 **Startseite:** zeigt für heute die fälligen und die noch verfügbaren neuen Karten, wie viele du schon gelernt hast, den Fortschritt beim Tagesziel und **Jetzt lernen**. Darunter stehen deine **Lernserie** (Lerntage in Folge, dazu die längste Serie), die **Lernaktivität** der letzten 12 Monate als Kalender (je dunkler, desto mehr Bewertungen) und der Anteil richtiger Antworten für heute und 7 Tage. Ist ein Backup fällig, steht der Hinweis ganz oben.
 
 **Statistiken** (über **Alle Statistiken**): zusätzlich die 30-Tage-Werte, der **Kartenbestand** nach Lernstand, die **Prognose** fälliger Karten für die nächsten 30 Tage und die **schwierigen Karten** (mindestens dreimal vergessen oder sehr schwer). Jede Karte lässt sich von dort bearbeiten; **Diese Karten lernen** übt sie sofort, auch wenn sie noch nicht fällig sind. Oben wählst du ein Deck (mit Unterdecks) oder alle Decks. Jedes Diagramm hat **Als Tabelle anzeigen**.
@@ -215,7 +207,7 @@ Während eine Lernsitzung offen ist, wartet der Hinweis auf eine neue App-Versio
 
 ## Karten mit Claude erstellen (im Abo)
 
-✅ verfügbar (Phase 7; Quell-PDF-Prüfung ab Phase 8). Nutzt dein claude.ai-Abo – keine API, kein Schlüssel, keine Zusatzkosten. Empfohlen am PC.
+Nutzt dein claude.ai-Abo – keine API, kein Schlüssel, keine Zusatzkosten. Empfohlen am PC.
 
 1. In der Lernapp: **KI-Karten** → Dokumenttitel, Seiten oder Kapitel (höchstens ca. 30 Seiten), optional einen Schwerpunkt und die Kartendichte angeben → **Prompt erstellen** → **Prompt kopieren**.
 2. **claude.ai öffnen**, einen neuen Chat starten, das PDF anhängen, den Prompt einfügen und senden.
@@ -238,8 +230,6 @@ Hinweise:
 
 ## Daten zwischen PC und Smartphone übertragen
 
-✅ verfügbar (Phase 4)
-
 Jedes Gerät hat seinen **eigenen** Datenbestand. Übertragung per Backup-Datei:
 
 1. **Auf dem Quellgerät:** Einstellungen → Datensicherung → **Backup erstellen**. Auf dem Smartphone erscheint „Backup ist bereit“ – ein Tipp auf **Teilen** öffnet den Teilen-Dialog (z. B. „In Dateien sichern“, Drive, Mail); verweigert das Gerät das Teilen, wird die Datei heruntergeladen. Am PC wird die Datei direkt heruntergeladen.
@@ -251,8 +241,6 @@ Jedes Gerät hat seinen **eigenen** Datenbestand. Übertragung per Backup-Datei:
 ---
 
 ## Backup und Wiederherstellung
-
-✅ verfügbar (Phase 4; Decks austauschen und PDFs im Backup ab Phase 9)
 
 > Deine Daten existieren **nur** auf deinen Geräten. Ohne Backup sind sie verloren, wenn Browserdaten gelöscht werden oder ein Gerät verloren geht.
 
@@ -271,7 +259,7 @@ Formatdetails: [DATABASE.md](DATABASE.md) §8.
 
 ## Projektstruktur
 
-Details in [ARCHITECTURE.md](ARCHITECTURE.md) §5. Ordner unter `features/` und `domain/` entstehen mit den jeweiligen Phasen.
+Details in [ARCHITECTURE.md](ARCHITECTURE.md) §5.
 
 ```
 /

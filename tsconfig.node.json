@@ -14,5 +14,13 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "pwa.config.ts", "scripts", "playwright.config.ts", "tests/e2e"]
+  "include": [
+    "vite.config.ts",
+    "pwa.config.ts",
+    "scripts",
+    "playwright.config.ts",
+    "playwright.perf.config.ts",
+    "tests/e2e",
+    "tests/perf"
+  ]
 }

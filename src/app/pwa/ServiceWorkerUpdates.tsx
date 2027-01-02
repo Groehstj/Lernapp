@@ -15,7 +15,9 @@ export function ServiceWorkerUpdates() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      rememberRegistration(registration);
+      rememberRegistration(registration, () => {
+        setNeedRefresh(true);
+      });
       if (registration) {
         setInterval(() => {
           registration.update().catch((error: unknown) => {

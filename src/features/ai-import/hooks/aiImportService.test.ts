@@ -4,6 +4,7 @@ import { createDeckRepository } from '../../../data/repositories/deckRepository'
 import { documentRepository } from '../../../data/repositories/documentRepository';
 import { createFlashcardRepository } from '../../../data/repositories/flashcardRepository';
 import { aiFixture } from '../../../domain/ai/aiFixtures';
+import { de } from '../../../shared/i18n/de';
 import { aiImportService, nextSectionOf, promptOf } from './aiImportService';
 
 const NOW = Date.UTC(2026, 11, 27, 10);
@@ -76,6 +77,32 @@ describe('aiImportService', () => {
     expect((await aiImportRepository.getGeneration(generation.id))?.status).toBe(
       'awaiting_response',
     );
+  });
+
+  it.each([
+    ['Keine Karten in diesem Text.', de.aiImport.parse.noJson],
+    ['x'.repeat(6 * 1024 * 1024), de.aiImport.parse.tooLarge],
+    ['{"format":"something-else","formatVersion":1,"cards":[]}', de.aiImport.parse.wrongFormat],
+    ['{"format":"lernapp-cards","formatVersion":99,"cards":[]}', de.aiImport.parse.newerVersion],
+  ])('F-AI-04: explains each kind of unreadable answer (%#)', async (answer, message) => {
+    const generation = await started();
+
+    expect(await aiImportService.importResponse(generation.id, answer, NOW)).toEqual({
+      ok: false,
+      message,
+    });
+  });
+
+  it('F-AI-07/10: selecting single cards and discarding the import', async () => {
+    const generation = await started();
+    await aiImportService.importResponse(generation.id, aiFixture('valid.json'), NOW);
+    const first = (await candidates(generation.id))[0]?.id ?? '';
+
+    await aiImportService.setSelected([first], false, NOW);
+    expect((await candidates(generation.id))[0]?.status).not.toBe('selected');
+
+    await aiImportService.discard(generation.id, NOW);
+    expect(await aiImportRepository.openGenerations()).toEqual([]);
   });
 
   it('F-AI-04: invalid cards are marked and cannot be selected', async () => {

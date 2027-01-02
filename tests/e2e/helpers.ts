@@ -4,6 +4,12 @@ import { expect, type Page } from '@playwright/test';
 export const ONBOARDING_TITLE = 'Willkommen in der Lernapp';
 const ONBOARDING_DONE = 'Los geht’s';
 
+/** 1×1 PNG; the app re-encodes it like any photo (F-CARD-08). */
+export const PNG_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 /** Opens the app at a hash route and finishes the first-start dialog of a fresh context. */
 export async function openApp(page: Page, hash = ''): Promise<void> {
   await page.goto(`./${hash}`);

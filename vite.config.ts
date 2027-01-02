@@ -25,8 +25,11 @@ function devOnlyInlineScriptCsp(): Plugin {
 const FONT_FILE = /.(woff2?|ttf|otf|eot)$/i;
 
 /** The version shown under "Über die App" and recorded in logs, migrations and backups. */
-const APP_VERSION = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
-  .version;
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+    version: string;
+  }
+).version;
 
 export default defineConfig({
   // Repository name on GitHub Pages (ADR-10); all asset URLs are resolved against it.
@@ -48,8 +51,14 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
-      // Phase 1 only enforces the global minimum; per-folder thresholds (TESTING.md §6) follow later.
-      thresholds: { lines: 70 },
+      // Minimum line coverage per area (TESTING.md §6).
+      thresholds: {
+        lines: 70,
+        'src/domain/**': { lines: 90 },
+        'src/data/**': { lines: 85 },
+        'src/features/ai-import/**/*.ts': { lines: 85 },
+        'src/features/backup/**/*.ts': { lines: 85 },
+      },
     },
   },
 });

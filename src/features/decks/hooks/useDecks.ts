@@ -24,22 +24,32 @@ export function useDeck(deckId: string | undefined): Deck | null | undefined {
 
 /**
  * Deck hierarchy with counters including subdecks (F-DECK-05). "Due today" uses the configured
- * day boundary (F-GOAL-02). Reads only card ids, deck ids and learning states, never contents.
+ * day boundary (F-GOAL-02). Reads only ids from the indexes, never contents (NF-PERF-01).
  */
 export function useDeckTree(): { decks: Deck[]; tree: DeckNode[] } | undefined {
-  const data = useLiveQuery(async () => {
-    const [decks, assignments, schedulings, settings] = await Promise.all([
+  // Two queries, so a rating only re-reads the learning states, not where every card lies.
+  const structure = useLiveQuery(async () => {
+    const [decks, assignments] = await Promise.all([
       deckRepository.getAll(),
       flashcardRepository.getDeckAssignments(),
-      cardSchedulingRepository.getAll(),
-      settingsRepository.get(),
     ]);
+    return { decks, assignments };
+  });
+  const keys = useLiveQuery(async () => {
+    const settings = await settingsRepository.get();
     const dayStartHour = settings?.dayStartHour ?? DEFAULT_DAY_START_HOUR;
-    const dueBefore = getNextStudyDayStart(Date.now(), dayStartHour);
-    return { decks, counts: countCardsPerDeck(assignments, schedulings, dueBefore) };
+    const { newIds, dueIds } = await cardSchedulingRepository.getCountKeys(
+      getNextStudyDayStart(Date.now(), dayStartHour),
+    );
+    return { newIds: new Set(newIds), dueIds: new Set(dueIds) };
   });
   return useMemo(
-    () => data && { decks: data.decks, tree: buildDeckTree(data.decks, data.counts) },
-    [data],
+    () =>
+      structure &&
+      keys && {
+        decks: structure.decks,
+        tree: buildDeckTree(structure.decks, countCardsPerDeck(structure.assignments, keys)),
+      },
+    [structure, keys],
   );
 }

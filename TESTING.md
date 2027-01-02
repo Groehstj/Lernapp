@@ -188,6 +188,7 @@ Playwrights Firefox lässt in der CI die Seite abstürzen, während axe bestimmt
 
 - axe-Prüfung auf allen Hauptbildschirmen in Hell- und Dunkelmodus: **keine** Verstöße der Stufen *serious* und *critical*.
 - Tastatur-E2E: Lernsitzung vollständig per Tastatur (F-STUDY-11); Fokus in Dialogen gefangen und danach zurückgesetzt.
+- **Gesamtprüfung** (`tests/e2e/accessibility.spec.ts`, Phase 10) über alle Bildschirme mit Inhalt: axe hell und dunkel, jedes Bedienelement ≥ 44 × 44 px (Links im Fließtext ausgenommen), 200 % Schriftgröße ohne horizontales Scrollen und mit bedienbaren Dialogen, „Bewegung reduzieren“, Fokus im Dialog und Rückgabe beim Schließen.
 - Manuelle Stichprobe je Phase mit Screenreader (NVDA unter Windows oder TalkBack auf dem Redmi) für neue Bildschirme.
 - Schriftgröße 200 %: kein abgeschnittener Text in Kernabläufen.
 
@@ -197,8 +198,15 @@ Playwrights Firefox lässt in der CI die Seite abstürzen, während axe bestimmt
 2. Karte bearbeiten, duplizieren, verschieben, löschen; Notiz beim Lernen anlegen.
 3. Suche mit Filter.
 4. Export → „Alle Daten löschen“ → Import (Ersetzen) → Daten wieder da.
-5. KI-Karten: Angaben machen → Prompt kopieren → Fixture-Antwort einfügen → Quell-PDF wählen → Vorschau → 2 von 5 übernehmen → Karten im Deck, mit Quelle.
+5. KI-Karten: Angaben machen → Prompt kopieren → Fixture-Antwort einfügen → Quell-PDF wählen → Vorschau → einen Teil übernehmen → Karten im Deck, mit Quelle.
 6. Einstellungen ändern (Dunkelmodus, Limits) → wirken sofort und bleiben nach Neuladen.
+
+| Ablauf | Datei in `tests/e2e/` |
+|---|---|
+| 1, 3, 6 | `coreFlows.spec.ts` |
+| 2 | `decksCards.spec.ts`, Notiz beim Lernen in `study.spec.ts` |
+| 4 | `notesBackup.spec.ts` |
+| 5 | `aiImport.spec.ts`, mit Quell-PDF in `sourcePdf.spec.ts` |
 
 ---
 
@@ -215,7 +223,7 @@ Playwrights Firefox lässt in der CI die Seite abstürzen, während axe bestimmt
 | Import | Backup eines anderen Geräts, doppelt importiertes Backup (darf nichts verdoppeln) |
 | KI-Import | leeres `cards`-Array, 500 Karten, nur Scan-Seiten im Quell-PDF, Dokument in Englisch, Zieldeck während der Vorschau gelöscht, Import eines anderen Geräts |
 
-**Leistungstests** (Vitest mit generierten Daten, gegen NF-PERF-01/03): Warteschlange aufbauen, nächste Karte nach Bewertung, Suche über 10 000 Karten, Dashboard-Statistik über 100 000 Reviews. Schwellwerte als Testgrenzen mit großzügigem Puffer für CI-Rechner.
+**Leistungstests** (Vitest mit generierten Daten, gegen NF-PERF-01/03): Warteschlange aufbauen, nächste Karte nach Bewertung, Suche über 10 000 Karten, Dashboard-Statistik über 100 000 Reviews. Schwellwerte als Testgrenzen mit großzügigem Puffer für CI-Rechner. Den ganzen Weg (Datenbank, Berechnung, Anzeige) misst `npm run test:perf` lokal im Produktionsbuild; Ergebnisse in [ARCHITECTURE.md](ARCHITECTURE.md) ADR-17.
 
 ---
 
